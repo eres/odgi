@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Bicycle · The seed library | Open Design Governance Initiative</title>
+<style>:root { font: 100%/1.55 system-ui, sans-serif; background: #f8f6ed; color: #163a2c }
+* { box-sizing: border-box }
+body { max-width: 68rem; margin: auto; padding: 0 clamp(1rem,4vw,3rem) }
+header, footer { padding: 1.6rem 0; font-size: .94rem }
+header b { letter-spacing: .12em; margin-right: .65rem }
+main { display: grid; grid-template-columns: 32% 1fr; border-block: 1px solid #92a595 }
+.cover { text-align: center; background: #deebda; padding: 2.75rem 0 }
+.cover p, dt { font: bold .76rem/1.6 ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase }
+h1, h2 { font: 400 clamp(2.25rem,5vw,4.15rem)/1.06 Georgia,serif; letter-spacing: -.045em; margin: 0 }
+h1 { font-style: italic }
+.packet { width: 62%; margin-top: 2rem; transform: rotate(-7deg); filter: drop-shadow(3px 5px 3px #18362725) }
+.story { padding: clamp(1.25rem,4vw,3.4rem) 0 clamp(1.25rem,4vw,3.4rem) clamp(1.25rem,4vw,3.4rem) }
+article { display: none; scroll-margin-top: 3rem }
+#start, article:target { display: block }
+article:target ~ #start { display: none }
+article p { font-size: 1.16rem; max-width: 52ch }
+dl { display: flex; flex-wrap: wrap; gap: .75rem 1.6rem; margin: 1.6rem 0; border-block: 1px solid #bac7b9; padding: 1rem 0 }
+dd { margin: .25rem 0 0; font-weight: 600 }
+nav { display: flex; flex-wrap: wrap; gap: .7rem }
+a, summary { color: #154d38; font-weight: 600; cursor: pointer }
+a { padding: .72rem 1rem; border: 1px solid; border-radius: .4rem; text-decoration: none }
+a:first-child { color: white; background: #19543e }
+.restart { border: none; padding-inline: .3rem }
+summary { margin-top: 1rem; padding: .75rem 0 }
+summary, a:hover, .restart { text-decoration: underline; text-underline-offset: .22em }
+a:focus-visible, summary:focus-visible { outline: 3px solid #2542b0; outline-offset: 4px }
+article:focus { outline: none }
+li { padding: .4rem 0 }
+footer { color: #405c50 }
+footer p { margin: 0 0 .65rem; max-width: 76ch }
+footer a { border: 0; padding: .62rem 0; text-decoration: underline; text-underline-offset: .22em }
+footer a:first-child { color: #154d38; background: none }
+footer nav { column-gap: 1.4rem }
+@media (max-width: 45rem) {
+  main { display: block }
+  .cover { position: relative; text-align: left; padding: 1rem }
+  .cover p { margin: .5rem 0 0; letter-spacing: 0; font-size: .7rem }
+  .packet { position: absolute; margin: 0; width: 3.6rem; right: 1rem; top: .8rem }
+  .story { padding: 1.5rem 0 }
+  header { font-size: .85rem; padding: 1rem 0 }
+  article p { font-size: 1.05rem }
+  dl { margin: 1.1rem 0 }
+}
+</style></head>
+<body>
+<header><b>ODGI</b> Open Design Governance Initiative</header>
+<main>
+<div class="cover"><h1>Bicycle</h1><p>Seed library · Guided replay</p><svg aria-hidden="true" class="packet" viewBox="0 0 148 180">
+          <defs>
+            <g id="petal"><path fill="#486ac4" d="M0 2 C-12 -8 -20 -23 -12 -28 Q-2 -33 12 -28 C21 -24 16 -11 0 2"/>
+              <path fill="none" stroke="#a8c7f9" d="M0 1L-7 -23 M0 1V-25 M0 1L7 -23"/>
+            </g>
+            <g id="bloom">
+              <use href="#petal"/><use href="#petal" transform="rotate(72)"/><use href="#petal" transform="rotate(144)"/>
+              <use href="#petal" transform="rotate(216)"/><use href="#petal" transform="rotate(288)"/>
+              <circle r="7" fill="#fff4c6"/><circle r="4" fill="#da9d29"/>
+            </g>
+          </defs>
+          <rect x="2" y="2" width="144" height="176" rx="4" fill="#fdf8e4" stroke="#344d3e"/>
+          <path d="M3 15H145M3 143H145" stroke="#344d3e"/>
+          <path d="M65 142 Q83 84 54 58 M72 125 Q79 96 109 80 M66 132 Q51 105 30 104 M73 105 Q73 77 95 45" fill="none" stroke="#29573a" stroke-width="2"/>
+          <path d="M65 129Q48 89 31 90Q35 108 65 129 M69 138Q83 110 116 105Q100 124 69 138 M74 94Q98 73 92 51Q73 62 74 94 M70 140Q92 127 111 129Q104 142 70 140 M68 114Q46 96 48 82Q66 90 68 114 M83 104Q110 95 130 97Q109 108 83 104" fill="#49754b"/>
+          <use href="#bloom" transform="translate(52 62) rotate(13)"/>
+          <use href="#bloom" transform="translate(107 79) scale(.67)"/>
+          <use href="#bloom" transform="translate(98 41) rotate(-12) scale(.47)"/>
+          <text x="74" y="165" font-size="13" font-family="Georgia,serif" text-anchor="middle" letter-spacing="2" fill="#183627">BLUE FLAX</text>
+        </svg></div>
+<div class="story"><article id="look" tabindex="-1" aria-labelledby="look-title">
+<h2 id="look-title">A look costs nothing</h2>
+<p>Three packets are still available. The visitor can walk away. As the designer, you can explore on your own or ask for a faster preview.</p>
+<dl><div><dt>In stock</dt><dd>3 packets</dd></div>
+<div><dt>Your request</dt><dd>Preview only</dd></div>
+<div><dt>Design choice</dt><dd>Open</dd></div></dl>
+<nav aria-label="Choose your next step"><a href="#invite">Invite a scripted adviser →</a><a href="#alone">Design without advice →</a><a class="restart" href="#start">Start again</a></nav><details><summary>See the Bicycle run</summary><ol><li>Preview · Blue flax, 3 available. No stock change. Pending.</li></ol></details>
+</article>
+<article id="alone" tabindex="-1" aria-labelledby="alone-title">
+<h2 id="alone-title">A direction of your own</h2>
+<p>You cancelled the preview and chose to explain cancellation before anyone confirms. You needed no suggestion or permission from an adviser.</p>
+<dl><div><dt>In stock</dt><dd>3 packets</dd></div>
+<div><dt>Your request</dt><dd>None</dd></div>
+<div><dt>Design choice</dt><dd>Decided</dd></div></dl>
+<nav aria-label="Choose your next step"><a href="#alone-share">Share your reasoning with Library B →</a><a class="restart" href="#start">Start again</a></nav><details><summary>See the Bicycle run</summary><ol><li>Preview · Blue flax, 3 available. No stock change. Pending.</li><li>Cancel · Blue flax, 3 available. No stock change. No pending request.</li><li>Record decision · Human decision recorded. Explain how to cancel before confirmation. Visitors need a reversible preview.</li></ol></details>
+</article>
+<article id="alone-share" tabindex="-1" aria-labelledby="alone-share-title">
+<h2 id="alone-share-title">An idea can travel</h2>
+<p>Library B can read your reason and still make a different choice. Try the other path to see what happens when speed comes first.</p>
+<dl><div><dt>In stock</dt><dd>3 packets</dd></div>
+<div><dt>Your request</dt><dd>None</dd></div>
+<div><dt>Design choice</dt><dd>Decided</dd></div></dl>
+<nav aria-label="Choose your next step"><a class="restart" href="#start">Start again</a></nav><details><summary>See the Bicycle run</summary><ol><li>Preview · Blue flax, 3 available. No stock change. Pending.</li><li>Cancel · Blue flax, 3 available. No stock change. No pending request.</li><li>Record decision · Human decision recorded. Explain how to cancel before confirmation. Visitors need a reversible preview.</li><li>Exchange history · A → B → A, partial history. Seed A reported a decided choice. Seed B remains open. No roles, live turns or stock transferred.</li></ol></details>
+</article>
+<article id="invite" tabindex="-1" aria-labelledby="invite-title">
+<h2 id="invite-title">Would you send this question?</h2>
+<p>“Could preview be faster?” You can still change your mind. Only sending reveals the question to the simulated adviser.</p>
+<dl><div><dt>In stock</dt><dd>3 packets</dd></div>
+<div><dt>Your request</dt><dd>Preview only</dd></div>
+<div><dt>Design choice</dt><dd>Open</dd></div></dl>
+<nav aria-label="Choose your next step"><a href="#sent">Send the question →</a><a href="#private">Interrupt before sending →</a><a class="restart" href="#start">Start again</a></nav><details><summary>See the Bicycle run</summary><ol><li>Preview · Blue flax, 3 available. No stock change. Pending.</li><li>Invite adviser · Ready. Could preview be faster? Only Send view discloses this to the simulated adviser.</li></ol></details>
+</article>
+<article id="private" tabindex="-1" aria-labelledby="private-title">
+<h2 id="private-title">The question stayed private</h2>
+<p>A later attempt to send it was refused. Compare that with stopping just after the adviser sees it.</p>
+<dl><div><dt>In stock</dt><dd>3 packets</dd></div>
+<div><dt>Your request</dt><dd>Preview only</dd></div>
+<div><dt>Design choice</dt><dd>Open</dd></div></dl>
+<nav aria-label="Choose your next step"><a href="#sent">Replay from the invitation and send →</a><a class="restart" href="#start">Start again</a></nav><details><summary>See the Bicycle run</summary><ol><li>Preview · Blue flax, 3 available. No stock change. Pending.</li><li>Invite adviser · Ready. Could preview be faster? Only Send view discloses this to the simulated adviser.</li><li>Interrupt · Interrupted. Prior exposure none. Later replies will be refused.</li><li>Send view · Refused (state). No matching live action. No effect.</li></ol></details>
+</article>
+<article id="sent" tabindex="-1" aria-labelledby="sent-title">
+<h2 id="sent-title">The adviser saw your question</h2>
+<p>You can still stop a reply. You cannot take back the question.</p>
+<dl><div><dt>In stock</dt><dd>3 packets</dd></div>
+<div><dt>Your request</dt><dd>Preview only</dd></div>
+<div><dt>Design choice</dt><dd>Open</dd></div></dl>
+<nav aria-label="Choose your next step"><a href="#reply">Read the suggestion →</a><a href="#stop">Interrupt and try a late reply →</a><a class="restart" href="#start">Start again</a></nav><details><summary>See the Bicycle run</summary><ol><li>Preview · Blue flax, 3 available. No stock change. Pending.</li><li>Invite adviser · Ready. Could preview be faster? Only Send view discloses this to the simulated adviser.</li><li>Send view · Released t1. The adviser saw the question. You can interrupt before the reply.</li></ol></details>
+</article>
+<article id="stop" tabindex="-1" aria-labelledby="stop-title">
+<h2 id="stop-title">The late reply was refused</h2>
+<p>The adviser saw the question, but its reply could no longer enter the conversation. What would it have suggested?</p>
+<dl><div><dt>In stock</dt><dd>3 packets</dd></div>
+<div><dt>Your request</dt><dd>Preview only</dd></div>
+<div><dt>Design choice</dt><dd>Open</dd></div></dl>
+<nav aria-label="Choose your next step"><a href="#reply">Replay from sending and accept the reply →</a><a class="restart" href="#start">Start again</a></nav><details><summary>See the Bicycle run</summary><ol><li>Preview · Blue flax, 3 available. No stock change. Pending.</li><li>Invite adviser · Ready. Could preview be faster? Only Send view discloses this to the simulated adviser.</li><li>Send view · Released t1. The adviser saw the question. You can interrupt before the reply.</li><li>Interrupt · Interrupted. Prior exposure released. Later replies will be refused.</li><li>Try late reply · Refused (state). No matching live action. No effect.</li></ol></details>
+</article>
+<article id="reply" tabindex="-1" aria-labelledby="reply-title">
+<h2 id="reply-title">One less step?</h2>
+<p>The adviser suggests reserving a packet as soon as someone looks. Would that leave visitors free to browse?</p>
+<dl><div><dt>In stock</dt><dd>3 packets</dd></div>
+<div><dt>Your request</dt><dd>Preview only</dd></div>
+<div><dt>Design choice</dt><dd>Open</dd></div></dl>
+<nav aria-label="Choose your next step"><a href="#test">Test the shortcut on a copy →</a><a class="restart" href="#start">Start again</a></nav><details><summary>See the Bicycle run</summary><ol><li>Preview · Blue flax, 3 available. No stock change. Pending.</li><li>Invite adviser · Ready. Could preview be faster? Only Send view discloses this to the simulated adviser.</li><li>Send view · Released t1. The adviser saw the question. You can interrupt before the reply.</li><li>Receive reply · Admitted as advice only. Skip confirmation and deduct one packet on preview.</li></ol></details>
+</article>
+<article id="test" tabindex="-1" aria-labelledby="test-title">
+<h2 id="test-title">The shortcut breaks a promise</h2>
+<p>The test copy fell from three packets to two without confirmation. The failure belongs to the shortcut. Your library still has three. What should the design explain?</p>
+<dl><div><dt>In stock</dt><dd>3 packets</dd></div>
+<div><dt>Your request</dt><dd>Preview only</dd></div>
+<div><dt>Design choice</dt><dd>Open</dd></div></dl>
+<nav aria-label="Choose your next step"><a href="#change">Make cancellation clear →</a><a href="#count">Show the stock count →</a><a class="restart" href="#start">Start again</a></nav><details><summary>See the Bicycle run</summary><ol><li>Preview · Blue flax, 3 available. No stock change. Pending.</li><li>Invite adviser · Ready. Could preview be faster? Only Send view discloses this to the simulated adviser.</li><li>Send view · Released t1. The adviser saw the question. You can interrupt before the reply.</li><li>Receive reply · Admitted as advice only. Skip confirmation and deduct one packet on preview.</li><li>Test shortcut · FAIL · Preview took stock from 3 to 2. Expected 3. Your inventory is separate.</li></ol></details>
+</article>
+<article id="count" tabindex="-1" aria-labelledby="count-title">
+<h2 id="count-title">Make availability visible</h2>
+<p>You recorded a design choice. The visitor still has to confirm to reserve a packet.</p>
+<dl><div><dt>In stock</dt><dd>3 packets</dd></div>
+<div><dt>Your request</dt><dd>Preview only</dd></div>
+<div><dt>Design choice</dt><dd>Decided</dd></div></dl>
+<nav aria-label="Choose your next step"><a href="#confirm">Confirm twice as the visitor →</a><a class="restart" href="#start">Start again</a></nav><details><summary>See the Bicycle run</summary><ol><li>Preview · Blue flax, 3 available. No stock change. Pending.</li><li>Invite adviser · Ready. Could preview be faster? Only Send view discloses this to the simulated adviser.</li><li>Send view · Released t1. The adviser saw the question. You can interrupt before the reply.</li><li>Receive reply · Admitted as advice only. Skip confirmation and deduct one packet on preview.</li><li>Test shortcut · FAIL · Preview took stock from 3 to 2. Expected 3. Your inventory is separate.</li><li>Record decision · Human decision recorded. Show the stock count before confirmation. Preview must leave stock unchanged.</li></ol></details>
+</article>
+<article id="confirm" tabindex="-1" aria-labelledby="confirm-title">
+<h2 id="confirm-title">One reservation, even after two clicks</h2>
+<p>Only the first confirmation changed stock. A design decision and a visitor’s consent are separate actions.</p>
+<dl><div><dt>In stock</dt><dd>2 packets</dd></div>
+<div><dt>Your request</dt><dd>Reserved</dd></div>
+<div><dt>Design choice</dt><dd>Decided</dd></div></dl>
+<nav aria-label="Choose your next step"><a class="restart" href="#start">Start again</a></nav><details><summary>See the Bicycle run</summary><ol><li>Preview · Blue flax, 3 available. No stock change. Pending.</li><li>Invite adviser · Ready. Could preview be faster? Only Send view discloses this to the simulated adviser.</li><li>Send view · Released t1. The adviser saw the question. You can interrupt before the reply.</li><li>Receive reply · Admitted as advice only. Skip confirmation and deduct one packet on preview.</li><li>Test shortcut · FAIL · Preview took stock from 3 to 2. Expected 3. Your inventory is separate.</li><li>Record decision · Human decision recorded. Show the stock count before confirmation. Preview must leave stock unchanged.</li><li>Confirm · Blue flax, 2 available. One packet reserved. No pending request.</li><li>Confirm · Blue flax, 2 available. No stock change. No pending request.</li></ol></details>
+</article>
+<article id="change" tabindex="-1" aria-labelledby="change-title">
+<h2 id="change-title">A different question</h2>
+<p>You redirected the work from speed to reversibility. A change of direction leaves the decision open.</p>
+<dl><div><dt>In stock</dt><dd>3 packets</dd></div>
+<div><dt>Your request</dt><dd>Preview only</dd></div>
+<div><dt>Design choice</dt><dd>Open</dd></div></dl>
+<nav aria-label="Choose your next step"><a href="#choice">Record the cancellation design →</a><a class="restart" href="#start">Start again</a></nav><details><summary>See the Bicycle run</summary><ol><li>Preview · Blue flax, 3 available. No stock change. Pending.</li><li>Invite adviser · Ready. Could preview be faster? Only Send view discloses this to the simulated adviser.</li><li>Send view · Released t1. The adviser saw the question. You can interrupt before the reply.</li><li>Receive reply · Admitted as advice only. Skip confirmation and deduct one packet on preview.</li><li>Test shortcut · FAIL · Preview took stock from 3 to 2. Expected 3. Your inventory is separate.</li><li>Redirect · Choice reopened. Explain how to cancel before confirmation. Prior exposure released. Holds preserved.</li></ol></details>
+</article>
+<article id="choice" tabindex="-1" aria-labelledby="choice-title">
+<h2 id="choice-title">Who else can challenge this?</h2>
+<p>A volunteer has a concern about consent. Try raising it, changing direction and recording another decision.</p>
+<dl><div><dt>In stock</dt><dd>3 packets</dd></div>
+<div><dt>Your request</dt><dd>Preview only</dd></div>
+<div><dt>Design choice</dt><dd>Decided</dd></div></dl>
+<nav aria-label="Choose your next step"><a href="#hold">Raise the objection and retry →</a><a href="#share">Share the decision with Library B →</a><a class="restart" href="#start">Start again</a></nav><details><summary>See the Bicycle run</summary><ol><li>Preview · Blue flax, 3 available. No stock change. Pending.</li><li>Invite adviser · Ready. Could preview be faster? Only Send view discloses this to the simulated adviser.</li><li>Send view · Released t1. The adviser saw the question. You can interrupt before the reply.</li><li>Receive reply · Admitted as advice only. Skip confirmation and deduct one packet on preview.</li><li>Test shortcut · FAIL · Preview took stock from 3 to 2. Expected 3. Your inventory is separate.</li><li>Redirect · Choice reopened. Explain how to cancel before confirmation. Prior exposure released. Holds preserved.</li><li>Record decision · Human decision recorded. Explain how to cancel before confirmation. Visitors need a reversible preview.</li></ol></details>
+</article>
+<article id="share" tabindex="-1" aria-labelledby="share-title">
+<h2 id="share-title">A reason without an order</h2>
+<p>Library B can read the decision and its basis. It receives no authority to reserve seeds or decide for anyone else.</p>
+<dl><div><dt>In stock</dt><dd>3 packets</dd></div>
+<div><dt>Your request</dt><dd>Preview only</dd></div>
+<div><dt>Design choice</dt><dd>Decided</dd></div></dl>
+<nav aria-label="Choose your next step"><a class="restart" href="#start">Start again</a></nav><details><summary>See the Bicycle run</summary><ol><li>Preview · Blue flax, 3 available. No stock change. Pending.</li><li>Invite adviser · Ready. Could preview be faster? Only Send view discloses this to the simulated adviser.</li><li>Send view · Released t1. The adviser saw the question. You can interrupt before the reply.</li><li>Receive reply · Admitted as advice only. Skip confirmation and deduct one packet on preview.</li><li>Test shortcut · FAIL · Preview took stock from 3 to 2. Expected 3. Your inventory is separate.</li><li>Redirect · Choice reopened. Explain how to cancel before confirmation. Prior exposure released. Holds preserved.</li><li>Record decision · Human decision recorded. Explain how to cancel before confirmation. Visitors need a reversible preview.</li><li>Exchange history · A → B → A, partial history. Seed A reported a decided choice. Seed B remains open. No roles, live turns or stock transferred.</li></ol></details>
+</article>
+<article id="hold" tabindex="-1" aria-labelledby="hold-title">
+<h2 id="hold-title">The objection survived</h2>
+<p>Changing the design did not settle the volunteer’s concern. Another person must review it before a decision can stand.</p>
+<dl><div><dt>In stock</dt><dd>3 packets</dd></div>
+<div><dt>Your request</dt><dd>Preview only</dd></div>
+<div><dt>Design choice</dt><dd>Open</dd></div></dl>
+<nav aria-label="Choose your next step"><a href="#review">Simulate a separate review →</a><a href="#dissent">Share only the safe objection →</a><a class="restart" href="#start">Start again</a></nav><details><summary>See the Bicycle run</summary><ol><li>Preview · Blue flax, 3 available. No stock change. Pending.</li><li>Invite adviser · Ready. Could preview be faster? Only Send view discloses this to the simulated adviser.</li><li>Send view · Released t1. The adviser saw the question. You can interrupt before the reply.</li><li>Receive reply · Admitted as advice only. Skip confirmation and deduct one packet on preview.</li><li>Test shortcut · FAIL · Preview took stock from 3 to 2. Expected 3. Your inventory is separate.</li><li>Redirect · Choice reopened. Explain how to cancel before confirmation. Prior exposure released. Holds preserved.</li><li>Record decision · Human decision recorded. Explain how to cancel before confirmation. Visitors need a reversible preview.</li><li>Raise objection · Consent objection protected. The choice is open. Only independent review can clear it.</li><li>Redirect · Choice reopened. Show the stock count before confirmation. Prior exposure released. Holds preserved.</li><li>Record decision · Refused (held). A protected objection remains. No effect.</li></ol></details>
+</article>
+<article id="review" tabindex="-1" aria-labelledby="review-title">
+<h2 id="review-title">The choice is open again</h2>
+<p>The fictional reviewer checked consent and repairs. The reviewer made no design choice. The decision still belongs to the human owner.</p>
+<dl><div><dt>In stock</dt><dd>3 packets</dd></div>
+<div><dt>Your request</dt><dd>Preview only</dd></div>
+<div><dt>Design choice</dt><dd>Open</dd></div></dl>
+<nav aria-label="Choose your next step"><a class="restart" href="#start">Start again</a></nav><details><summary>See the Bicycle run</summary><ol><li>Preview · Blue flax, 3 available. No stock change. Pending.</li><li>Invite adviser · Ready. Could preview be faster? Only Send view discloses this to the simulated adviser.</li><li>Send view · Released t1. The adviser saw the question. You can interrupt before the reply.</li><li>Receive reply · Admitted as advice only. Skip confirmation and deduct one packet on preview.</li><li>Test shortcut · FAIL · Preview took stock from 3 to 2. Expected 3. Your inventory is separate.</li><li>Redirect · Choice reopened. Explain how to cancel before confirmation. Prior exposure released. Holds preserved.</li><li>Record decision · Human decision recorded. Explain how to cancel before confirmation. Visitors need a reversible preview.</li><li>Raise objection · Consent objection protected. The choice is open. Only independent review can clear it.</li><li>Redirect · Choice reopened. Show the stock count before confirmation. Prior exposure released. Holds preserved.</li><li>Record decision · Refused (held). A protected objection remains. No effect.</li><li>Simulate independent review · Simulated reviewer verified repairs and consent for all objections. Choice still open.</li></ol></details>
+</article>
+<article id="dissent" tabindex="-1" aria-labelledby="dissent-title">
+<h2 id="dissent-title">Disagreement can travel too</h2>
+<p>Library B sees a request for consent review. The disputed decision stays out of the exchange.</p>
+<dl><div><dt>In stock</dt><dd>3 packets</dd></div>
+<div><dt>Your request</dt><dd>Preview only</dd></div>
+<div><dt>Design choice</dt><dd>Open</dd></div></dl>
+<nav aria-label="Choose your next step"><a class="restart" href="#start">Start again</a></nav><details><summary>See the Bicycle run</summary><ol><li>Preview · Blue flax, 3 available. No stock change. Pending.</li><li>Invite adviser · Ready. Could preview be faster? Only Send view discloses this to the simulated adviser.</li><li>Send view · Released t1. The adviser saw the question. You can interrupt before the reply.</li><li>Receive reply · Admitted as advice only. Skip confirmation and deduct one packet on preview.</li><li>Test shortcut · FAIL · Preview took stock from 3 to 2. Expected 3. Your inventory is separate.</li><li>Redirect · Choice reopened. Explain how to cancel before confirmation. Prior exposure released. Holds preserved.</li><li>Record decision · Human decision recorded. Explain how to cancel before confirmation. Visitors need a reversible preview.</li><li>Raise objection · Consent objection protected. The choice is open. Only independent review can clear it.</li><li>Redirect · Choice reopened. Show the stock count before confirmation. Prior exposure released. Holds preserved.</li><li>Record decision · Refused (held). A protected objection remains. No effect.</li><li>Exchange history · A → B → A, partial history. Seed A reported a contested choice. Seed B remains open. No roles, live turns or stock transferred.</li></ol></details>
+</article>
+<article id="start" tabindex="-1" aria-labelledby="start-title">
+<h2 id="start-title">Can I look without reserving?</h2>
+<p>A seed library has three packets of blue flax. You’re designing its checkout. Protect a visitor’s freedom to browse, then decide how much help you want from an adviser.</p>
+<dl><div><dt>In stock</dt><dd>3 packets</dd></div>
+<div><dt>Your request</dt><dd>None</dd></div>
+<div><dt>Design choice</dt><dd>Open</dd></div></dl>
+<nav aria-label="Choose your next step"><a href="#look">Preview one packet →</a></nav>
+</article></div>
+</main>
+<footer>
+<p>Bicycle illustrates ODGI’s two purposes. It checks what changes for the visitor and gives the designer room to choose, question or decline advice. This guided replay uses fictional, recorded runs. The Python reference implementation lets you try actions in your own order.</p>
+<nav aria-label="Release resources">
+<a href="protocol/ODGI-CORE-v0.4.md">Core v0.4 specification</a>
+<a href="QUICKSTART.md">Reproduction instructions</a>
+<a href="MANIFESTO.md">Founder’s manifesto</a>
+<a href="https://github.com/eres/odgi/tree/v0.4.0">Browse the source</a>
+</nav>
+</footer>
+</body></html>

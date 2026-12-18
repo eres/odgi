@@ -1,0 +1,25 @@
+name: Bicycle offline checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    if: github.event.repository.private == false || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Run standard-library checks
+        run: |
+          if [ -f bicycle/conformance.py ]; then cd bicycle; fi
+          python3 --version
+          python3 -B conformance.py
+          python3 -B test_bicycle.py -v
+          python3 -B cli.py transcript
+          python3 -B cli.py exchange | python3 -B reader.py seed.b

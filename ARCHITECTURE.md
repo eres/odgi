@@ -1,0 +1,25 @@
+# How Bicycle works
+
+A visitor reserves seeds. A designer chooses how reservation should work. These are different decisions. The first belongs to the fictional product. The second is the choice protected by Core.
+
+| Boundary | Implementation | What crosses it |
+| --- | --- | --- |
+| Product | [quality.py](quality.py) | The inventory records the request and observed stock. A separate check compares events with the one-request rule. A missing observation can leave the result indeterminate. |
+| Person and adviser | [seed.py](seed.py), [host.py](host.py) | The simulator supplies fictional identities, trusted facts and a clock separately from the message. The host orders operations, checks authority and revision, and records only accepted effects. Only release sends the approved view. Advice is text. |
+| History | [producer.py](producer.py), [reader.py](reader.py) | The producer checks a narrowed snapshot. Each receiver checks current permissions and its own chain of records. A read repeats those checks. There is no path from the reader to a command. |
+| Wire | [wire.py](wire.py), [wire schema](protocol/odgi-0.4.schema.json) | Validate raw UTF-8 and JSON tokens before version and closed shape. The fixed decoder handles the keywords used here. Schema identifiers resolve locally. |
+| Test | [conformance.py](conformance.py), [cli.py](cli.py) | A fresh subprocess receives each case through a trusted test interface. The parent compares observed results with pinned [vectors](protocol/odgi-0.4.vectors.json) in the [fixture format](protocol/odgi-0.4.fixtures.schema.json). |
+
+## Follow a turn
+
+Run `python3 -B conformance.py --trace release-first --verbose`. Routing selects the kind of work. A grant prepares a question. Release discloses it. Pausing after release closes the turn, so a later answer is refused while past disclosure stays visible. Compare `pause-first`. A human can also record a decision without asking for advice. The host models recovery with a surviving in-memory supervisor, and never automatically repeats an uncertain send.
+
+To implement a subset, start with [Core v0.4](protocol/ODGI-CORE-v0.4.md), the two schemas and the vectors. Write down expected refusals before running the [driver](DRIVER.md). Identify the operations and directions you actually implement. Report discrepancies separately from implementation changes. A test harness can inject permissions and see state that a wire peer must never control or receive.
+
+## Two browser experiences
+
+**Guided replay.** [tour.py](tour.py) runs each path from scratch, includes its action log, and renders [Bicycle.html](Bicycle.html) with inline CSS and the packet drawing from the exercise. Ordinary fragment links choose scenes. The page has no script, input form, service, external assets or shared state. Run `python3 -B tour.py > replay.html` to regenerate a comparison copy. The regression suite compares the packaged page with a fresh rendering.
+
+**Full exercise.** [demo.py](demo.py) serves fixed assets and a single in-memory library on 127.0.0.1. Browser actions use the same simulator as the terminal. The server checks host and the origin of changes. Anyone with local access could affect this exercise. Use one tab on a trusted machine with fictional data. Never expose this process or the privileged driver as a public service.
+
+**Hosting boundary.** The [Bicycle website](https://eres.github.io/odgi/) serves only the guided replay and static reading pages. GitHub Pages logs visitor IP addresses for security. The source and distribution are available from the [release repository](https://github.com/eres/odgi).

@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Bicycle · Seed library · ODGI Core 0.4</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#workspace">Skip to the exercise</a>
+<header><div class="bar">
+  <div class="brand">
+    <svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <circle cx="17" cy="17" r="15"/><path d="M17 32V19Q6 18 7 10Q17 10 17 19Q17 7 27 7Q27 18 17 19"/>
+    </svg>
+    ODGI <span>Core 0.4</span>
+  </div>
+  <div class="tools"><span>Offline demo</span><button data-act="reset">Reset exercise</button></div>
+</div></header>
+<main id="workspace">
+  <p class="eyebrow">Bicycle &nbsp; / &nbsp; Fictional exercise</p>
+  <h1>Seed library</h1>
+  <p class="intro">You’re designing how visitors reserve seeds. Can they look without committing? Test a shortcut, challenge the advice or choose your own direction without asking.</p>
+  <div class="feedback" role="status" aria-live="polite" aria-atomic="true" id="status">Start with Preview, then Test shortcut. Compare the two stock counts.</div>
+  <noscript>Use python3 cli.py play for the equivalent text exercise without JavaScript.</noscript>
+  <div class="grid">
+    <section aria-labelledby="inventory">
+      <p class="eyebrow">01 &nbsp; / &nbsp; Inventory</p>
+      <div class="product">
+        <svg aria-hidden="true" class="packet" viewBox="0 0 148 180">
+          <defs>
+            <g id="petal"><path fill="#486ac4" d="M0 2 C-12 -8 -20 -23 -12 -28 Q-2 -33 12 -28 C21 -24 16 -11 0 2"/>
+              <path fill="none" stroke="#a8c7f9" d="M0 1L-7 -23 M0 1V-25 M0 1L7 -23"/>
+            </g>
+            <g id="bloom">
+              <use href="#petal"/><use href="#petal" transform="rotate(72)"/><use href="#petal" transform="rotate(144)"/>
+              <use href="#petal" transform="rotate(216)"/><use href="#petal" transform="rotate(288)"/>
+              <circle r="7" fill="#fff4c6"/><circle r="4" fill="#da9d29"/>
+            </g>
+          </defs>
+          <rect x="2" y="2" width="144" height="176" rx="4" fill="#fdf8e4" stroke="#344d3e"/>
+          <path d="M3 15H145M3 143H145" stroke="#344d3e"/>
+          <path d="M65 142 Q83 84 54 58 M72 125 Q79 96 109 80 M66 132 Q51 105 30 104 M73 105 Q73 77 95 45" fill="none" stroke="#29573a" stroke-width="2"/>
+          <path d="M65 129Q48 89 31 90Q35 108 65 129 M69 138Q83 110 116 105Q100 124 69 138 M74 94Q98 73 92 51Q73 62 74 94 M70 140Q92 127 111 129Q104 142 70 140 M68 114Q46 96 48 82Q66 90 68 114 M83 104Q110 95 130 97Q109 108 83 104" fill="#49754b"/>
+          <use href="#bloom" transform="translate(52 62) rotate(13)"/>
+          <use href="#bloom" transform="translate(107 79) scale(.67)"/>
+          <use href="#bloom" transform="translate(98 41) rotate(-12) scale(.47)"/>
+          <text x="74" y="165" font-size="13" font-family="Georgia,serif" text-anchor="middle" letter-spacing="2" fill="#183627">BLUE FLAX</text>
+        </svg>
+        <div>
+          <h2 id="inventory">Blue flax</h2>
+          <p class="latin">Linum lewisii</p>
+          <p class="supply"><span>In stock</span> <strong class="count" id="stock">3</strong> packets available</p>
+          <p class="request"><span>Your request</span> <strong id="order">No pending request</strong></p>
+        </div>
+      </div>
+      <p>Preview one packet. Only confirmation should reduce stock, even if you confirm twice.</p>
+      <div class="actions">
+        <button class="primary" data-act="preview">Preview</button><button data-act="cancel">Cancel</button><button data-act="confirm">Confirm</button>
+      </div>
+      <p class="small" id="finding">Inventory check · untested</p>
+      <hr>
+      <h3>Shortcut test</h3>
+      <p>Try a faster preview on a copy with three packets. A failed test means the shortcut reserved a packet too soon.</p>
+      <button data-act="shortcut">Test shortcut</button>
+      <p class="warning" id="test"></p>
+    </section>
+    <section aria-labelledby="adviser">
+      <p class="eyebrow">02 &nbsp; / &nbsp; Human control</p>
+      <h2 id="adviser">Ask an adviser</h2>
+      <p>The adviser is scripted. Nothing leaves this computer. You decide whether to send the question.</p>
+      <p class="guidance" id="guidance">Invite to see the question privately.</p>
+      <div class="actions" id="turnActions">
+        <button class="primary" data-act="invite">Invite adviser</button><button data-act="release">Send view</button>
+        <button data-act="reply">Receive reply</button>
+      </div>
+      <div class="dialogue">
+        <p id="prompt">No question sent yet.</p>
+        <p id="answer">Advice is optional. It cannot reserve a packet or decide for you.</p>
+      </div>
+      <div class="actions">
+        <button data-act="question">Question advice</button><button class="stop" data-act="pause">Interrupt</button>
+      </div>
+      <p class="small" id="turn">No turn · Prior exposure none</p>
+      <hr>
+      <fieldset>
+        <legend>Your design direction</legend>
+        <label><input type="radio" id="direction" name="direction" value="count" checked> Show the stock count before confirmation</label>
+        <label><input type="radio" name="direction" value="cancel"> Explain how to cancel before confirmation</label>
+      </fieldset>
+      <p class="small" id="basis">Basis · Preview must leave stock unchanged.</p>
+      <div class="actions">
+        <button data-act="redirect">Redirect</button><button data-act="late">Try late reply</button>
+      </div>
+      <p class="small">Redirect closes the old conversation. Invite again to ask about your selection, or go straight to Record decision.</p>
+    </section>
+    <section aria-labelledby="choice">
+      <p class="eyebrow">03 &nbsp; / &nbsp; Recourse</p>
+      <h2 id="choice">Your decision</h2>
+      <p>Record your design and its reason. This won’t reserve seeds. Try raising a volunteer’s consent objection. Even a new direction must wait for review.</p>
+      <p class="readout" id="standing">Open · 0 protected objections</p>
+      <p id="decision"></p>
+      <div class="actions">
+        <button class="primary" data-act="record">Record decision</button><button data-act="object">Raise objection</button>
+        <button data-act="review">Simulate independent review</button>
+      </div>
+      <details><summary>Test authority and timing</summary>
+        <p>Try an agent commitment or send an interruption using the previous revision.</p>
+        <div class="actions"><button data-act="forge">Try agent decision</button><button data-act="stale">Try stale pause</button></div>
+      </details>
+    </section>
+    <section aria-labelledby="history">
+      <p class="eyebrow">04 &nbsp; / &nbsp; Partial history</p>
+      <h2 id="history">A second library</h2>
+      <p>Exchange a decision and any shortcut finding. During a dispute, share only a safe account of the objection. Library B decides for itself. The last exchange shows history, even if your choice changes.</p>
+      <div class="actions">
+        <button class="primary" data-act="share">Exchange history</button><button data-act="unsafe">Try unsafe export</button>
+        <button data-act="withdraw">Withdraw access</button>
+      </div>
+      <div id="historyText"></div>
+      <details><summary>Inspect shared fields</summary><pre id="data">No current exchange.</pre></details>
+    </section>
+  </div>
+  <section aria-labelledby="logTitle">
+    <p class="eyebrow" id="revision">Core revision 0</p>
+    <h2 id="logTitle">Activity</h2>
+    <p id="empty">Your steps will appear here in order. Reset starts a new fictional exercise.</p>
+    <ol id="log"></ol>
+  </section>
+</main>
+<footer>ODGI Core 0.4 &nbsp; / &nbsp; Local simulation · No model or external services</footer>
+</body>
+</html>

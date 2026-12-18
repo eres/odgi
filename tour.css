@@ -1,0 +1,43 @@
+:root { font: 100%/1.55 system-ui, sans-serif; background: #f8f6ed; color: #163a2c }
+* { box-sizing: border-box }
+body { max-width: 68rem; margin: auto; padding: 0 clamp(1rem,4vw,3rem) }
+header, footer { padding: 1.6rem 0; font-size: .94rem }
+header b { letter-spacing: .12em; margin-right: .65rem }
+main { display: grid; grid-template-columns: 32% 1fr; border-block: 1px solid #92a595 }
+.cover { text-align: center; background: #deebda; padding: 2.75rem 0 }
+.cover p, dt { font: bold .76rem/1.6 ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase }
+h1, h2 { font: 400 clamp(2.25rem,5vw,4.15rem)/1.06 Georgia,serif; letter-spacing: -.045em; margin: 0 }
+h1 { font-style: italic }
+.packet { width: 62%; margin-top: 2rem; transform: rotate(-7deg); filter: drop-shadow(3px 5px 3px #18362725) }
+.story { padding: clamp(1.25rem,4vw,3.4rem) 0 clamp(1.25rem,4vw,3.4rem) clamp(1.25rem,4vw,3.4rem) }
+article { display: none; scroll-margin-top: 3rem }
+#start, article:target { display: block }
+article:target ~ #start { display: none }
+article p { font-size: 1.16rem; max-width: 52ch }
+dl { display: flex; flex-wrap: wrap; gap: .75rem 1.6rem; margin: 1.6rem 0; border-block: 1px solid #bac7b9; padding: 1rem 0 }
+dd { margin: .25rem 0 0; font-weight: 600 }
+nav { display: flex; flex-wrap: wrap; gap: .7rem }
+a, summary { color: #154d38; font-weight: 600; cursor: pointer }
+a { padding: .72rem 1rem; border: 1px solid; border-radius: .4rem; text-decoration: none }
+a:first-child { color: white; background: #19543e }
+.restart { border: none; padding-inline: .3rem }
+summary { margin-top: 1rem; padding: .75rem 0 }
+summary, a:hover, .restart { text-decoration: underline; text-underline-offset: .22em }
+a:focus-visible, summary:focus-visible { outline: 3px solid #2542b0; outline-offset: 4px }
+article:focus { outline: none }
+li { padding: .4rem 0 }
+footer { color: #405c50 }
+footer p { margin: 0 0 .65rem; max-width: 76ch }
+footer a { border: 0; padding: .62rem 0; text-decoration: underline; text-underline-offset: .22em }
+footer a:first-child { color: #154d38; background: none }
+footer nav { column-gap: 1.4rem }
+@media (max-width: 45rem) {
+  main { display: block }
+  .cover { position: relative; text-align: left; padding: 1rem }
+  .cover p { margin: .5rem 0 0; letter-spacing: 0; font-size: .7rem }
+  .packet { position: absolute; margin: 0; width: 3.6rem; right: 1rem; top: .8rem }
+  .story { padding: 1.5rem 0 }
+  header { font-size: .85rem; padding: 1rem 0 }
+  article p { font-size: 1.05rem }
+  dl { margin: 1.1rem 0 }
+}

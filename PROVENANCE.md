@@ -1,0 +1,17 @@
+# Origins and dependencies
+
+Ernesto Espinoza (ERES) founded and originated ODGI and its creative direction. The [manifesto](MANIFESTO.md) is an English synthesis prepared with AI assistance. The title reproduces ERES’s documented English thesis. The rest is editorial prose.
+
+Ernesto Espinoza authorized this release under [Apache License 2.0](LICENSE). The distribution includes the [official license text](https://www.apache.org/licenses/LICENSE-2.0.txt). [NOTICE](NOTICE) records attribution.
+
+## What is in the package
+
+- The ODGI Core text, schemas and fictional examples were developed with AI assistance. This public edition removes internal navigation from the specification. Both schemas and the vector file retain their approved bytes. RFC 8259 and JSON Schema Draft 2020-12 are references. Their texts are outside the package.
+- The source, tests, interface, botanical SVG, examples and editorial material were prepared for ODGI with Codex assistance. The readable transcript and guided replay derive from the seed library simulator. Neither contains participant data.
+- Python and its standard library are supplied by the operator. The browser uses system fonts and native features. No third-party runtime code, artwork, binaries, fonts, model weights or training sets are distributed. No provider or API key is required.
+
+## Optional checks
+
+The browser test uses operator-supplied Node.js, Playwright and Chromium. With these already available, run `node check-browser.cjs` for the static file. To include the live interface start a fresh local exercise and run `node check-browser.cjs http://127.0.0.1:PORT/` using the printed port. This resets the exercise. The test inspects keyboard paths, layout and selected accessibility properties. Spoken screen-reader and participant checks remain open.
+
+The optional [workflow](.github/workflows/bicycle.yml) references [actions/checkout](https://github.com/actions/checkout/commit/d23441a48e516b6c34aea4fa41551a30e30af803) and a hosted runner. Its job permits manual dispatch and automatic checks in a public repository. No action implementation or runner is bundled.

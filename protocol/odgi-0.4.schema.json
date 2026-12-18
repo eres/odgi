@@ -1,0 +1,606 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ODGI Core 0.4 candidate wire schema",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/command"
+    },
+    {
+      "$ref": "#/$defs/result"
+    },
+    {
+      "$ref": "#/$defs/snapshot"
+    }
+  ],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "pattern": "^[a-z0-9]",
+      "not": {
+        "pattern": "[^a-z0-9._-]"
+      }
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "integer": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "evidence": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/text"
+        },
+        "method": {
+          "$ref": "#/$defs/text"
+        },
+        "window": {
+          "$ref": "#/$defs/text"
+        },
+        "appliesTo": {
+          "$ref": "#/$defs/text"
+        },
+        "limitation": {
+          "$ref": "#/$defs/text"
+        }
+      },
+      "required": [
+        "source",
+        "method",
+        "window",
+        "appliesTo",
+        "limitation"
+      ],
+      "additionalProperties": false
+    },
+    "entry": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "intuition",
+            "observation",
+            "interpretation",
+            "recommendation",
+            "decision",
+            "dissent"
+          ]
+        },
+        "text": {
+          "$ref": "#/$defs/text"
+        },
+        "origin": {
+          "enum": [
+            "human",
+            "agent",
+            "mixed",
+            "undisclosed"
+          ]
+        },
+        "basis": {
+          "$ref": "#/$defs/text"
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        }
+      },
+      "required": [
+        "kind",
+        "text",
+        "origin"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "observation"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "evidence"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "evidence"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "decision"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "basis"
+            ]
+          }
+        }
+      ]
+    },
+    "view": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "const": "partial"
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/entry"
+          },
+          "maxItems": 32
+        }
+      },
+      "required": [
+        "limit",
+        "entries"
+      ],
+      "additionalProperties": false
+    },
+    "body": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "const": "route"
+            },
+            "lane": {
+              "enum": [
+                "check",
+                "inquire",
+                "interpret",
+                "judge"
+              ]
+            }
+          },
+          "required": [
+            "op",
+            "lane"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "const": "grant"
+            },
+            "turn": {
+              "$ref": "#/$defs/id"
+            },
+            "agent": {
+              "$ref": "#/$defs/id"
+            },
+            "audience": {
+              "$ref": "#/$defs/id"
+            },
+            "purpose": {
+              "$ref": "#/$defs/text"
+            },
+            "expires": {
+              "$ref": "#/$defs/integer"
+            },
+            "view": {
+              "$ref": "#/$defs/view"
+            }
+          },
+          "required": [
+            "op",
+            "turn",
+            "agent",
+            "audience",
+            "purpose",
+            "expires",
+            "view"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "const": "release"
+            },
+            "turn": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "required": [
+            "op",
+            "turn"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "const": "admit"
+            },
+            "turn": {
+              "$ref": "#/$defs/id"
+            },
+            "reply": {
+              "$ref": "#/$defs/text"
+            }
+          },
+          "required": [
+            "op",
+            "turn",
+            "reply"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "const": "pause"
+            }
+          },
+          "required": [
+            "op"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "const": "redirect"
+            }
+          },
+          "required": [
+            "op"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "const": "challenge"
+            },
+            "level": {
+              "enum": [
+                "alternative",
+                "consent",
+                "authority",
+                "harm"
+              ]
+            }
+          },
+          "required": [
+            "op",
+            "level"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "const": "clear"
+            },
+            "basis": {
+              "$ref": "#/$defs/text"
+            }
+          },
+          "required": [
+            "op",
+            "basis"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "const": "commit"
+            },
+            "basis": {
+              "$ref": "#/$defs/text"
+            },
+            "choice": {
+              "$ref": "#/$defs/text"
+            }
+          },
+          "required": [
+            "op",
+            "basis",
+            "choice"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "const": "forget"
+            }
+          },
+          "required": [
+            "op"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "command": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": "0.4"
+        },
+        "scope": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "command"
+        },
+        "key": {
+          "$ref": "#/$defs/id"
+        },
+        "at": {
+          "$ref": "#/$defs/integer"
+        },
+        "body": {
+          "$ref": "#/$defs/body"
+        }
+      },
+      "required": [
+        "v",
+        "scope",
+        "type",
+        "key",
+        "at",
+        "body"
+      ],
+      "additionalProperties": false
+    },
+    "snapshot": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": "0.4"
+        },
+        "scope": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "snapshot"
+        },
+        "source": {
+          "$ref": "#/$defs/id"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "standing": {
+          "enum": [
+            "open",
+            "decided",
+            "contested"
+          ]
+        },
+        "parent": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "audience": {
+          "$ref": "#/$defs/id"
+        },
+        "purpose": {
+          "$ref": "#/$defs/text"
+        },
+        "view": {
+          "$ref": "#/$defs/view"
+        }
+      },
+      "required": [
+        "v",
+        "scope",
+        "type",
+        "source",
+        "id",
+        "standing",
+        "parent",
+        "audience",
+        "purpose",
+        "view"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "standing": {
+                "const": "decided"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "view": {
+                "properties": {
+                  "entries": {
+                    "contains": {
+                      "properties": {
+                        "kind": {
+                          "const": "decision"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "standing": {
+                "const": "contested"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "view": {
+                "properties": {
+                  "entries": {
+                    "contains": {
+                      "properties": {
+                        "kind": {
+                          "const": "dissent"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "result": {
+      "type": "object",
+      "properties": {
+        "v": {
+          "const": "0.4"
+        },
+        "scope": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "result"
+        },
+        "key": {
+          "$ref": "#/$defs/id"
+        },
+        "rev": {
+          "$ref": "#/$defs/integer"
+        },
+        "code": {
+          "enum": [
+            "ok",
+            "duplicate",
+            "stale",
+            "denied",
+            "held",
+            "state",
+            "expired",
+            "uncertain"
+          ]
+        },
+        "effect": {
+          "enum": [
+            "none",
+            "released",
+            "admitted",
+            "committed",
+            "unknown"
+          ]
+        }
+      },
+      "required": [
+        "v",
+        "scope",
+        "type",
+        "key",
+        "rev",
+        "code",
+        "effect"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "code": {
+                "const": "uncertain"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "effect": {
+                "const": "unknown"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "code": {
+                "const": "ok"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "effect": {
+                "enum": [
+                  "none",
+                  "released",
+                  "admitted",
+                  "committed"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "code": {
+                "not": {
+                  "enum": [
+                    "ok",
+                    "uncertain"
+                  ]
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "effect": {
+                "const": "none"
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "$id": "https://schemas.odgi.invalid/odgi-0.4.schema.json"
+}

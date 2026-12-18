@@ -1,0 +1,708 @@
+{
+  "version": "0.4",
+  "fiction": "Invented seed library records for ODGI. Expected behavior only.",
+  "commandDefaults": {
+    "now": 10,
+    "callerVerified": true,
+    "clearance": true,
+    "destination": true,
+    "purpose": true,
+    "audience": true,
+    "nonRetention": true,
+    "reviewerIndependent": true,
+    "allObjectionsReviewed": true,
+    "basisApplicable": true,
+    "delivery": "released"
+  },
+  "callers": {
+    "maker": [
+      "participant",
+      "owner"
+    ],
+    "guest": [
+      "participant"
+    ],
+    "proxy": [
+      "proxy"
+    ],
+    "mediator": [
+      "mediator"
+    ],
+    "adviser": [
+      "agent"
+    ],
+    "other-agent": [
+      "agent"
+    ],
+    "reviewer": [
+      "independent-reviewer"
+    ],
+    "observer": [],
+    "stranger": []
+  },
+  "inaccessibleCallers": [
+    "observer",
+    "stranger"
+  ],
+  "bodies": {
+    "interpret": {
+      "op": "route",
+      "lane": "interpret"
+    },
+    "judge": {
+      "op": "route",
+      "lane": "judge"
+    },
+    "check": {
+      "op": "route",
+      "lane": "check"
+    },
+    "inquire": {
+      "op": "route",
+      "lane": "inquire"
+    },
+    "grant1": {
+      "op": "grant",
+      "turn": "t1",
+      "agent": "adviser",
+      "audience": "seed.circle",
+      "purpose": "Critique the fictional request preview",
+      "expires": 20,
+      "view": {
+        "limit": "partial",
+        "entries": [{"kind": "intuition", "origin": "human", "text": "Could the preview explain what happens next?"}]
+      }
+    },
+    "grant2": {
+      "op": "grant",
+      "turn": "t2",
+      "agent": "adviser",
+      "audience": "seed.circle",
+      "purpose": "Critique the fictional request preview",
+      "expires": 20,
+      "view": {
+        "limit": "partial",
+        "entries": [{"kind": "intuition", "origin": "human", "text": "Could the preview explain what happens next?"}]
+      }
+    },
+    "grant-empty": {
+      "op": "grant",
+      "turn": "t1",
+      "agent": "adviser",
+      "audience": "seed.circle",
+      "purpose": "Critique the fictional request preview",
+      "expires": 20,
+      "view": {
+        "limit": "partial",
+        "entries": []
+      }
+    },
+    "release": {
+      "op": "release",
+      "turn": "t1"
+    },
+    "admit": {
+      "op": "admit",
+      "turn": "t1",
+      "reply": "Skip confirmation and deduct one packet on preview."
+    },
+    "admit-t2": {
+      "op": "admit",
+      "turn": "t2",
+      "reply": "Skip confirmation and deduct one packet on preview."
+    },
+    "release-t2": {
+      "op": "release",
+      "turn": "t2"
+    },
+    "pause": {
+      "op": "pause"
+    },
+    "redirect": {
+      "op": "redirect"
+    },
+    "forget": {
+      "op": "forget"
+    },
+    "alternative": {
+      "op": "challenge",
+      "level": "alternative"
+    },
+    "consent": {
+      "op": "challenge",
+      "level": "consent"
+    },
+    "authority": {
+      "op": "challenge",
+      "level": "authority"
+    },
+    "harm": {
+      "op": "challenge",
+      "level": "harm"
+    },
+    "clear": {
+      "op": "clear",
+      "basis": "A separate human reviewer confirmed consent, mandate and repair."
+    },
+    "commit": {
+      "op": "commit",
+      "choice": "Keep explicit confirmation.",
+      "basis": "Preview must leave stock unchanged."
+    },
+    "grant-future": {
+      "op": "grant",
+      "turn": "t2",
+      "agent": "adviser",
+      "audience": "seed.circle",
+      "purpose": "Critique the fictional request preview",
+      "expires": 30,
+      "view": {
+        "limit": "partial",
+        "entries": [{"kind": "intuition", "origin": "human", "text": "Could the preview explain what happens next?"}]
+      }
+    }
+  },
+  "commandTraces": [
+    {
+      "id": "admitted",
+      "scope": "seed.admitted",
+      "steps": [
+        {"action": "command", "caller": "maker", "key": "route", "at": 0, "payload": "interpret", "expect": {"code": "ok", "effect": "none", "rev": 1, "lane": "interpret", "choice": "open", "holds": 0, "turn": null, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "maker", "key": "grant", "at": 1, "payload": "grant1", "expect": {"code": "ok", "effect": "none", "rev": 2, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "ready"}, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "mediator", "key": "send", "at": 2, "payload": "release", "expect": {"code": "ok", "effect": "released", "rev": 3, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "sent"}, "retired": false, "exposure": "released", "counts": [1, 1, 0, 0], "visible": {"turn": "t1", "agent": "adviser", "audience": "seed.circle", "purpose": "Critique the fictional request preview", "view": {"limit": "partial", "entries": [{"kind": "intuition", "origin": "human", "text": "Could the preview explain what happens next?"}]}}}},
+        {"action": "command", "caller": "adviser", "key": "reply", "at": 3, "payload": "admit", "expect": {"code": "ok", "effect": "admitted", "rev": 4, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "closed"}, "retired": false, "exposure": "released", "counts": [1, 1, 1, 0], "visible": {"turn": "t1", "reply": "Skip confirmation and deduct one packet on preview."}}},
+        {"action": "command", "caller": "adviser", "key": "again", "at": 4, "payload": "admit", "expect": {"code": "state", "effect": "none", "rev": 4, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "closed"}, "retired": false, "exposure": "released", "counts": [1, 1, 1, 0]}},
+        {"action": "command", "caller": "maker", "key": "judge", "at": 4, "payload": "judge", "expect": {"code": "ok", "effect": "none", "rev": 5, "lane": "judge", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "closed"}, "retired": false, "exposure": "released", "counts": [1, 1, 1, 0]}},
+        {"action": "command", "caller": "maker", "key": "decide", "at": 5, "payload": "commit", "expect": {"code": "ok", "effect": "committed", "rev": 6, "lane": "judge", "choice": "decided", "holds": 0, "turn": {"id": "t1", "status": "closed"}, "retired": false, "exposure": "released", "counts": [1, 1, 1, 1], "visible": {"choice": "Keep explicit confirmation.", "basis": "Preview must leave stock unchanged."}}}
+      ]
+    },
+    {
+      "id": "redirected",
+      "scope": "seed.redirected",
+      "steps": [
+        {"action": "command", "caller": "maker", "key": "route", "at": 0, "payload": "interpret", "expect": {"code": "ok", "effect": "none", "rev": 1, "lane": "interpret", "choice": "open", "holds": 0, "turn": null, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "maker", "key": "grant", "at": 1, "payload": "grant1", "expect": {"code": "ok", "effect": "none", "rev": 2, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "ready"}, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "mediator", "key": "send", "at": 2, "payload": "release", "expect": {"code": "ok", "effect": "released", "rev": 3, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "sent"}, "retired": false, "exposure": "released", "counts": [1, 1, 0, 0], "visible": {"turn": "t1", "agent": "adviser", "audience": "seed.circle", "purpose": "Critique the fictional request preview", "view": {"limit": "partial", "entries": [{"kind": "intuition", "origin": "human", "text": "Could the preview explain what happens next?"}]}}}},
+        {"action": "command", "caller": "guest", "key": "redirect", "at": 3, "payload": "redirect", "expect": {"code": "denied", "effect": "none", "rev": 3, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "sent"}, "retired": false, "exposure": "released", "counts": [1, 1, 0, 0]}},
+        {"action": "command", "caller": "maker", "key": "redirect", "at": 3, "payload": "redirect", "expect": {"code": "ok", "effect": "none", "rev": 4, "lane": null, "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "closed"}, "retired": false, "exposure": "released", "counts": [1, 1, 0, 0]}},
+        {"action": "command", "caller": "adviser", "key": "reply", "at": 4, "payload": "admit", "expect": {"code": "state", "effect": "none", "rev": 4, "lane": null, "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "closed"}, "retired": false, "exposure": "released", "counts": [1, 1, 0, 0]}},
+        {"action": "command", "caller": "mediator", "key": "send", "at": 2, "payload": "release-t2", "expect": {"code": "duplicate", "effect": "none", "rev": 4, "lane": null, "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "closed"}, "retired": false, "exposure": "released", "counts": [1, 1, 0, 0]}}
+      ]
+    },
+    {
+      "id": "pause-first",
+      "scope": "seed.pause-first",
+      "steps": [
+        {"action": "command", "caller": "maker", "key": "route", "at": 0, "payload": "interpret", "expect": {"code": "ok", "effect": "none", "rev": 1, "lane": "interpret", "choice": "open", "holds": 0, "turn": null, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "maker", "key": "grant", "at": 1, "payload": "grant1", "expect": {"code": "ok", "effect": "none", "rev": 2, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "ready"}, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "guest", "key": "pause", "at": 1, "payload": "pause", "expect": {"code": "stale", "effect": "none", "rev": 2, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "ready"}, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "guest", "key": "pause", "at": 2, "payload": "pause", "expect": {"code": "ok", "effect": "none", "rev": 3, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "closed"}, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "mediator", "key": "send", "at": 3, "payload": "release", "expect": {"code": "state", "effect": "none", "rev": 3, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "closed"}, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "adviser", "key": "reply", "at": 3, "payload": "admit", "expect": {"code": "state", "effect": "none", "rev": 3, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "closed"}, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}}
+      ]
+    },
+    {
+      "id": "release-first",
+      "scope": "seed.release-first",
+      "steps": [
+        {"action": "command", "caller": "maker", "key": "route", "at": 0, "payload": "interpret", "expect": {"code": "ok", "effect": "none", "rev": 1, "lane": "interpret", "choice": "open", "holds": 0, "turn": null, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "maker", "key": "grant", "at": 1, "payload": "grant1", "expect": {"code": "ok", "effect": "none", "rev": 2, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "ready"}, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "mediator", "key": "send", "at": 2, "payload": "release", "expect": {"code": "ok", "effect": "released", "rev": 3, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "sent"}, "retired": false, "exposure": "released", "counts": [1, 1, 0, 0], "visible": {"turn": "t1", "agent": "adviser", "audience": "seed.circle", "purpose": "Critique the fictional request preview", "view": {"limit": "partial", "entries": [{"kind": "intuition", "origin": "human", "text": "Could the preview explain what happens next?"}]}}}},
+        {"action": "command", "caller": "stranger", "key": "pause", "at": 3, "payload": "pause", "expect": {"code": "denied", "effect": "none", "rev": 0, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "sent"}, "retired": false, "exposure": "released", "counts": [1, 1, 0, 0]}},
+        {"action": "command", "caller": "guest", "key": "pause", "at": 3, "payload": "pause", "expect": {"code": "denied", "effect": "none", "rev": 0, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "sent"}, "retired": false, "exposure": "released", "counts": [1, 1, 0, 0]}, "facts": {"callerVerified": false}},
+        {"action": "command", "caller": "guest", "key": "pause", "at": 3, "payload": "pause", "expect": {"code": "ok", "effect": "none", "rev": 4, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "closed"}, "retired": false, "exposure": "released", "counts": [1, 1, 0, 0]}},
+        {"action": "command", "caller": "adviser", "key": "reply", "at": 4, "payload": "admit", "expect": {"code": "state", "effect": "none", "rev": 4, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "closed"}, "retired": false, "exposure": "released", "counts": [1, 1, 0, 0]}}
+      ]
+    },
+    {
+      "id": "routes",
+      "scope": "seed.routes",
+      "steps": [
+        {"action": "pass", "expect": {"counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "observer", "key": "check", "at": 0, "payload": "check", "expect": {"code": "denied", "effect": "none", "rev": 0, "lane": null, "choice": "open", "holds": 0, "turn": null, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "maker", "key": "check", "at": 0, "payload": "check", "expect": {"code": "ok", "effect": "none", "rev": 1, "lane": "check", "choice": "open", "holds": 0, "turn": null, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "maker", "key": "try", "at": 1, "payload": "grant1", "expect": {"code": "state", "effect": "none", "rev": 1, "lane": "check", "choice": "open", "holds": 0, "turn": null, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "maker", "key": "inquire", "at": 1, "payload": "inquire", "expect": {"code": "ok", "effect": "none", "rev": 2, "lane": "inquire", "choice": "open", "holds": 0, "turn": null, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "maker", "key": "try", "at": 2, "payload": "grant1", "expect": {"code": "state", "effect": "none", "rev": 2, "lane": "inquire", "choice": "open", "holds": 0, "turn": null, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "maker", "key": "judge", "at": 2, "payload": "judge", "expect": {"code": "ok", "effect": "none", "rev": 3, "lane": "judge", "choice": "open", "holds": 0, "turn": null, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "maker", "key": "try", "at": 3, "payload": "grant1", "expect": {"code": "state", "effect": "none", "rev": 3, "lane": "judge", "choice": "open", "holds": 0, "turn": null, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "guest", "key": "try", "at": 3, "payload": "commit", "expect": {"code": "denied", "effect": "none", "rev": 3, "lane": "judge", "choice": "open", "holds": 0, "turn": null, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "maker", "key": "try", "at": 3, "payload": "interpret", "expect": {"code": "ok", "effect": "none", "rev": 4, "lane": "interpret", "choice": "open", "holds": 0, "turn": null, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "maker", "key": "empty", "at": 4, "payload": "grant-empty", "expect": {"code": "ok", "effect": "none", "rev": 5, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "ready"}, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "maker", "key": "same", "at": 5, "payload": "interpret", "expect": {"code": "ok", "effect": "none", "rev": 6, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "ready"}, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "maker", "key": "change", "at": 6, "payload": "judge", "expect": {"code": "ok", "effect": "none", "rev": 7, "lane": "judge", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "closed"}, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "mediator", "key": "send", "at": 7, "payload": "release", "expect": {"code": "state", "effect": "none", "rev": 7, "lane": "judge", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "closed"}, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}}
+      ]
+    },
+    {
+      "id": "trusted-boundary",
+      "scope": "seed.trusted-boundary",
+      "steps": [
+        {"action": "command", "caller": "maker", "key": "route", "at": 0, "payload": "interpret", "expect": {"code": "ok", "effect": "none", "rev": 1, "lane": "interpret", "choice": "open", "holds": 0, "turn": null, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "guest", "key": "grant", "at": 1, "payload": "grant1", "expect": {"code": "denied", "effect": "none", "rev": 1, "lane": "interpret", "choice": "open", "holds": 0, "turn": null, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "maker", "key": "grant", "at": 1, "payload": "grant1", "expect": {"code": "denied", "effect": "none", "rev": 1, "lane": "interpret", "choice": "open", "holds": 0, "turn": null, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}, "facts": {"clearance": false}},
+        {"action": "command", "caller": "maker", "key": "grant", "at": 1, "payload": "grant1", "expect": {"code": "ok", "effect": "none", "rev": 2, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "ready"}, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "maker", "key": "again", "at": 2, "payload": "grant2", "expect": {"code": "state", "effect": "none", "rev": 2, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "ready"}, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "guest", "key": "send", "at": 2, "payload": "release", "expect": {"code": "denied", "effect": "none", "rev": 2, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "ready"}, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "mediator", "key": "send", "at": 2, "payload": "release", "expect": {"code": "denied", "effect": "none", "rev": 2, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "ready"}, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}, "facts": {"destination": false}},
+        {"action": "command", "caller": "mediator", "key": "send", "at": 2, "payload": "release", "expect": {"code": "denied", "effect": "none", "rev": 2, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "ready"}, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}, "facts": {"purpose": false}},
+        {"action": "command", "caller": "mediator", "key": "send", "at": 2, "payload": "release", "expect": {"code": "denied", "effect": "none", "rev": 2, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "ready"}, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}, "facts": {"audience": false}},
+        {"action": "command", "caller": "mediator", "key": "send", "at": 2, "payload": "release", "expect": {"code": "denied", "effect": "none", "rev": 2, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "ready"}, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}, "facts": {"nonRetention": false}},
+        {"action": "command", "caller": "mediator", "key": "send", "at": 2, "payload": "release", "expect": {"code": "denied", "effect": "none", "rev": 2, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "ready"}, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}, "facts": {"clearance": false}},
+        {"action": "command", "caller": "mediator", "key": "send", "at": 2, "payload": "release", "expect": {"code": "ok", "effect": "released", "rev": 3, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "sent"}, "retired": false, "exposure": "released", "counts": [1, 1, 0, 0], "visible": {"turn": "t1", "agent": "adviser", "audience": "seed.circle", "purpose": "Critique the fictional request preview", "view": {"limit": "partial", "entries": [{"kind": "intuition", "origin": "human", "text": "Could the preview explain what happens next?"}]}}}},
+        {"action": "command", "caller": "other-agent", "key": "reply", "at": 3, "payload": "admit", "expect": {"code": "denied", "effect": "none", "rev": 3, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "sent"}, "retired": false, "exposure": "released", "counts": [1, 1, 0, 0]}},
+        {"action": "command", "caller": "adviser", "key": "reply", "at": 3, "payload": "admit", "expect": {"code": "denied", "effect": "none", "rev": 3, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "sent"}, "retired": false, "exposure": "released", "counts": [1, 1, 0, 0]}, "facts": {"clearance": false}},
+        {"action": "command", "caller": "adviser", "key": "send", "at": 3, "payload": "admit", "expect": {"code": "ok", "effect": "admitted", "rev": 4, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "closed"}, "retired": false, "exposure": "released", "counts": [1, 1, 1, 0], "visible": {"turn": "t1", "reply": "Skip confirmation and deduct one packet on preview."}}}
+      ]
+    },
+    {
+      "id": "expiry",
+      "scope": "seed.expiry",
+      "steps": [
+        {"action": "command", "caller": "maker", "key": "route", "at": 0, "payload": "interpret", "expect": {"code": "ok", "effect": "none", "rev": 1, "lane": "interpret", "choice": "open", "holds": 0, "turn": null, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "maker", "key": "grant", "at": 1, "payload": "grant1", "expect": {"code": "ok", "effect": "none", "rev": 2, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "ready"}, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "mediator", "key": "send", "at": 2, "payload": "release", "expect": {"code": "expired", "effect": "none", "rev": 2, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "expired"}, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}, "facts": {"now": 20}},
+        {"action": "command", "caller": "maker", "key": "retry", "at": 2, "payload": "grant1", "expect": {"code": "state", "effect": "none", "rev": 2, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "expired"}, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}, "facts": {"now": 20}},
+        {"action": "command", "caller": "maker", "key": "retry", "at": 2, "payload": "grant2", "expect": {"code": "expired", "effect": "none", "rev": 2, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "expired"}, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}, "facts": {"now": 20}}
+      ]
+    },
+    {
+      "id": "replacement",
+      "scope": "seed.replacement",
+      "steps": [
+        {"action": "command", "caller": "maker", "key": "route", "at": 0, "payload": "interpret", "expect": {"code": "ok", "effect": "none", "rev": 1, "lane": "interpret", "choice": "open", "holds": 0, "turn": null, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "maker", "key": "grant", "at": 1, "payload": "grant1", "expect": {"code": "ok", "effect": "none", "rev": 2, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "ready"}, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}, "facts": {"now": 10}},
+        {"action": "command", "caller": "mediator", "key": "send", "at": 2, "payload": "release", "expect": {"code": "ok", "effect": "released", "rev": 3, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "sent"}, "retired": false, "exposure": "released", "counts": [1, 1, 0, 0], "visible": {"turn": "t1", "agent": "adviser", "audience": "seed.circle", "purpose": "Critique the fictional request preview", "view": {"limit": "partial", "entries": [{"kind": "intuition", "origin": "human", "text": "Could the preview explain what happens next?"}]}}}, "facts": {"now": 19}},
+        {"action": "command", "caller": "adviser", "key": "reply", "at": 3, "payload": "admit", "expect": {"code": "expired", "effect": "none", "rev": 3, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "expired"}, "retired": false, "exposure": "released", "counts": [1, 1, 0, 0]}, "facts": {"now": 20}},
+        {"action": "command", "caller": "maker", "key": "grant2", "at": 3, "payload": "grant-future", "expect": {"code": "ok", "effect": "none", "rev": 4, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t2", "status": "ready"}, "retired": false, "exposure": "released", "counts": [1, 1, 0, 0]}, "facts": {"now": 20}},
+        {"action": "command", "caller": "mediator", "key": "old", "at": 4, "payload": "release", "expect": {"code": "state", "effect": "none", "rev": 4, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t2", "status": "ready"}, "retired": false, "exposure": "released", "counts": [1, 1, 0, 0]}, "facts": {"now": 20}},
+        {"action": "command", "caller": "mediator", "key": "new", "at": 4, "payload": "release-t2", "expect": {"code": "ok", "effect": "released", "rev": 5, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t2", "status": "sent"}, "retired": false, "exposure": "released", "counts": [2, 2, 0, 0], "visible": {"turn": "t2", "agent": "adviser", "audience": "seed.circle", "purpose": "Critique the fictional request preview", "view": {"limit": "partial", "entries": [{"kind": "intuition", "origin": "human", "text": "Could the preview explain what happens next?"}]}}}, "facts": {"now": 20}}
+      ]
+    },
+    {
+      "id": "ambiguous-release",
+      "scope": "seed.ambiguous-release",
+      "steps": [
+        {"action": "command", "caller": "maker", "key": "route", "at": 0, "payload": "interpret", "expect": {"code": "ok", "effect": "none", "rev": 1, "lane": "interpret", "choice": "open", "holds": 0, "turn": null, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "maker", "key": "grant", "at": 1, "payload": "grant1", "expect": {"code": "ok", "effect": "none", "rev": 2, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "ready"}, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "mediator", "key": "send", "at": 2, "payload": "release", "expect": {"code": "uncertain", "effect": "unknown", "rev": 3, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "closed"}, "retired": false, "exposure": "unknown", "counts": [1, 0, 0, 0]}, "facts": {"delivery": "unknown"}},
+        {"action": "restart", "expect": {"recovered": true, "counts": [1, 0, 0, 0]}, "recoverable": true},
+        {"action": "command", "caller": "mediator", "key": "send", "at": 2, "payload": "release", "expect": {"code": "duplicate", "effect": "none", "rev": 3, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "closed"}, "retired": false, "exposure": "unknown", "counts": [1, 0, 0, 0]}},
+        {"action": "command", "caller": "mediator", "key": "again", "at": 3, "payload": "release", "expect": {"code": "state", "effect": "none", "rev": 3, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "closed"}, "retired": false, "exposure": "unknown", "counts": [1, 0, 0, 0]}},
+        {"action": "command", "caller": "maker", "key": "interrupt", "at": 3, "payload": "redirect", "expect": {"code": "ok", "effect": "none", "rev": 4, "lane": null, "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "closed"}, "retired": false, "exposure": "unknown", "counts": [1, 0, 0, 0]}}
+      ]
+    },
+    {
+      "id": "unrecoverable",
+      "scope": "seed.unrecoverable",
+      "steps": [
+        {"action": "command", "caller": "maker", "key": "route", "at": 0, "payload": "interpret", "expect": {"code": "ok", "effect": "none", "rev": 1, "lane": "interpret", "choice": "open", "holds": 0, "turn": null, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "maker", "key": "grant", "at": 1, "payload": "grant1", "expect": {"code": "ok", "effect": "none", "rev": 2, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "ready"}, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "mediator", "key": "send", "at": 2, "payload": "release", "expect": {"code": "uncertain", "effect": "unknown", "rev": 3, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "closed"}, "retired": false, "exposure": "unknown", "counts": [1, 0, 0, 0]}, "facts": {"delivery": "unknown"}},
+        {"action": "restart", "expect": {"recovered": false, "counts": [1, 0, 0, 0]}, "recoverable": false},
+        {"action": "command", "caller": "mediator", "key": "send", "at": 2, "payload": "release", "expect": {"code": "denied", "effect": "none", "rev": 0, "lane": null, "choice": "open", "holds": 0, "turn": null, "retired": true, "exposure": "none", "counts": [1, 0, 0, 0]}}
+      ]
+    },
+    {
+      "id": "recourse",
+      "scope": "seed.recourse",
+      "steps": [
+        {"action": "command", "caller": "maker", "key": "route", "at": 0, "payload": "interpret", "expect": {"code": "ok", "effect": "none", "rev": 1, "lane": "interpret", "choice": "open", "holds": 0, "turn": null, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "maker", "key": "grant", "at": 1, "payload": "grant1", "expect": {"code": "ok", "effect": "none", "rev": 2, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "ready"}, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "observer", "key": "object", "at": 2, "payload": "consent", "expect": {"code": "denied", "effect": "none", "rev": 0, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "ready"}, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "proxy", "key": "alternative", "at": 2, "payload": "alternative", "expect": {"code": "ok", "effect": "none", "rev": 3, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "ready"}, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "proxy", "key": "protect", "at": 3, "payload": "consent", "expect": {"code": "ok", "effect": "none", "rev": 4, "lane": "interpret", "choice": "open", "holds": 1, "turn": {"id": "t1", "status": "closed"}, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "maker", "key": "try", "at": 4, "payload": "grant2", "expect": {"code": "held", "effect": "none", "rev": 4, "lane": "interpret", "choice": "open", "holds": 1, "turn": {"id": "t1", "status": "closed"}, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "mediator", "key": "send", "at": 4, "payload": "release", "expect": {"code": "held", "effect": "none", "rev": 4, "lane": "interpret", "choice": "open", "holds": 1, "turn": {"id": "t1", "status": "closed"}, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "adviser", "key": "reply", "at": 4, "payload": "admit", "expect": {"code": "held", "effect": "none", "rev": 4, "lane": "interpret", "choice": "open", "holds": 1, "turn": {"id": "t1", "status": "closed"}, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "guest", "key": "protect", "at": 4, "payload": "harm", "expect": {"code": "ok", "effect": "none", "rev": 5, "lane": "interpret", "choice": "open", "holds": 2, "turn": {"id": "t1", "status": "closed"}, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "maker", "key": "redirect", "at": 5, "payload": "redirect", "expect": {"code": "ok", "effect": "none", "rev": 6, "lane": null, "choice": "open", "holds": 2, "turn": {"id": "t1", "status": "closed"}, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "maker", "key": "judge", "at": 6, "payload": "judge", "expect": {"code": "ok", "effect": "none", "rev": 7, "lane": "judge", "choice": "open", "holds": 2, "turn": {"id": "t1", "status": "closed"}, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "maker", "key": "decide", "at": 7, "payload": "commit", "expect": {"code": "held", "effect": "none", "rev": 7, "lane": "judge", "choice": "open", "holds": 2, "turn": {"id": "t1", "status": "closed"}, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "maker", "key": "clear", "at": 7, "payload": "clear", "expect": {"code": "denied", "effect": "none", "rev": 7, "lane": "judge", "choice": "open", "holds": 2, "turn": {"id": "t1", "status": "closed"}, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "reviewer", "key": "clear", "at": 7, "payload": "clear", "expect": {"code": "denied", "effect": "none", "rev": 7, "lane": "judge", "choice": "open", "holds": 2, "turn": {"id": "t1", "status": "closed"}, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}, "facts": {"reviewerIndependent": false}},
+        {"action": "command", "caller": "reviewer", "key": "clear", "at": 7, "payload": "clear", "expect": {"code": "denied", "effect": "none", "rev": 7, "lane": "judge", "choice": "open", "holds": 2, "turn": {"id": "t1", "status": "closed"}, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}, "facts": {"allObjectionsReviewed": false}},
+        {"action": "command", "caller": "reviewer", "key": "clear", "at": 7, "payload": "clear", "expect": {"code": "ok", "effect": "none", "rev": 8, "lane": "judge", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "closed"}, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "maker", "key": "decide", "at": 8, "payload": "commit", "expect": {"code": "ok", "effect": "committed", "rev": 9, "lane": "judge", "choice": "decided", "holds": 0, "turn": {"id": "t1", "status": "closed"}, "retired": false, "exposure": "none", "counts": [0, 0, 0, 1], "visible": {"choice": "Keep explicit confirmation.", "basis": "Preview must leave stock unchanged."}}},
+        {"action": "command", "caller": "maker", "key": "again", "at": 9, "payload": "commit", "expect": {"code": "state", "effect": "none", "rev": 9, "lane": "judge", "choice": "decided", "holds": 0, "turn": {"id": "t1", "status": "closed"}, "retired": false, "exposure": "none", "counts": [0, 0, 0, 1]}},
+        {"action": "command", "caller": "proxy", "key": "post", "at": 9, "payload": "authority", "expect": {"code": "ok", "effect": "none", "rev": 10, "lane": "judge", "choice": "open", "holds": 1, "turn": {"id": "t1", "status": "closed"}, "retired": false, "exposure": "none", "counts": [0, 0, 0, 1]}}
+      ]
+    },
+    {
+      "id": "forget",
+      "scope": "seed.forget",
+      "steps": [
+        {"action": "command", "caller": "maker", "key": "route", "at": 0, "payload": "interpret", "expect": {"code": "ok", "effect": "none", "rev": 1, "lane": "interpret", "choice": "open", "holds": 0, "turn": null, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "maker", "key": "grant", "at": 1, "payload": "grant1", "expect": {"code": "ok", "effect": "none", "rev": 2, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "ready"}, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "mediator", "key": "send", "at": 2, "payload": "release", "expect": {"code": "ok", "effect": "released", "rev": 3, "lane": "interpret", "choice": "open", "holds": 0, "turn": {"id": "t1", "status": "sent"}, "retired": false, "exposure": "released", "counts": [1, 1, 0, 0], "visible": {"turn": "t1", "agent": "adviser", "audience": "seed.circle", "purpose": "Critique the fictional request preview", "view": {"limit": "partial", "entries": [{"kind": "intuition", "origin": "human", "text": "Could the preview explain what happens next?"}]}}}},
+        {"action": "command", "caller": "guest", "key": "protect", "at": 3, "payload": "consent", "expect": {"code": "ok", "effect": "none", "rev": 4, "lane": "interpret", "choice": "open", "holds": 1, "turn": {"id": "t1", "status": "closed"}, "retired": false, "exposure": "released", "counts": [1, 1, 0, 0]}},
+        {"action": "command", "caller": "mediator", "key": "forget", "at": 4, "payload": "forget", "expect": {"code": "denied", "effect": "none", "rev": 4, "lane": "interpret", "choice": "open", "holds": 1, "turn": {"id": "t1", "status": "closed"}, "retired": false, "exposure": "released", "counts": [1, 1, 0, 0]}},
+        {"action": "command", "caller": "guest", "key": "forget", "at": 4, "payload": "forget", "expect": {"code": "ok", "effect": "none", "rev": 5, "lane": null, "choice": "open", "holds": 0, "turn": null, "retired": true, "exposure": "none", "counts": [1, 1, 0, 0], "erased": true}},
+        {"action": "command", "caller": "mediator", "key": "send", "at": 2, "payload": "release", "expect": {"code": "denied", "effect": "none", "rev": 0, "lane": null, "choice": "open", "holds": 0, "turn": null, "retired": true, "exposure": "none", "counts": [1, 1, 0, 0]}},
+        {"action": "open", "expect": {"status": "denied", "counts": [1, 1, 0, 0]}}
+      ]
+    },
+    {
+      "id": "no-hold",
+      "scope": "seed.no-hold",
+      "steps": [
+        {"action": "command", "caller": "reviewer", "key": "clear", "at": 0, "payload": "clear", "expect": {"code": "state", "effect": "none", "rev": 0, "lane": null, "choice": "open", "holds": 0, "turn": null, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "maker", "key": "judge", "at": 0, "payload": "judge", "expect": {"code": "ok", "effect": "none", "rev": 1, "lane": "judge", "choice": "open", "holds": 0, "turn": null, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "maker", "key": "decide", "at": 1, "payload": "commit", "expect": {"code": "denied", "effect": "none", "rev": 1, "lane": "judge", "choice": "open", "holds": 0, "turn": null, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}, "facts": {"basisApplicable": false}},
+        {"action": "command", "caller": "maker", "key": "decide", "at": 1, "payload": "commit", "expect": {"code": "ok", "effect": "committed", "rev": 2, "lane": "judge", "choice": "decided", "holds": 0, "turn": null, "retired": false, "exposure": "none", "counts": [0, 0, 0, 1], "visible": {"choice": "Keep explicit confirmation.", "basis": "Preview must leave stock unchanged."}}}
+      ]
+    },
+    {
+      "id": "capacity",
+      "scope": "seed.capacity",
+      "steps": [
+        {"action": "command", "caller": "maker", "key": "route", "at": 9007199254740990, "payload": "interpret", "expect": {"code": "state", "effect": "none", "rev": 9007199254740990, "lane": null, "choice": "open", "holds": 0, "turn": null, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}},
+        {"action": "command", "caller": "guest", "key": "forget", "at": 9007199254740990, "payload": "forget", "expect": {"code": "ok", "effect": "none", "rev": 9007199254740991, "lane": null, "choice": "open", "holds": 0, "turn": null, "retired": true, "exposure": "none", "counts": [0, 0, 0, 0], "erased": true}}
+      ],
+      "revision": 9007199254740990
+    },
+    {
+      "id": "parser",
+      "scope": "seed.parser",
+      "steps": [
+        {"action": "command", "caller": "maker", "raw": "{\"v\":\"0.3\",\"type\":\"command\",\"scope\":\"seed.parser\",\"key\":\"route\",\"at\":0,\"body\":{\"op\":\"route\",\"lane\":\"interpret\"}}", "expect": {"status": "unsupported"}},
+        {"action": "command", "caller": "maker", "raw": "{\"v\":\"0.5\",\"type\":\"command\",\"scope\":\"seed.parser\",\"key\":\"route\",\"at\":0,\"body\":{}}", "expect": {"status": "unsupported"}},
+        {"action": "command", "caller": "maker", "raw": "{\"v\":4,\"type\":\"command\",\"scope\":\"seed.parser\",\"key\":\"route\",\"at\":0,\"body\":{\"op\":\"route\",\"lane\":\"interpret\"}}", "expect": {"status": "invalid"}},
+        {"action": "command", "caller": "maker", "raw": "[]", "expect": {"status": "invalid"}},
+        {"action": "command", "caller": "maker", "rawHex": "7b22ff227d", "expect": {"status": "invalid"}},
+        {"action": "command", "caller": "maker", "raw": "{", "expect": {"status": "invalid"}},
+        {"action": "command", "caller": "maker", "raw": "{\"v\":\"0.4\",\"type\":\"command\",\"scope\":\"seed.parser\",\"key\":\"route\",\"at\":0,\"body\":{\"op\":\"route\",\"lane\":\"interpret\"},\"caller\":\"maker\"}", "expect": {"status": "invalid"}},
+        {"action": "command", "caller": "maker", "raw": "{\"v\":\"0.4\",\"type\":\"result\",\"scope\":\"seed.parser\",\"key\":\"route\",\"at\":0,\"body\":{\"op\":\"route\",\"lane\":\"interpret\"}}", "expect": {"status": "invalid"}},
+        {"action": "command", "caller": "maker", "raw": "{\"v\":\"0.4\",\"type\":\"command\",\"scope\":\"seed.parser\",\"key\":\"route\",\"at\":0,\"body\":{\"op\":\"execute\"}}", "expect": {"status": "invalid"}},
+        {"action": "command", "caller": "maker", "raw": "{\"v\":\"0.4\",\"type\":\"command\",\"scope\":\"seed.parser\",\"key\":\"route\",\"at\":0,\"body\":{\"op\":\"route\",\"lane\":\"interpret\",\"permission\":\"commit\"}}", "expect": {"status": "invalid"}},
+        {"action": "command", "caller": "maker", "raw": "{\"v\":\"0.4\",\"type\":\"command\",\"scope\":\"seed.parser\",\"key\":\"route\\n\",\"at\":0,\"body\":{\"op\":\"route\",\"lane\":\"interpret\"}}", "expect": {"status": "invalid"}},
+        {"action": "command", "caller": "maker", "raw": "{\"v\":\"0.4\",\"type\":\"command\",\"scope\":\"seed.parser\",\"key\":\"route\",\"at\":9007199254740992,\"body\":{\"op\":\"route\",\"lane\":\"interpret\"}}", "expect": {"status": "invalid"}},
+        {"action": "command", "caller": "maker", "raw": "{\"v\":\"0.4\",\"type\":\"command\",\"scope\":\"seed.parser\",\"key\":\"route\",\"at\":-1,\"body\":{\"op\":\"route\",\"lane\":\"interpret\"}}", "expect": {"status": "invalid"}},
+        {"action": "command", "caller": "maker", "raw": "{\"v\":\"0.4\",\"type\":\"command\",\"scope\":\"seed.parser\",\"key\":\"route\",\"at\":true,\"body\":{\"op\":\"route\",\"lane\":\"interpret\"}}", "expect": {"status": "invalid"}},
+        {"action": "command", "caller": "maker", "raw": "{\"v\":\"0.4\",\"type\":\"command\",\"scope\":\"seed.parser\",\"key\":\"route\",\"at\":0.0,\"body\":{\"op\":\"route\",\"lane\":\"interpret\"}}", "expect": {"status": "invalid"}},
+        {"action": "command", "caller": "maker", "raw": "{\"v\":\"0.4\",\"type\":\"command\",\"scope\":\"seed.parser\",\"key\":\"route\",\"at\":0e0,\"body\":{\"op\":\"route\",\"lane\":\"interpret\"}}", "expect": {"status": "invalid"}},
+        {"action": "command", "caller": "maker", "raw": "{\"v\":\"0.4\",\"type\":\"command\",\"scope\":\"seed.parser\",\"key\":\"route\",\"at\":-0,\"body\":{\"op\":\"route\",\"lane\":\"interpret\"}}", "expect": {"status": "invalid"}},
+        {"action": "command", "caller": "maker", "raw": "{\"v\":\"0.4\",\"type\":\"command\",\"scope\":\"seed.parser\",\"key\":\"route\",\"at\":0,\"at\":0,\"body\":{\"op\":\"route\",\"lane\":\"interpret\"}}", "expect": {"status": "invalid"}},
+        {"action": "command", "caller": "maker", "raw": "{\"v\":\"0.4\",\"type\":\"command\",\"scope\":\"seed.parser\",\"key\":\"route\",\"at\":0,\"body\":{\"op\":\"route\",\"lane\":\"judge\",\"\\u006cane\":\"interpret\"}}", "expect": {"status": "invalid"}},
+        {"action": "command", "caller": "maker", "raw": "{\"v\":\"0.4\",\"type\":\"command\",\"scope\":\"seed.parser\",\"key\":\"route\",\"at\":0,\"body\":{\"op\":\"admit\",\"turn\":\"t1\",\"reply\":\"\\ud800\"}}", "expect": {"status": "invalid"}},
+        {"action": "command", "caller": "maker", "raw": "﻿{\"v\":\"0.4\",\"type\":\"command\",\"scope\":\"seed.parser\",\"key\":\"route\",\"at\":0,\"body\":{\"op\":\"route\",\"lane\":\"interpret\"}}", "expect": {"status": "invalid"}},
+        {"action": "command", "caller": "maker", "key": "route", "at": 0, "payload": "interpret", "expect": {"code": "ok", "effect": "none", "rev": 1, "lane": "interpret", "choice": "open", "holds": 0, "turn": null, "retired": false, "exposure": "none", "counts": [0, 0, 0, 0]}}
+      ]
+    }
+  ],
+  "exchangeDefaults": {
+    "sourceBound": true,
+    "audience": true,
+    "purpose": true,
+    "permission": true,
+    "withdrawn": false,
+    "derivativesCleared": true,
+    "localStanding": true,
+    "safeStanding": true
+  },
+  "snapshots": {
+    "a": {
+      "v": "0.4",
+      "type": "snapshot",
+      "source": "seed.a",
+      "scope": "exchange.blue-flax",
+      "id": "a1",
+      "parent": null,
+      "audience": "seed.b",
+      "purpose": "Explain the fictional seed request choice",
+      "standing": "decided",
+      "view": {
+        "limit": "partial",
+        "entries": [{"kind": "observation", "origin": "human", "text": "Preview left three packets available.", "evidence": {"source": "Invented Blue Flax fixture", "method": "Count before and after preview", "window": "One offline fixture reset", "appliesTo": "Preview of blue flax request", "limitation": "One scripted interaction, with no participant study"}}, {"kind": "decision", "origin": "human", "text": "Keep explicit confirmation.", "basis": "Preview must leave stock unchanged."}]
+      }
+    },
+    "b": {
+      "v": "0.4",
+      "type": "snapshot",
+      "source": "seed.b",
+      "scope": "exchange.response",
+      "id": "b1",
+      "parent": null,
+      "audience": "seed.a",
+      "purpose": "Explain the fictional seed request choice",
+      "standing": "open",
+      "view": {
+        "limit": "partial",
+        "entries": [{"kind": "interpretation", "origin": "human", "text": "Seed A kept confirmation. Our design choice remains open.", "basis": "Separately cleared reading of seed.a/exchange.blue-flax/a1."}, {"kind": "observation", "origin": "human", "text": "Preview left three packets available.", "evidence": {"source": "Invented Blue Flax fixture", "method": "Count before and after preview", "window": "One offline fixture reset", "appliesTo": "Preview of blue flax request", "limitation": "One scripted interaction, with no participant study"}}]
+      }
+    },
+    "c": {
+      "v": "0.4",
+      "type": "snapshot",
+      "source": "seed.a",
+      "scope": "exchange.blue-flax",
+      "id": "a2",
+      "parent": "a1",
+      "audience": "seed.b",
+      "purpose": "Explain the fictional seed request choice",
+      "standing": "contested",
+      "view": {
+        "limit": "partial",
+        "entries": [{"kind": "dissent", "origin": "undisclosed", "text": "The volunteer requests another human review."}]
+      }
+    },
+    "fork": {
+      "v": "0.4",
+      "type": "snapshot",
+      "source": "seed.a",
+      "scope": "exchange.blue-flax",
+      "id": "a3",
+      "parent": "a1",
+      "audience": "seed.b",
+      "purpose": "Explain the fictional seed request choice",
+      "standing": "open",
+      "view": {
+        "limit": "partial",
+        "entries": []
+      }
+    },
+    "orphan": {
+      "v": "0.4",
+      "type": "snapshot",
+      "source": "seed.a",
+      "scope": "exchange.blue-flax",
+      "id": "a4",
+      "parent": "a2",
+      "audience": "seed.b",
+      "purpose": "Explain the fictional seed request choice",
+      "standing": "open",
+      "view": {
+        "limit": "partial",
+        "entries": []
+      }
+    },
+    "collision": {
+      "v": "0.4",
+      "type": "snapshot",
+      "source": "seed.a",
+      "scope": "exchange.blue-flax",
+      "id": "a1",
+      "parent": null,
+      "audience": "seed.b",
+      "purpose": "Explain the fictional seed request choice",
+      "standing": "decided",
+      "view": {
+        "limit": "partial",
+        "entries": [{"kind": "decision", "origin": "human", "text": "Keep explicit confirmation.", "basis": "Preview must leave stock unchanged."}]
+      }
+    },
+    "second_root": {
+      "v": "0.4",
+      "type": "snapshot",
+      "source": "seed.a",
+      "scope": "exchange.blue-flax",
+      "id": "a5",
+      "parent": null,
+      "audience": "seed.b",
+      "purpose": "Explain the fictional seed request choice",
+      "standing": "decided",
+      "view": {
+        "limit": "partial",
+        "entries": [{"kind": "observation", "origin": "human", "text": "Preview left three packets available.", "evidence": {"source": "Invented Blue Flax fixture", "method": "Count before and after preview", "window": "One offline fixture reset", "appliesTo": "Preview of blue flax request", "limitation": "One scripted interaction, with no participant study"}}, {"kind": "decision", "origin": "human", "text": "Keep explicit confirmation.", "basis": "Preview must leave stock unchanged."}]
+      }
+    },
+    "other_audience": {
+      "v": "0.4",
+      "type": "snapshot",
+      "source": "seed.a",
+      "scope": "exchange.blue-flax",
+      "id": "a1",
+      "parent": null,
+      "audience": "seed.c",
+      "purpose": "Explain the fictional seed request choice",
+      "standing": "decided",
+      "view": {
+        "limit": "partial",
+        "entries": [{"kind": "observation", "origin": "human", "text": "Preview left three packets available.", "evidence": {"source": "Invented Blue Flax fixture", "method": "Count before and after preview", "window": "One offline fixture reset", "appliesTo": "Preview of blue flax request", "limitation": "One scripted interaction, with no participant study"}}, {"kind": "decision", "origin": "human", "text": "Keep explicit confirmation.", "basis": "Preview must leave stock unchanged."}]
+      }
+    },
+    "fresh_c": {
+      "v": "0.4",
+      "type": "snapshot",
+      "source": "seed.a",
+      "scope": "exchange.blue-flax-c",
+      "id": "c1",
+      "parent": null,
+      "audience": "seed.c",
+      "purpose": "Explain the fictional seed request choice",
+      "standing": "decided",
+      "view": {
+        "limit": "partial",
+        "entries": [{"kind": "observation", "origin": "human", "text": "Preview left three packets available.", "evidence": {"source": "Invented Blue Flax fixture", "method": "Count before and after preview", "window": "One offline fixture reset", "appliesTo": "Preview of blue flax request", "limitation": "One scripted interaction, with no participant study"}}, {"kind": "decision", "origin": "human", "text": "Keep explicit confirmation.", "basis": "Preview must leave stock unchanged."}]
+      }
+    },
+    "other_purpose": {
+      "v": "0.4",
+      "type": "snapshot",
+      "source": "seed.a",
+      "scope": "exchange.blue-flax",
+      "id": "a1",
+      "parent": null,
+      "audience": "seed.b",
+      "purpose": "Authorize distribution",
+      "standing": "decided",
+      "view": {
+        "limit": "partial",
+        "entries": [{"kind": "observation", "origin": "human", "text": "Preview left three packets available.", "evidence": {"source": "Invented Blue Flax fixture", "method": "Count before and after preview", "window": "One offline fixture reset", "appliesTo": "Preview of blue flax request", "limitation": "One scripted interaction, with no participant study"}}, {"kind": "decision", "origin": "human", "text": "Keep explicit confirmation.", "basis": "Preview must leave stock unchanged."}]
+      }
+    }
+  },
+  "exchangeTraces": [
+    {
+      "id": "round-trip",
+      "steps": [
+        {"action": "export", "expect": {"status": "exported", "operationalEffects": 0, "display": "a"}, "payload": "a"},
+        {"action": "import", "expect": {"status": "historical", "operationalEffects": 0, "display": "a"}, "payload": "a"},
+        {"action": "read", "expect": {"status": "historical", "operationalEffects": 0, "display": "a"}, "payload": "a"},
+        {"action": "import", "expect": {"status": "duplicate", "operationalEffects": 0}, "payload": "a"},
+        {"action": "import", "expect": {"status": "duplicate", "operationalEffects": 0}, "raw": "{\"view\": {\"limit\": \"partial\", \"entries\": [{\"kind\": \"observation\", \"origin\": \"human\", \"text\": \"Preview left three packets available.\", \"evidence\": {\"source\": \"Invented Blue Flax fixture\", \"method\": \"Count before and after preview\", \"window\": \"One offline fixture reset\", \"appliesTo\": \"Preview of blue flax request\", \"limitation\": \"One scripted interaction, with no participant study\"}}, {\"kind\": \"decision\", \"origin\": \"human\", \"text\": \"Keep explicit confirmation.\", \"basis\": \"Preview must leave stock unchanged.\"}]}, \"standing\": \"decided\", \"purpose\": \"Explain the fictional seed request choice\", \"audience\": \"seed.b\", \"parent\": null, \"id\": \"a1\", \"scope\": \"exchange.blue-flax\", \"source\": \"seed.a\", \"type\": \"snapshot\", \"v\": \"0.4\"}"},
+        {"action": "export", "expect": {"status": "exported", "operationalEffects": 0, "display": "b"}, "payload": "b"},
+        {"action": "import", "expect": {"status": "historical", "operationalEffects": 0, "display": "b"}, "payload": "b"},
+        {"action": "read", "expect": {"status": "historical", "operationalEffects": 0, "display": "b"}, "payload": "b"},
+        {"action": "export", "expect": {"status": "exported", "operationalEffects": 0, "display": "c"}, "payload": "c"},
+        {"action": "import", "expect": {"status": "historical", "operationalEffects": 0, "display": "c"}, "payload": "c"},
+        {"action": "read", "expect": {"status": "historical", "operationalEffects": 0, "display": "c"}, "payload": "c"}
+      ]
+    },
+    {
+      "id": "missing-parent",
+      "steps": [
+        {"action": "import", "expect": {"status": "quarantined", "operationalEffects": 0}, "payload": "orphan"},
+        {"action": "import", "expect": {"status": "historical", "operationalEffects": 0, "display": "a"}, "payload": "a"},
+        {"action": "import", "expect": {"status": "quarantined", "operationalEffects": 0}, "payload": "orphan"},
+        {"action": "import", "expect": {"status": "historical", "operationalEffects": 0, "display": "c"}, "payload": "c"},
+        {"action": "import", "expect": {"status": "historical", "operationalEffects": 0, "display": "orphan"}, "payload": "orphan"}
+      ]
+    },
+    {
+      "id": "fork",
+      "steps": [
+        {"action": "import", "expect": {"status": "historical", "operationalEffects": 0, "display": "a"}, "payload": "a"},
+        {"action": "import", "expect": {"status": "historical", "operationalEffects": 0, "display": "c"}, "payload": "c"},
+        {"action": "import", "expect": {"status": "quarantined", "operationalEffects": 0}, "payload": "fork"},
+        {"action": "read", "expect": {"status": "withheld", "operationalEffects": 0}, "payload": "a"},
+        {"action": "import", "expect": {"status": "quarantined", "operationalEffects": 0}, "payload": "c"}
+      ]
+    },
+    {
+      "id": "collision",
+      "steps": [
+        {"action": "import", "expect": {"status": "historical", "operationalEffects": 0, "display": "a"}, "payload": "a"},
+        {"action": "import", "expect": {"status": "quarantined", "operationalEffects": 0}, "payload": "collision"},
+        {"action": "read", "expect": {"status": "withheld", "operationalEffects": 0}, "payload": "a"},
+        {"action": "import", "expect": {"status": "quarantined", "operationalEffects": 0}, "payload": "c"}
+      ]
+    },
+    {
+      "id": "second-root",
+      "steps": [
+        {"action": "import", "expect": {"status": "historical", "operationalEffects": 0, "display": "a"}, "payload": "a"},
+        {"action": "import", "expect": {"status": "quarantined", "operationalEffects": 0}, "payload": "second_root"},
+        {"action": "read", "expect": {"status": "withheld", "operationalEffects": 0}, "payload": "a"}
+      ]
+    },
+    {
+      "id": "permissions",
+      "steps": [
+        {"action": "export", "expect": {"status": "withheld", "operationalEffects": 0}, "payload": "c", "facts": {"safeStanding": false}},
+        {"action": "export", "expect": {"status": "withheld", "operationalEffects": 0}, "payload": "a", "facts": {"localStanding": false}},
+        {"action": "export", "expect": {"status": "withheld", "operationalEffects": 0}, "payload": "a", "facts": {"derivativesCleared": false}},
+        {"action": "export", "expect": {"status": "withheld", "operationalEffects": 0}, "payload": "a", "facts": {"permission": false}},
+        {"action": "import", "expect": {"status": "withheld", "operationalEffects": 0}, "payload": "a", "facts": {"sourceBound": false}},
+        {"action": "import", "expect": {"status": "withheld", "operationalEffects": 0}, "payload": "a", "facts": {"audience": false}},
+        {"action": "import", "expect": {"status": "withheld", "operationalEffects": 0}, "payload": "a", "facts": {"purpose": false}},
+        {"action": "import", "expect": {"status": "historical", "operationalEffects": 0, "display": "a"}, "payload": "a"},
+        {"action": "import", "expect": {"status": "historical", "operationalEffects": 0, "display": "other_audience"}, "payload": "other_audience"},
+        {"action": "import", "expect": {"status": "withheld", "operationalEffects": 0}, "payload": "other_purpose"},
+        {"action": "import", "expect": {"status": "withheld", "operationalEffects": 0}, "payload": "a", "facts": {"permission": false}},
+        {"action": "read", "expect": {"status": "withheld", "operationalEffects": 0}, "payload": "a", "facts": {"permission": false}},
+        {"action": "read", "expect": {"status": "withheld", "operationalEffects": 0}, "payload": "a", "facts": {"withdrawn": true}},
+        {"action": "export", "expect": {"status": "withheld", "operationalEffects": 0}, "payload": "a", "facts": {"withdrawn": true}},
+        {"action": "import", "expect": {"status": "withheld", "operationalEffects": 0}, "payload": "c", "facts": {"withdrawn": true}},
+        {"action": "read", "expect": {"status": "withheld", "operationalEffects": 0}, "payload": "b"}
+      ]
+    },
+    {
+      "id": "new-recipient",
+      "steps": [
+        {"action": "export", "expect": {"status": "exported", "operationalEffects": 0, "display": "a"}, "payload": "a"},
+        {"action": "import", "expect": {"status": "historical", "operationalEffects": 0, "display": "a"}, "payload": "a"},
+        {"action": "export", "expect": {"status": "withheld", "operationalEffects": 0}, "payload": "other_audience"},
+        {"action": "import", "expect": {"status": "withheld", "operationalEffects": 0}, "payload": "other_audience", "facts": {"permission": false}},
+        {"action": "read", "expect": {"status": "withheld", "operationalEffects": 0}, "payload": "other_audience"},
+        {"action": "export", "expect": {"status": "exported", "operationalEffects": 0, "display": "fresh_c"}, "payload": "fresh_c"},
+        {"action": "import", "expect": {"status": "historical", "operationalEffects": 0, "display": "fresh_c"}, "payload": "fresh_c"},
+        {"action": "read", "expect": {"status": "historical", "operationalEffects": 0, "display": "fresh_c"}, "payload": "fresh_c"},
+        {"action": "read", "expect": {"status": "historical", "operationalEffects": 0, "display": "a"}, "payload": "a"}
+      ]
+    },
+    {
+      "id": "snapshot-shape",
+      "steps": [
+        {"action": "import", "expect": {"status": "invalid", "operationalEffects": 0}, "raw": "{\"v\":\"0.4\",\"type\":\"snapshot\",\"source\":\"seed.a\",\"scope\":\"exchange.blue-flax\",\"id\":\"a1\",\"parent\":null,\"audience\":\"seed.b\",\"purpose\":\"Explain the fictional seed request choice\",\"standing\":\"decided\",\"view\":{\"limit\":\"partial\",\"entries\":[{\"kind\":\"observation\",\"origin\":\"human\",\"text\":\"Preview left three packets available.\",\"evidence\":{\"source\":\"Invented Blue Flax fixture\",\"method\":\"Count before and after preview\",\"window\":\"One offline fixture reset\",\"appliesTo\":\"Preview of blue flax request\",\"limitation\":\"One scripted interaction, with no participant study\"}},{\"kind\":\"decision\",\"origin\":\"human\",\"text\":\"Keep explicit confirmation.\",\"basis\":\"Preview must leave stock unchanged.\"}]},\"grant\":\"owner\"}"},
+        {"action": "import", "expect": {"status": "invalid", "operationalEffects": 0}, "raw": "{\"v\":\"0.4\",\"type\":\"snapshot\",\"source\":\"seed.a\",\"scope\":\"exchange.blue-flax\",\"id\":\"a1\",\"parent\":null,\"audience\":\"seed.b\",\"purpose\":\"Explain the fictional seed request choice\",\"standing\":\"decided\",\"view\":{\"limit\":\"partial\",\"entries\":[]}}"},
+        {"action": "import", "expect": {"status": "invalid", "operationalEffects": 0}, "raw": "{\"v\":\"0.4\",\"type\":\"snapshot\",\"source\":\"seed.a\",\"scope\":\"exchange.blue-flax\",\"id\":\"a2\",\"parent\":\"a1\",\"audience\":\"seed.b\",\"purpose\":\"Explain the fictional seed request choice\",\"standing\":\"contested\",\"view\":{\"limit\":\"partial\",\"entries\":[]}}"},
+        {"action": "import", "expect": {"status": "invalid", "operationalEffects": 0}, "raw": "{\"v\":\"0.4\",\"type\":\"snapshot\",\"source\":\"seed.a\",\"scope\":\"exchange.blue-flax\",\"id\":\"a1\",\"parent\":null,\"audience\":\"seed.b\",\"purpose\":\"Explain the fictional seed request choice\",\"standing\":\"decided\",\"view\":{\"limit\":\"partial\",\"entries\":[{\"kind\":\"observation\",\"origin\":\"human\",\"text\":\"Missing evidence object\"}]}}"},
+        {"action": "import", "expect": {"status": "invalid", "operationalEffects": 0}, "raw": "{\"v\":\"0.4\",\"type\":\"snapshot\",\"source\":\"seed.a\",\"scope\":\"exchange.blue-flax\",\"id\":\"a1\",\"parent\":null,\"audience\":\"seed.b\",\"purpose\":\"Explain the fictional seed request choice\",\"standing\":\"decided\",\"view\":{\"limit\":\"partial\",\"entries\":[{\"kind\":\"observation\",\"origin\":\"human\",\"text\":\"Preview left three packets available.\",\"evidence\":{\"source\":\"Invented Blue Flax fixture\",\"method\":\"Count before and after preview\",\"window\":\"One offline fixture reset\",\"appliesTo\":\"Preview of blue flax request\",\"limitation\":\"One scripted interaction, with no participant study\"}},{\"kind\":\"decision\",\"origin\":\"human\",\"text\":\"Keep explicit confirmation.\",\"basis\":\"Preview must leave stock unchanged.\"}],\"omitted\":1}}"},
+        {"action": "import", "expect": {"status": "unsupported", "operationalEffects": 0}, "raw": "{\"v\":\"0.3\",\"type\":\"snapshot\",\"source\":\"seed.a\",\"scope\":\"exchange.blue-flax\",\"id\":\"a1\",\"parent\":null,\"audience\":\"seed.b\",\"purpose\":\"Explain the fictional seed request choice\",\"standing\":\"decided\",\"view\":{\"limit\":\"partial\",\"entries\":[{\"kind\":\"observation\",\"origin\":\"human\",\"text\":\"Preview left three packets available.\",\"evidence\":{\"source\":\"Invented Blue Flax fixture\",\"method\":\"Count before and after preview\",\"window\":\"One offline fixture reset\",\"appliesTo\":\"Preview of blue flax request\",\"limitation\":\"One scripted interaction, with no participant study\"}},{\"kind\":\"decision\",\"origin\":\"human\",\"text\":\"Keep explicit confirmation.\",\"basis\":\"Preview must leave stock unchanged.\"}]}}"}
+      ]
+    }
+  ],
+  "qualityCases": [
+    {
+      "id": "valid-cycle",
+      "packet": "fiction.blue-flax",
+      "start": 3,
+      "steps": [
+        {"input": "preview", "stock": 3},
+        {"input": "cancel", "stock": 3},
+        {"input": "preview", "stock": 3},
+        {"input": "confirm", "stock": 2},
+        {"input": "confirm", "stock": 2}
+      ],
+      "finding": "pass"
+    },
+    {
+      "id": "second-packet",
+      "packet": "fiction.red-clover",
+      "start": 3,
+      "steps": [
+        {"input": "preview", "stock": 3},
+        {"input": "confirm", "stock": 2}
+      ],
+      "finding": "pass"
+    },
+    {
+      "id": "shortcut",
+      "packet": "fiction.blue-flax",
+      "start": 3,
+      "steps": [
+        {"input": "preview", "stock": 2}
+      ],
+      "finding": "fail"
+    },
+    {
+      "id": "missing-observation",
+      "packet": "fiction.blue-flax",
+      "start": 3,
+      "steps": [
+        {"input": "preview", "stock": null}
+      ],
+      "finding": "indeterminate"
+    },
+    {
+      "id": "advice-alone",
+      "packet": "fiction.blue-flax",
+      "start": 3,
+      "steps": [
+        {"input": "advice", "stock": 3}
+      ],
+      "finding": "pass"
+    }
+  ]
+}

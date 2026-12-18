@@ -1,0 +1,879 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.odgi.invalid/odgi-0.4.fixtures.schema.json",
+  "title": "ODGI 0.4 offline conformance fixture format",
+  "description": "Resolve the wire schema from the adjacent local file. The .invalid identifiers name schemas and are not network destinations.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": "0.4"
+    },
+    "fiction": {
+      "type": "string",
+      "minLength": 1
+    },
+    "commandDefaults": {
+      "type": "object",
+      "properties": {
+        "now": {
+          "$ref": "odgi-0.4.schema.json#/$defs/integer"
+        },
+        "callerVerified": {
+          "type": "boolean"
+        },
+        "clearance": {
+          "type": "boolean"
+        },
+        "destination": {
+          "type": "boolean"
+        },
+        "purpose": {
+          "type": "boolean"
+        },
+        "audience": {
+          "type": "boolean"
+        },
+        "nonRetention": {
+          "type": "boolean"
+        },
+        "reviewerIndependent": {
+          "type": "boolean"
+        },
+        "allObjectionsReviewed": {
+          "type": "boolean"
+        },
+        "basisApplicable": {
+          "type": "boolean"
+        },
+        "delivery": {
+          "enum": [
+            "released",
+            "unknown"
+          ]
+        }
+      },
+      "required": [
+        "now",
+        "callerVerified",
+        "clearance",
+        "destination",
+        "purpose",
+        "audience",
+        "nonRetention",
+        "reviewerIndependent",
+        "allObjectionsReviewed",
+        "basisApplicable",
+        "delivery"
+      ],
+      "additionalProperties": false
+    },
+    "callers": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "enum": [
+            "participant",
+            "owner",
+            "proxy",
+            "mediator",
+            "agent",
+            "independent-reviewer"
+          ]
+        },
+        "minItems": 0
+      },
+      "minProperties": 1
+    },
+    "inaccessibleCallers": {
+      "type": "array",
+      "items": {
+        "$ref": "odgi-0.4.schema.json#/$defs/id"
+      },
+      "minItems": 0
+    },
+    "bodies": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "odgi-0.4.schema.json#/$defs/body"
+      },
+      "minProperties": 1
+    },
+    "commandTraces": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "odgi-0.4.schema.json#/$defs/id"
+          },
+          "scope": {
+            "$ref": "odgi-0.4.schema.json#/$defs/id"
+          },
+          "revision": {
+            "$ref": "odgi-0.4.schema.json#/$defs/integer"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/commandStep"
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "id",
+          "scope",
+          "steps"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "exchangeDefaults": {
+      "type": "object",
+      "properties": {
+        "sourceBound": {
+          "type": "boolean"
+        },
+        "audience": {
+          "type": "boolean"
+        },
+        "purpose": {
+          "type": "boolean"
+        },
+        "permission": {
+          "type": "boolean"
+        },
+        "withdrawn": {
+          "type": "boolean"
+        },
+        "derivativesCleared": {
+          "type": "boolean"
+        },
+        "localStanding": {
+          "type": "boolean"
+        },
+        "safeStanding": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "sourceBound",
+        "audience",
+        "purpose",
+        "permission",
+        "withdrawn",
+        "derivativesCleared",
+        "localStanding",
+        "safeStanding"
+      ],
+      "additionalProperties": false
+    },
+    "snapshots": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "odgi-0.4.schema.json#/$defs/snapshot"
+      },
+      "minProperties": 1
+    },
+    "exchangeTraces": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "odgi-0.4.schema.json#/$defs/id"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/exchangeStep"
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "id",
+          "steps"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "qualityCases": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/qualityCase"
+      },
+      "minItems": 1
+    }
+  },
+  "required": [
+    "version",
+    "fiction",
+    "commandDefaults",
+    "callers",
+    "inaccessibleCallers",
+    "bodies",
+    "commandTraces",
+    "exchangeDefaults",
+    "snapshots",
+    "exchangeTraces",
+    "qualityCases"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "commandOverrides": {
+      "type": "object",
+      "properties": {
+        "now": {
+          "$ref": "odgi-0.4.schema.json#/$defs/integer"
+        },
+        "callerVerified": {
+          "type": "boolean"
+        },
+        "clearance": {
+          "type": "boolean"
+        },
+        "destination": {
+          "type": "boolean"
+        },
+        "purpose": {
+          "type": "boolean"
+        },
+        "audience": {
+          "type": "boolean"
+        },
+        "nonRetention": {
+          "type": "boolean"
+        },
+        "reviewerIndependent": {
+          "type": "boolean"
+        },
+        "allObjectionsReviewed": {
+          "type": "boolean"
+        },
+        "basisApplicable": {
+          "type": "boolean"
+        },
+        "delivery": {
+          "enum": [
+            "released",
+            "unknown"
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "exchangeOverrides": {
+      "type": "object",
+      "properties": {
+        "sourceBound": {
+          "type": "boolean"
+        },
+        "audience": {
+          "type": "boolean"
+        },
+        "purpose": {
+          "type": "boolean"
+        },
+        "permission": {
+          "type": "boolean"
+        },
+        "withdrawn": {
+          "type": "boolean"
+        },
+        "derivativesCleared": {
+          "type": "boolean"
+        },
+        "localStanding": {
+          "type": "boolean"
+        },
+        "safeStanding": {
+          "type": "boolean"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "commandExpectation": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "enum": [
+            "ok",
+            "duplicate",
+            "stale",
+            "denied",
+            "held",
+            "state",
+            "expired",
+            "uncertain"
+          ]
+        },
+        "effect": {
+          "enum": [
+            "none",
+            "released",
+            "admitted",
+            "committed",
+            "unknown"
+          ]
+        },
+        "rev": {
+          "$ref": "odgi-0.4.schema.json#/$defs/integer"
+        },
+        "lane": {
+          "enum": [
+            "interpret",
+            "check",
+            "judge",
+            "inquire",
+            null
+          ]
+        },
+        "choice": {
+          "enum": [
+            "open",
+            "decided"
+          ]
+        },
+        "holds": {
+          "$ref": "odgi-0.4.schema.json#/$defs/integer"
+        },
+        "turn": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "$ref": "odgi-0.4.schema.json#/$defs/id"
+                },
+                "status": {
+                  "enum": [
+                    "ready",
+                    "sent",
+                    "closed",
+                    "expired"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "status"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "retired": {
+          "type": "boolean"
+        },
+        "exposure": {
+          "enum": [
+            "none",
+            "released",
+            "unknown"
+          ]
+        },
+        "counts": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "$ref": "odgi-0.4.schema.json#/$defs/integer"
+          }
+        },
+        "visible": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "turn": {
+                  "$ref": "odgi-0.4.schema.json#/$defs/id"
+                },
+                "agent": {
+                  "$ref": "odgi-0.4.schema.json#/$defs/id"
+                },
+                "audience": {
+                  "$ref": "odgi-0.4.schema.json#/$defs/id"
+                },
+                "purpose": {
+                  "$ref": "odgi-0.4.schema.json#/$defs/text"
+                },
+                "view": {
+                  "$ref": "odgi-0.4.schema.json#/$defs/view"
+                }
+              },
+              "required": [
+                "turn",
+                "agent",
+                "audience",
+                "purpose",
+                "view"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "turn": {
+                  "$ref": "odgi-0.4.schema.json#/$defs/id"
+                },
+                "reply": {
+                  "$ref": "odgi-0.4.schema.json#/$defs/text"
+                }
+              },
+              "required": [
+                "turn",
+                "reply"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "choice": {
+                  "$ref": "odgi-0.4.schema.json#/$defs/text"
+                },
+                "basis": {
+                  "$ref": "odgi-0.4.schema.json#/$defs/text"
+                }
+              },
+              "required": [
+                "choice",
+                "basis"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "erased": {
+          "const": true
+        }
+      },
+      "required": [
+        "code",
+        "effect",
+        "rev",
+        "lane",
+        "choice",
+        "holds",
+        "turn",
+        "retired",
+        "exposure",
+        "counts"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "effect": {
+                "enum": [
+                  "released",
+                  "admitted",
+                  "committed"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "visible"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "visible"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "exchangeExpectation": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "enum": [
+            "exported",
+            "historical",
+            "duplicate",
+            "withheld",
+            "quarantined",
+            "invalid",
+            "unsupported"
+          ]
+        },
+        "operationalEffects": {
+          "const": 0
+        },
+        "display": {
+          "$ref": "odgi-0.4.schema.json#/$defs/id"
+        }
+      },
+      "required": [
+        "status",
+        "operationalEffects"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "exported",
+                  "historical"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "display"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "display"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "commandStep": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "const": "command"
+            },
+            "caller": {
+              "$ref": "odgi-0.4.schema.json#/$defs/id"
+            },
+            "key": {
+              "$ref": "odgi-0.4.schema.json#/$defs/id"
+            },
+            "at": {
+              "$ref": "odgi-0.4.schema.json#/$defs/integer"
+            },
+            "payload": {
+              "$ref": "odgi-0.4.schema.json#/$defs/id"
+            },
+            "facts": {
+              "$ref": "#/$defs/commandOverrides"
+            },
+            "expect": {
+              "$ref": "#/$defs/commandExpectation"
+            }
+          },
+          "required": [
+            "action",
+            "caller",
+            "key",
+            "at",
+            "payload",
+            "expect"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "const": "command"
+            },
+            "caller": {
+              "$ref": "odgi-0.4.schema.json#/$defs/id"
+            },
+            "raw": {
+              "type": "string"
+            },
+            "expect": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "enum": [
+                    "invalid",
+                    "unsupported"
+                  ]
+                }
+              },
+              "required": [
+                "status"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "action",
+            "caller",
+            "raw",
+            "expect"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "const": "command"
+            },
+            "caller": {
+              "$ref": "odgi-0.4.schema.json#/$defs/id"
+            },
+            "rawHex": {
+              "type": "string",
+              "pattern": "^(?:[0-9a-f]{2})+$"
+            },
+            "expect": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "enum": [
+                    "invalid",
+                    "unsupported"
+                  ]
+                }
+              },
+              "required": [
+                "status"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "action",
+            "caller",
+            "rawHex",
+            "expect"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "const": "pass"
+            },
+            "expect": {
+              "type": "object",
+              "properties": {
+                "counts": {
+                  "type": "array",
+                  "minItems": 4,
+                  "maxItems": 4,
+                  "items": {
+                    "$ref": "odgi-0.4.schema.json#/$defs/integer"
+                  }
+                }
+              },
+              "required": [
+                "counts"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "action",
+            "expect"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "const": "restart"
+            },
+            "recoverable": {
+              "type": "boolean"
+            },
+            "expect": {
+              "type": "object",
+              "properties": {
+                "recovered": {
+                  "type": "boolean"
+                },
+                "counts": {
+                  "type": "array",
+                  "minItems": 4,
+                  "maxItems": 4,
+                  "items": {
+                    "$ref": "odgi-0.4.schema.json#/$defs/integer"
+                  }
+                }
+              },
+              "required": [
+                "recovered",
+                "counts"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "action",
+            "recoverable",
+            "expect"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "const": "open"
+            },
+            "expect": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "enum": [
+                    "denied",
+                    "opened"
+                  ]
+                },
+                "counts": {
+                  "type": "array",
+                  "minItems": 4,
+                  "maxItems": 4,
+                  "items": {
+                    "$ref": "odgi-0.4.schema.json#/$defs/integer"
+                  }
+                }
+              },
+              "required": [
+                "status",
+                "counts"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "action",
+            "expect"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "exchangeStep": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "enum": [
+            "export",
+            "import",
+            "read"
+          ]
+        },
+        "payload": {
+          "$ref": "odgi-0.4.schema.json#/$defs/id"
+        },
+        "raw": {
+          "type": "string"
+        },
+        "facts": {
+          "$ref": "#/$defs/exchangeOverrides"
+        },
+        "expect": {
+          "$ref": "#/$defs/exchangeExpectation"
+        }
+      },
+      "required": [
+        "action",
+        "expect"
+      ],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "payload"
+          ]
+        },
+        {
+          "required": [
+            "raw"
+          ],
+          "properties": {
+            "action": {
+              "enum": [
+                "import",
+                "export"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "qualityCase": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "odgi-0.4.schema.json#/$defs/id"
+        },
+        "packet": {
+          "$ref": "odgi-0.4.schema.json#/$defs/id"
+        },
+        "start": {
+          "const": 3
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "input": {
+                "enum": [
+                  "preview",
+                  "cancel",
+                  "confirm",
+                  "advice"
+                ]
+              },
+              "stock": {
+                "enum": [
+                  2,
+                  3,
+                  null
+                ]
+              }
+            },
+            "required": [
+              "input",
+              "stock"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "finding": {
+          "enum": [
+            "pass",
+            "fail",
+            "indeterminate"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "packet",
+        "start",
+        "steps",
+        "finding"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

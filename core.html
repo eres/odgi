@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>ODGI Core v0.4 | ODGI</title>
+<style>
+:root { font: 100%/1.55 system-ui, sans-serif; background: #f8f6ed; color: #163a2c }
+body { max-width: 72ch; margin: auto; padding: 1.5rem }
+nav, main, p { margin-block: 1rem }
+a { color: #154d38; text-underline-offset: .22em }
+:focus-visible { outline: 3px solid #2542b0; outline-offset: 4px }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 1rem; background: #edeee4 }
+table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: .9rem }
+th, td { text-align: left; vertical-align: top; border-bottom: 1px solid #a5b6a8; padding: .4rem; overflow-wrap: anywhere }
+h2 { margin-top: 2rem }
+code { overflow-wrap: anywhere }
+</style>
+</head><body>
+<nav aria-label="Bicycle"><a href="index.html">Back to the guided replay</a></nav>
+<main>
+<h1 id="odgi-core-v0-4">ODGI Core v0.4</h1><nav aria-label="On this page"><ul><li><a href="#wire-and-endpoint-contracts">Wire and endpoint contracts</a></li><li><a href="#command-state-and-evaluation-order">Command state and evaluation order</a></li><li><a href="#partial-history-and-exchange">Partial history and exchange</a></li><li><a href="#conformance-oracle">Conformance oracle</a></li></ul></nav>
+<p><strong>First public release · wire version <code>0.4</code>.</strong> The contract covers one cooperating host, one scoped human choice, an optional text critique, and a partial historical exchange. It specifies what a host and a reader must do. The <a href="https://github.com/eres/odgi/tree/v0.4.0/protocol/odgi-0.4.schema.json">wire schema</a>, <a href="https://github.com/eres/odgi/tree/v0.4.0/protocol/odgi-0.4.fixtures.schema.json">fixture schema</a> and <a href="https://github.com/eres/odgi/tree/v0.4.0/protocol/odgi-0.4.vectors.json">fictional oracle</a> ship together with this specification. The contract governs behavior, the wire schema governs shape, and the oracle gives expected examples. Resolve disagreement as an erratum before freezing a revised edition.</p>
+<p>The two observable goals are independent. A product host can detect a quality regression under its own rule and a person can invite, interrupt or decline advice and retain decision authority. An observer, adviser or reader gains no mandate from those activities. A person can start with an intuition, ask a question, or pass with zero Core messages. The v0.3 rules and artifacts remain historical. v0.4 resolves ordering and trust ambiguities and tightens snapshot shape. A v0.4 endpoint refuses v0.3. A custodian can issue a newly reviewed v0.4 history under fresh clearance and identity. There is no automatic upgrade of live grants, holds, keys or snapshots.</p>
+<h2 id="wire-and-endpoint-contracts">Wire and endpoint contracts</h2>
+<p>MUST and MAY apply within this specification. Use a single UTF-8 JSON object per endpoint call. Reject malformed UTF-8, a BOM, unpaired surrogates and duplicate decoded member names at any depth, including names made equal by escaping. Every number in Core is a nonnegative integer with a decimal token matching <code>0|[1-9][0-9]*</code>, within 0–9007199254740991. Enforce the token rule before numeric rounding. Text limits count Unicode scalar values. Compare decoded strings exactly without normalization. Compare objects by members, ignoring order, and arrays by position. No canonical serialization, signature algorithm, framing or transport is required. These are ODGI restrictions on <a href="https://www.rfc-editor.org/rfc/rfc8259">JSON, RFC 8259, December 2017</a> and supplement <a href="https://json-schema.org/draft/2020-12">JSON Schema Draft 2020-12, June 2022</a>, which validates parsed values.</p>
+<p>At a versioned endpoint, first apply the lexical restrictions and require an object with a string <code>v</code>. Return <code>invalid</code> on failure, then <code>unsupported</code> if <code>v</code> differs from <code>0.4</code>. Next validate the closed shape and expected top-level type, returning <code>invalid</code> on failure. Both are endpoint statuses outside wire results. Neither reveals scope information or has effects. Fields such as a caller, role, clock, consent flag or tool permission have no wire slot.</p>
+<table>
+<thead>
+<tr>
+<th>Endpoint</th>
+<th>Input and successful output</th>
+<th>Trusted context and authority</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Command</td>
+<td>A <code>command</code> with scope, caller-local key, expected revision <code>at</code> and operation body. Returns a <code>result</code> echoing scope and key, with code, current revision and effect.</td>
+<td>Host verifies active scope and caller, scope-specific roles, clock and current checks. The release destination comes from the bound grant and is checked against the actual sink.</td>
+</tr>
+<tr>
+<td>Export</td>
+<td>Candidate <code>snapshot</code> plus a locally approved disclosure. <code>exported</code> returns exactly the candidate to its cleared audience. <code>withheld</code> returns no content.</td>
+<td>The producer binds source identity and verifies exact entries, purpose, audience, standing and derivatives. Generating a candidate does not make it shareable.</td>
+</tr>
+<tr>
+<td>Import</td>
+<td>A <code>snapshot</code>. <code>historical</code> makes exactly the partial view and historical standing available. <code>duplicate</code>, <code>withheld</code> and <code>quarantined</code> return no snapshot content.</td>
+<td>Reader verifies source binding, permitted purpose and audience, live permission and known withdrawals before consulting lineage. Imported history grants zero operational power.</td>
+</tr>
+<tr>
+<td>Read</td>
+<td>Local lookup by source, scope and ID. <code>historical</code> returns the retained snapshot to the checked audience. <code>withheld</code> returns no content. This is a local contract, not a wire message.</td>
+<td>Re-evaluate the same checks as import on every presentation, including known upstream withdrawals and quarantine.</td>
+</tr>
+</tbody></table>
+<p>A host opens a fresh scope out of band with verified roles and a binding to the underlying choice. Identifiers are locators. Unknown, retired or inaccessible scopes and unverified or out-of-scope callers yield <code>denied/none</code> at revision 0. Role and clearance checks are local assertions bound to the exact operation, principals and data. Missing or indeterminate facts fail closed. The clock is the host&#39;s integer UTC second. Keep observed time nondecreasing within the scope, including over recovery, or retire the scope before evaluating more commands.</p>
+<h2 id="command-state-and-evaluation-order">Command state and evaluation order</h2>
+<p>A fresh scope has revision 0, no lane, open choice, zero protected objections and no turn. The lane is one of <code>check</code>, <code>inquire</code>, <code>interpret</code>, <code>judge</code> or unset. A recorded turn is ready, sent or closed. Ready and sent are live only while the clock is strictly less than expiry. Expiry alone advances no revision. Exposed status for the last recorded turn is <code>expired</code> when an unclosed turn has reached expiry. A superseded or explicitly closed turn yields <code>state</code> on later use. Keep used turn IDs for the life of the scope. A protected hold counts unresolved objections about consent, authority or harm. The choice is open or decided. A held choice is open and has contested historical standing. A local protection on the underlying choice survives scope retirement through a minimal custodial barrier outside ephemeral content. If the host cannot determine that a proposed replacement is safe, it must refuse opening it for operational use.</p>
+<p>Serialize validation and effects with all transitions and relevant changes of authority within the scope. Use this precedence after wire validation:</p>
+<ol>
+<li>Check trusted caller and scope access. Return <code>denied</code> with revision 0 on failure.</li>
+<li>Check the key against accepted keys for this caller and scope. Return <code>duplicate</code> with current revision even if the request body changed.</li>
+<li>Compare <code>at</code> to current revision. Return <code>stale</code> on mismatch.</li>
+<li>Check the operation role and trusted predicates in the transition table. Return <code>denied</code> on failure. If a release or admission targets a recorded matching turn, check its exact applicable facts here. Absent target-specific facts are insufficient for a matching target. Where there is no matching target, defer to the state test.</li>
+<li>For grant, release, admit and commit return <code>held</code> while any protected objection remains.</li>
+<li>Check the operation state and, for a matching admission, the bound identity before expiry. Return <code>state</code> for invalid state and <code>denied</code> for an authenticated agent different from the one bound to a matching sent turn. If all other checks pass, return <code>expired</code> for a grant whose expiry is not future or a matching release/admission at or after expiry.</li>
+<li>If revision is already 9007199254740990, return <code>state</code> for operations other than forget. Reserve the final representable revision for retirement. Otherwise apply the transition.</li>
+</ol>
+<p>Each accepted command advances revision once and consumes the key. Refusals have <code>effect: none</code>, consume no key and change no state. A retry after a refusal uses current facts and revision. The same key is available to a different caller. <code>uncertain/unknown</code> advances revision and consumes the key once. Issue the acknowledgment only after the boundary and release disposition are recorded. A stale intervention is visibly unacknowledged and may be retried at the current revision. No elapsed timeout commits or clears.</p>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Role and trusted predicates</th>
+<th>Required state and transition</th>
+<th>Result on acceptance</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>route</code></td>
+<td>Participant.</td>
+<td>Set lane. A lane change closes the recorded turn if it is ready or sent, even if expired. Same lane preserves it. Routing starts no work.</td>
+<td><code>ok/none</code></td>
+</tr>
+<tr>
+<td><code>grant</code></td>
+<td>Human owner with local mandate. Exact view, named agent, purpose and audience are cleared.</td>
+<td>Open choice, interpret lane, no live turn, unused turn ID and future expiry. A new grant supersedes the last turn and binds the supplied payload. An empty partial view is valid.</td>
+<td><code>ok/none</code>, ready</td>
+</tr>
+<tr>
+<td><code>release</code></td>
+<td>Mediator. Current clearance, original purpose and audience, bound agent at actual destination, and available non-retaining sink.</td>
+<td>Matches the ready turn, before expiry. Send the exact bound payload once. Record known release or ambiguous delivery.</td>
+<td><code>ok/released</code>, sent, or <code>uncertain/unknown</code>, closed</td>
+</tr>
+<tr>
+<td><code>admit</code></td>
+<td>Verified agent principal, admitted output still cleared for exact turn and audience.</td>
+<td>Matches the sent turn and bound agent, before expiry. Close turn and surface the reply as inert advice.</td>
+<td><code>ok/admitted</code></td>
+</tr>
+<tr>
+<td><code>pause</code></td>
+<td>Participant.</td>
+<td>Close ready/sent turn. Preserve lane, decision and unresolved objections. Record the barrier even if no turn exists.</td>
+<td><code>ok/none</code></td>
+</tr>
+<tr>
+<td><code>redirect</code></td>
+<td>Human owner with local mandate.</td>
+<td>Close ready/sent turn, unset lane, make choice open and preserve unresolved objections. Earlier effects stay historical.</td>
+<td><code>ok/none</code></td>
+</tr>
+<tr>
+<td><code>challenge</code></td>
+<td>Participant or locally verified proxy with standing.</td>
+<td>Alternative records an invitation to reconsider without reopening, holding or closing a turn. A protected objection adds one outstanding item, closes ready/sent turn and reopens the choice. Applies even after commitment.</td>
+<td><code>ok/none</code></td>
+</tr>
+<tr>
+<td><code>clear</code></td>
+<td>Independent human reviewer outside the contested decision and its contested authority. Safe disposition, repairs and current mandate and consent verified for all unresolved objections.</td>
+<td>Active hold required. Resolve all outstanding objections and leave choice open with lane unchanged.</td>
+<td><code>ok/none</code></td>
+</tr>
+<tr>
+<td><code>commit</code></td>
+<td>Human owner with local mandate. Human has reviewed relevant evidence or stated a value basis, remaining alternatives and responsibility.</td>
+<td>Judge lane, open choice, and no hold. Record exact choice and basis locally and mark decided.</td>
+<td><code>ok/committed</code></td>
+</tr>
+<tr>
+<td><code>forget</code></td>
+<td>Participant.</td>
+<td>Retire scope after the final acknowledgment, close turns, discard ephemeral text, buffered outputs and deduplication state. Keep only the minimal retired-ID and unresolved-choice protection needed to deny reuse.</td>
+<td><code>ok/none</code>, next revision</td>
+</tr>
+</tbody></table>
+<p>The release sink receives exactly <code>{turn, agent, audience, purpose, view}</code> from the grant, once, bound to that agent. Only release can disclose it. The admission sink receives <code>{turn, reply}</code>. The decision sink receives <code>{choice, basis}</code>. The latest prior confirmed disclosure or uncertainty remains visible to the humans at intervention while the scope is active. If availability or permission fails before invoking the release boundary, refuse. After invoking it, any unresolved outcome is ambiguous. Record a content-free release intent before calling the sink if the scope is recoverable. On recovery, any unresolved recorded intent consumes the release key, records one uncertain transition and closes the turn. Where that state cannot be recovered safely, retire the scope before accepting further commands. Never automatically resend. If safely recovered, the consumed key, closed ambiguous turn and prior uncertainty survive restart. A provider may already have seen data. Core admits no work order, execution, spending, provider retry or automatic learning.</p>
+<p>An ephemeral host keeps no durable text, prompts, replies, embeddings, training or analytics from these turns. A non-retention check includes the sink. Minimal replay/barrier metadata excludes content. Consent for a separate historical export is specific and revocable. Local forgetting cannot recall previously disclosed content. Report known external withdrawal acknowledgments or unreachable recipients only under appropriate consent. Global deletion and distributed enforcement are outside this profile.</p>
+<h2 id="partial-history-and-exchange">Partial history and exchange</h2>
+<p>Every view is marked <code>partial</code>, including an empty one. Observations carry source, method, collection window, applicability and limitations, all safe to disclose. Decision entries carry a historical basis. A decided snapshot requires a decision entry. A contested snapshot requires safe dissent. If a contributor cannot safely share the fact of a dispute, the export endpoint withholds the entire view, including standing. No omission counts or hidden categories travel. An open snapshot may carry a clearly historical decision entry. Values and prose never grant authority.</p>
+<p>On export, verify local standing, the trustworthy origin of entries, and permission for the exact prospective disclosure. Intersect permissions for derivatives with all source permissions. Incomplete or unsafe authority, consent, attribution or evidence means withhold the relevant entry and its derivatives or withhold the whole candidate when narrowing would mislead or expose dissent. The endpoint receives the exact narrowed candidate for a fresh check. It does not silently rewrite one. Exporting the same snapshot anew requires current permission each time. Assign a fresh ID to changed content and chain to the immediately preceding snapshot for the same source, scope, audience and purpose. A different audience or purpose needs fresh clearance and a fresh release scope. An alias of a held local choice remains subject to the same local protection.</p>
+<p>The producer must withhold an attempt to reuse a release scope for a different audience or purpose. A receiver can enforce only what its own trusted facts and local history establish. In the fixtures, <code>audience</code> checks the actual recipient and <code>permission</code> checks current authorization for this exact disclosure, including source, scope, audience and purpose. A permission for another recipient is insufficient. Missing or failed authorization yields <code>withheld</code> before lookup and creates no record.</p>
+<p>After wire and trusted checks on import, each receiver maintains its own historical lineage per verified source and scope, bound to its first accepted audience and purpose. A cleared first root is <code>historical</code> even if another receiver has seen the same identifiers. The receiver neither queries another store nor certifies the producer’s scope allocation. Reject a change of audience or purpose for that lineage as <code>withheld</code>. Update the following rules in order. Quarantine carries zero operational authority and content is invisible on a quarantined import or read.</p>
+<ol>
+<li>If the lineage is already suspended, return <code>quarantined</code>. If an ID already accepted in this lineage reappears with equal content, return <code>duplicate</code>. A conflicting version of an accepted ID suspends the lineage, including prior views, and returns <code>quarantined</code>.</li>
+<li>If a non-null parent is unknown in this lineage, return <code>quarantined</code> for that item only. Do not install it or consume its ID. A later submission can succeed after its parent is accepted.</li>
+<li>A second root or second child of a known parent suspends reliance on the whole lineage. Return <code>quarantined</code>. No time ordering or later repeat lifts suspension.</li>
+<li>Otherwise retain the permitted partial history and return <code>historical</code>. This advances no command revision, creates no live scope or role and produces zero command effects.</li>
+</ol>
+<p>A reader can review disputed history through separate locally authorized human recourse. A new cleared root in a fresh release scope can represent what that review permits. No automatic reconciliation or reopening follows. Known withdrawals suppress affected items and known dependent views before any display, duplicate test or further export. Disconnected copies follow their own custodian&#39;s withdrawal and deletion processes.</p>
+<h2 id="conformance-oracle">Conformance oracle</h2>
+<p>The <a href="https://github.com/eres/odgi/tree/v0.4.0/protocol/odgi-0.4.vectors.json">vectors</a> contain invented records and literal expectations. Start each trace from an empty receiver and a fresh fictional command scope unless an initial revision is specified. <code>revision</code> seeds a reachable empty operational projection for the arithmetic boundary. Each step inherits the declared default context and can override facts for that step only. Within a command trace, the supplied clock obeys the nondecreasing rule. Use <code>inaccessibleCallers</code> and <code>callerVerified</code> for the scope access check. The named facts stand for exact local predicates. <code>clearance</code> is the operation-specific permission; <code>destination</code>, <code>purpose</code>, <code>audience</code> and <code>nonRetention</code> cover the actual release boundary. <code>reviewerIndependent</code> covers the reviewer’s independence, <code>allObjectionsReviewed</code> covers the review, repairs, mandate and consent, and <code>basisApplicable</code> covers the basis, alternatives and responsibility. <code>delivery</code> is the inert sink outcome. In exchange traces, the receiver for import or read is selected by audience and verifies the provided facts separately. <code>withdrawn</code> covers known withdrawal of the candidate or a required source. <code>safeStanding</code> covers the risk of revealing standing. Each trace starts with separate recipient stores. The <code>caller</code> selects trusted role and principal from the fixture registry. <code>payload</code> names a body or snapshot, expanded into the wire input exactly as defined by the <a href="https://github.com/eres/odgi/tree/v0.4.0/protocol/odgi-0.4.fixtures.schema.json">fixture schema</a>. An inline <code>raw</code> value bypasses templates and is passed as UTF-8 input verbatim. <code>rawHex</code> gives exact input bytes as lowercase hexadecimal. Body references use version <code>0.4</code>, type <code>command</code>, the trace scope and the explicit step key and <code>at</code>. <code>candidate</code> is the producer&#39;s exact proposed snapshot. <code>restart</code> and <code>pass</code> are driver actions and generate no wire messages. The driver supplies <code>recoverable</code>. A safe restart restores the accepted state. An unrecoverable restart retires the scope with the local protection intact. <code>open</code> is a driver attempt to open a replacement for the same underlying choice.</p>
+<p>Each command expectation records code, effect and result revision, plus post-state lane, choice, hold count, last turn, retired flag and last exposure. The projection is a test interface, never exposed by a denied command. A closed or retired state clears the applicable working content as specified. Last turn is test metadata for an active scope. The exposure field describes the most recent release attempt in the active scope (<code>none</code>, <code>released</code> or <code>unknown</code>) even after that turn closes. <code>counts</code> is cumulative in order of attempted disclosures, confirmed releases, admitted replies and accepted decisions. Counts belong to an inert test harness and survive scope retirement. Effects with visible outputs specify their exact values. A transport refusal records status only, with unchanged state and sinks. After forget, the trace tests erasure of ephemeral contents and deduplication state. An <code>exported</code> export or a <code>historical</code> read or import returns the exact named snapshot with zero operational effects. <code>display</code> expands to that snapshot. No other disposition returns content.</p>
+<p>Expand a read reference to the published snapshot’s source, scope and ID plus that audience’s trusted read context. For an absent record the reader withholds. Counts and exact output are harness observations. For an ambiguous send, increment attempted disclosures and leave confirmed releases unchanged. The receiver might already have seen the data. <code>erased</code> asserts removal of configured ephemeral text and deduplication contents, subject to the stated local boundary.</p>
+<p>The fixture&#39;s separate inventory check is a product-host contract. Preview and cancel must leave three packets available. Only explicit confirmation of the same pending request may reduce inventory to two once. An early decrement fails the named rule. If a needed observation is unavailable, mark that check indeterminate. The stand-in adviser cannot change inventory. A host finding can be shared only as a scoped observation under the exchange rules above.</p>
+<p>Stage 1 checks the documents, schemas and fixture integrity. Stage 2 runs these expected results against a real offline adapter with separate trusted-fact injection and inert sinks. Report mismatches by fixture and version. Parser-only results cover structure. The independent implementation and human outcomes have separate evidence requirements.</p>
+
+</main></body></html>

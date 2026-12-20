@@ -364,14 +364,34 @@ class Experience(unittest.TestCase):
         self.assertIn("Try agent decision · Refused (denied)", output)
         self.assertIn("Human decision recorded. Explain how to cancel", output)
 
-    def test_reader_process_accepts_actual_export(self):
-        with_output = [sys.executable, "-B", str(ROOT / "cli.py"), "exchange"]
-        raw = subprocess.check_output(with_output)
-        result = subprocess.check_output([sys.executable, "-B", str(ROOT / "reader.py"), "seed.b"], input=raw)
-        received, read = [json.loads(line) for line in result.splitlines()]
-        self.assertEqual(received, read)
-        self.assertEqual(read["display"]["standing"], "decided")
+    def test_reader_process_checks_each_disclosure(self):
+        # Exercise the standalone JSONL boundary without the in-process Driver.
+        raw = subprocess.check_output([sys.executable, "-B", str(ROOT / "cli.py"), "exchange"])
+        ingest, read = [json.loads(line) for line in raw.splitlines()]
+        exported = json.loads(bytes.fromhex(ingest["wireHex"]))
+        self.assertEqual(exported["standing"], "decided")
+        history = {"status": "historical", "display": exported}
+        withheld = {"status": "withheld"}
 
+        def run_reader(recipient, *requests):
+            stream = "".join(json.dumps(r) + "\n" for r in requests)
+            result = subprocess.check_output([sys.executable, "-B", str(ROOT / "reader.py"), recipient],
+                                             input=stream, text=True)
+            return [json.loads(line) for line in result.splitlines()]
+
+        self.assertEqual(run_reader("seed.c", ingest, read), [withheld, withheld])
+        missing = dict(ingest["facts"])
+        del missing["permission"]
+        revoked = dict(read["facts"], withdrawn=True)
+        command = {"action": "command", "wireHex": message({"op": "route", "lane": "interpret"}).hex()}
+        actual = run_reader("seed.b",
+                            dict(ingest, facts=missing), read,
+                            ingest, command, read,
+                            dict(read, purpose="Another project"),
+                            dict(ingest, facts=revoked), dict(read, facts=revoked))
+        # Exact envelopes exclude extra authority and content on refused calls.
+        self.assertEqual(actual, [withheld, withheld, history, {"status": "invalid"}, history,
+                                  withheld, withheld, withheld])
 
     def test_held_invitation_cannot_route(self):
         lib = Library()

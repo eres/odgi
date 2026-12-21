@@ -143,3 +143,45 @@ Before removal, save `odgi history --markdown` privately at an unused location.
 Check it includes the reasoning and unresolved objections. Keep your documents,
 evidence, journal and backups under your own retention policy. Remove the installed
 executable. Keep the small marker and custody records until safe retirement.
+
+### Verify a portable installation
+
+From a trusted checkout, choose unused paths for the archive, extraction and
+executable. Compare the printed digest with your own trusted record. The local
+inventory detects changes to listed files. It cannot authenticate the publisher.
+
+```sh
+python3 -B package.py ../kit.zip
+python3 -m zipfile -e ../kit.zip ../kit
+(cd ../kit && python3 -B package.py && python3 -B install.py "$HOME/.local/bin/odgi")
+(cd "$HOME" && odgi --version && odgi --help)
+```
+
+Open a new login shell and check `command -v odgi` and `python3 -V`.
+If needed add the PATH line above to your shell profile once. The launcher
+uses the Python on that PATH. Keep the installation outside project folders.
+
+### Renewing independent review
+
+The default keeps earlier behavior. A new revision check alone lets a changed
+proposal proceed after a prior dispute was resolved. To permanently opt one
+project into stricter checks, back it up and run
+`odgi review-policy --require-renewal`. This upgrades private custody to v2.
+Older clients will refuse the project. Inspect with `odgi review-policy`.
+There is no downgrade or instruction to roll back history.
+
+After any resolution the host compares the latest independent review with the
+current choice, rationale, principle path and bytes, evidence paths, recorded
+and current digests and product rule, finding and sample. A mismatch or a
+legacy resolution without that basis blocks confirmation and export throughout
+the project to avoid a bypass via a second ID. Strict dispositions also require
+current files and a passing or unconfigured product check. Inspect `odgi decision show ID`. After fresh outside review, record
+`odgi decision renew ID "Disposition" --reviewed --at REVISION`.
+Resolve active objections first. Recheck changed attachments before review.
+A new disposition preserves earlier events and cannot confirm a proposal.
+The historical standing of a decided item remains visible.
+
+Exact restoration matches the reviewed bytes. Changes between samples,
+unrecognized aliases after a successful review and an operator's false assertions are
+outside this check. An actual unresolved objection still pauses confirmation,
+advice and export across the whole project, even for unrelated work.

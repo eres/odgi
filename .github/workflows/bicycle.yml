@@ -24,6 +24,8 @@ jobs:
           python3 -B test_project.py -v
           python3 -B test_starter.py -v
           python3 -B test_advice.py -v
+          python3 -B test_renewal.py -v
+          python3 -B test_ui.py -v
           python3 -B exercise.py
           python3 -B conformance.py
           python3 -B test_bicycle.py -v

@@ -30,3 +30,9 @@ Git (GPL-2.0) is an external executable used only in development and comparison
 tests. No Python packages are downloaded. Optional HTTP peers speak an Ollama
 generation or compatible chat-completion subset. They and their terms are outside
 this distribution. The tests use local standard-library servers.
+
+The project workspace, original geometric mark, inline icons, optional macOS
+launcher, browser test and fictional workshop were prepared with Codex
+assistance. Screenshots are Chromium captures of the fictional fixture only.
+The optional macOS picker uses the operating system's osascript. The runtime
+bundles no browser, test dependency, model or third-party typeface.

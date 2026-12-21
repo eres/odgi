@@ -33,7 +33,14 @@ odgi init --name catalogue --dry-run
 odgi init --name catalogue --yes
 ```
 
-Edit governance/Principles.md, then try a change and an objection.
+Open your project in a browser with `odgi ui`. On macOS you can also use
+[Open-ODGI.command](Open-ODGI.command) to choose a folder. The workspace and
+CLI share the same files, decisions and holds. [Quickstart and recovery](WORKSPACE.md)
+· [Fictional walkthrough](SELF-GOVERNANCE.md)
+
+![Local design workspace for a fictional lettering workshop](screenshots/overview-1440.png)
+
+Or edit governance/Principles.md, then try a change and an objection.
 
 ```sh
 odgi decision add browse governance/Principles.md "Allow guest access" "No account required"

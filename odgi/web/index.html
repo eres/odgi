@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ODGI · Open Design Governance Initiative</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<a href="#page" class="skip">Skip to workspace</a>
+<header>
+  <div class="brand"><svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true"><path fill="currentColor" d="M3 4h16v14C9 18 3 14 3 4m18 0h16c0 10-6 14-16 14M3 36c0-10 6-16 16-16v16m2-16c10 0 16 6 16 16H21z"/></svg> ODGI</div>
+  <p class="full">Open Design<br>Governance Initiative</p>
+  <button id="menu" aria-controls="nav" aria-expanded="false">Menu</button>
+  <nav id="nav" aria-label="Workspace"></nav>
+  <div class="local">Local workspace</div>
+</header>
+<main>
+  <div class="bar"><span id="project">ODGI</span><button id="refresh">Refresh</button></div>
+  <div id="feedback" role="status"></div>
+  <div id="page" tabindex="-1">Opening your workspace…</div>
+</main>
+<dialog aria-labelledby="dialog-title"><div id="content"></div><p id="error" role="alert"></p><button id="close">Close</button></dialog>
+</body>
+</html>

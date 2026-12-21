@@ -61,12 +61,14 @@ def sync_dir(folder):
         os.close(fd)
 
 
-def atomic(path, data, replace=False):
+def atomic(path, data, replace=False, mode=None):
     with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as f:
         temp = Path(f.name)
         try:
             f.write(data)
             f.flush()
+            if mode is not None:
+                os.fchmod(f.fileno(), mode)
             os.fsync(f.fileno())
             if replace:
                 os.replace(temp, path)
@@ -126,7 +128,7 @@ def load():
     checksum, _, data = path.read_bytes().partition(b"\n")
     require(checksum == digest(data).encode(), RECOVER)
     state = json.loads(data)
-    require(state["version"] == 1 and state["binding"] == binding(), RECOVER)
+    require(state["version"] in (1, 2) and state["binding"] == binding(), RECOVER)
     return state
 
 

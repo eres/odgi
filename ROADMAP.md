@@ -89,3 +89,12 @@ There is one temporary choice and one request for seeds. The interface offers tw
 4. **Does real advice change the result?** Separately examine persuasion, premature suggestions and replies after interruption. A model test alone cannot establish human agency.
 
 No unaffiliated implementation study, participant study or live model evaluation has established these outcomes. Human research would need consent, safe handling and separate approval. These are opportunities, without a promised delivery date. Start with [a local reproduction or fictional counterexample](CONTRIBUTING.md).
+
+### 5. First workspace experiment
+
+[Local workspace](WORKSPACE.md) and [self-governance exercise](SELF-GOVERNANCE.md)
+are available for review. Verify the public install, cross-interface hold,
+renewal after a change, cancellation, scoped handoff and withdrawal in a
+disposable project. Keep Core fixed. Next, have the founder challenge the
+interaction and compare the work with ordinary notes before considering an
+independent, consented evaluation. Human outcomes and adoption remain open.

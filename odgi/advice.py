@@ -58,6 +58,7 @@ def register(top, sub):
     p.add_argument("--url", help="exact endpoint, no credentials or query")
     p.add_argument("--model")
     p.add_argument("--timeout", type=int, default=10, choices=range(1, 61), metavar="SECONDS")
+    p.add_argument("--direct", action="store_true", help="Ollama only, request think=false")
     p.add_argument("--use-key", action="store_true", help="send ODGI_ADVISER_KEY as Bearer over HTTPS")
     turns = sub(top, "advise", "Prepare, explicitly send, or interrupt").add_subparsers(dest="op", required=True)
     sub(turns, "cancel", "Stop this turn. Earlier disclosure cannot be recalled")
@@ -68,6 +69,7 @@ def register(top, sub):
 
 
 def settings(a):
+    require(not a.direct or a.provider == "ollama", "Direct answers require Ollama.")
     if a.provider in ("off", "fiction"):
         require(not (a.url or a.model or a.use_key), "No endpoint or credentials for this adapter.")
         return None if a.provider == "off" else dict(provider="fiction", model=None, url=None, key=False)
@@ -81,7 +83,7 @@ def settings(a):
     require(parsed.scheme == "https" or local, "Use HTTPS outside 127.0.0.1.")
     require(not a.use_key or (parsed.scheme == "https" and a.provider == "compatible"), "Credentials require HTTPS.")
     require(a.provider != "ollama" or local, "Ollama uses 127.0.0.1.")
-    return dict(provider=a.provider, model=a.model, url=a.url, key=a.use_key, timeout=a.timeout)
+    return dict(provider=a.provider, model=a.model, url=a.url, key=a.use_key, timeout=a.timeout, direct=a.direct)
 
 
 def headers(config):
@@ -116,7 +118,7 @@ def invalid_number(token):
     raise ValueError("Invalid JSON constant")
 
 
-def receive(connection, adapter):
+def receive(connection, adapter, model=None):
     if connection is None:
         return adapter.text(None)
     response = connection.getresponse()
@@ -129,13 +131,16 @@ def receive(connection, adapter):
     require(len(data) <= 65536, "Provider reply too large.")
     value = json.loads(data.decode("utf-8"), object_pairs_hook=unique, parse_constant=invalid_number)
     require(isinstance(value, dict) and "error" not in value, "Provider returned an error.")
+    if adapter is Ollama:
+        require(value.get("model", model) == model and not any(
+            field in value for field in ("tool_calls", "function_call")), "Unexpected Ollama response.")
     text = adapter.text(value)
     require(isinstance(text, str) and text.strip() and len(text) <= 8192, "Invalid provider text.")
     text.encode("utf-8")
     return text
 
 
-def turn(a, held, review):
+def turn(a, held, review, present=None, local_only=False):
     connection = None
     invoked = False
     try:
@@ -147,11 +152,17 @@ def turn(a, held, review):
                 return dict(status="cancelled", last_exposure=exposure)
             cfg = state.get("provider")
             require(cfg, "Advice disabled. See adviser list.")
+            if local_only:
+                require(cfg["provider"] == "fiction" or
+                        (cfg["provider"] == "ollama" and cfg["url"] == "http://127.0.0.1:11434/api/generate"),
+                        "Select a local adviser first.")
             require(not held(state) and state["choices"].get(a.id, {}).get("standing") == "open",
                     "Need an open choice without holds.")
             require(0 < len(a.question) <= 4096 and a.question.strip(), "Supply a short question.")
             adapter = ADAPTERS[cfg["provider"]]
             body = adapter.body(cfg["model"], a.question)
+            if cfg.get("direct"):
+                body["think"] = False
             revision = review(state, a.id)["revision"]
             if a.op == "prepare":
                 state["turn"] = dict(nonce=secrets.token_hex(16), phase="ready", created=time.time())
@@ -187,7 +198,7 @@ def turn(a, held, review):
             if connection:
                 invoked = True
                 connection.request("POST", url.path, body=encode(body), headers=request_headers)
-        answer = receive(connection, adapter)
+        answer = receive(connection, adapter, cfg["model"])
         if cfg["key"]:
             require(request_headers["Authorization"][7:] not in answer, "Credential echo.")
         with locked() as state:
@@ -200,8 +211,12 @@ def turn(a, held, review):
                 state["exposure"] = "sent"
             save(state)
             # Serialize presentation with interventions. Escape control and direction characters.
-            print(json.dumps(dict(untrusted_advice=answer, provider=cfg["provider"],
-                                  last_exposure=state.get("exposure", "none"))), flush=True)
+            result = dict(untrusted_advice=answer, provider=cfg["provider"],
+                          last_exposure=state.get("exposure", "none"))
+            if present:
+                present(result)
+            else:
+                print(json.dumps(result), flush=True)
     except (OSError, ValueError, KeyError, TypeError, IndexError, RuntimeError,
             http.client.HTTPException, Refusal) as exc:
         if invoked:

@@ -1,4 +1,6 @@
-# Open Design Governance Initiative
+# Open Design Governance Initiative (ODGI)
+
+Our goal is for independent designers and small teams to build their own design governance practice in a repository they control. They choose the principles, decide who can challenge a change and keep the reasons behind decisions when they switch tools.
 
 Ernesto Espinoza (ERES) founded ODGI to help people shape what they build with AI. The initiative starts from his conviction that creativity is a common good. People should be able to bring their judgment, experience and imagination to the products they make together. [Founder’s manifesto](MANIFESTO.md)
 
@@ -14,6 +16,10 @@ ODGI has two equally important purposes.
 ## What ODGI has built
 
 **ODGI Core v0.4** is an experimental protocol, a set of rules different tools can implement. It describes how one tool can handle optional advice and human decisions, and how tools can share selected history while each retains its own decision authority. The host supplies and checks its own product quality rules. This release includes the written specification, schemas and runnable checks for 28 example cases. [Core specification](protocol/ODGI-CORE-v0.4.md) · [Architecture](ARCHITECTURE.md)
+
+## Where we’re headed
+
+[The roadmap](ROADMAP.md) follows one design decision from a local Markdown file to a second tool. **Core** defines how tools cooperate. The planned **ODGI CLI** will let people work with their own decisions from the terminal. **Starter** will help them set up a new project or use their existing files. The current `cli.py` runs the Bicycle experiment. The project workflow and optional model connections are planned work.
 
 ## Bicycle, the first experimental reference implementation
 

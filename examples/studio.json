@@ -1,0 +1,9 @@
+{
+  "name": "type-studio",
+  "documents": {
+    "Practice.md": null,
+    "governance/Purpose.md": "# Purpose\n\nHelp letterers compare drafts in their own order.\n",
+    "governance/Review.md": "# Proposed review practice\n\nAsk another person to review barriers before accepting a change.\n"
+  },
+  "check": ["observations/keyboard.txt", "both drafts reachable"]
+}

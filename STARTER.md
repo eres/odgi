@@ -55,3 +55,12 @@ Existing edits survive. A completed rerun preserves deletions and changed check 
 Keep the original plan for recovery. A different plan is refused. Edit documents
 normally and link new files directly with decision add. No migration is required.
 Save a private journal before uninstalling as described in [the handbook](CLI.md).
+
+### Practice with an existing document
+
+The fictional [lettering studio](examples/studio.json) already has a
+`Practice.md` file. Create it with your own principle, preview the plan as above
+and apply it. Edit the generated purpose, repeat the same setup and check
+that your edit remains. Keep the observation separate. Only record a passing
+result after actually reaching both drafts by keyboard. Templates and written
+roles are proposals until reviewed. Custody retains the original setup text.

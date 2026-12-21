@@ -41,3 +41,30 @@ To implement a subset, start with [Core v0.4](protocol/ODGI-CORE-v0.4.md), the t
 **Full exercise.** [demo.py](demo.py) serves fixed assets and a single in-memory library on 127.0.0.1. Browser actions use the same simulator as the terminal. The server checks host and the origin of changes. Anyone with local access could affect this exercise. Use one tab on a trusted machine with fictional data. Never expose this process or the privileged driver as a public service.
 
 **Hosting boundary.** The [Bicycle website](https://eres.github.io/odgi/) serves only the guided replay and static reading pages. GitHub Pages logs visitor IP addresses for security. The source and distribution are available from the [release repository](https://github.com/eres/odgi).
+
+## Installed local workspace
+
+`odgi ui` lazily starts [a threaded loopback server](odgi/ui.py) in the chosen
+project root. The [browser client](odgi/web/app.js) sends named operations.
+No subprocess command strings or arbitrary project assets are served. Public
+GETs contain only three static assets. POST requires exact Host, same Origin,
+JSON and a random per-process session value. The private fragment moves into
+tab session storage. Requests carry a custom header. Responses prohibit
+caching, embedding and external resources. Trust the local browser and account.
+
+The adapter checks affirmative human declarations that argparse normally
+requires. It reuses Starter preview and initialization, project locks, review,
+decision, check, journal and disclosure operations. Additional Markdown mappings
+live beside the original setup plan. Saves check the observed digest. The UI
+uses the same optional renewed-review policy as the CLI. The installed CLI
+remains usable without a browser. Version 2 custody is opt-in and older clients
+refuse it. Core v0.4 and Bicycle are unchanged.
+
+The advice presenter writes inert JSON inside the final admission lock.
+While waiting for a provider the lock is released for cancellation. The client
+also discards responses superseded by a local cancellation. Only the scripted
+adapter and the literal local Ollama endpoint are selectable here. CLI-only
+provider settings cannot trigger an external request through the UI. Incoming
+history stays out of project views. A fresh authorized operation handles each
+selected file. The visible scope excludes identities, automatic withdrawal
+propagation, file watching across a whole repository and collaborative editing.

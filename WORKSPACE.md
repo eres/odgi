@@ -1,0 +1,78 @@
+# Open a local design workspace
+
+Use a trusted local folder and a single custodian. After [installing ODGI](CLI.md),
+open the folder you want to work in. On macOS, double-click the trusted checkout's
+**Open-ODGI.command** and choose an existing folder or create one in the picker.
+The launcher expects the default install path. An extracted ZIP may need
+`chmod +x Open-ODGI.command`. If macOS blocks a downloaded launcher, use the
+installed command from the project folder. Do not disable system protections.
+
+```sh
+odgi ui
+```
+
+A browser opens on this machine. The private link printed in the terminal works
+until you stop the process with Control+C. Keep the terminal open. To restart,
+run the same command in the same folder. Use `odgi ui --port 8765` for a fixed
+port or `--no-open` to choose a browser yourself. Each restart needs its new
+private link. Opening the address alone in another tab does not grant access.
+Use one trusted tab without untrusted extensions. Never share the link or
+forward the port. Close the tab and stop the server when done.
+
+## Walk through a decision
+
+1. **Start with a folder you own.** Write a purpose, choose a short lowercase
+   ID and preview setup. Keep starter documents or enter existing relative
+   Markdown paths, one per line. Read what will be created before applying.
+   ODGI keeps existing text, never stages files and can resume an interrupted
+   setup. Use the original CLI plan for non-Markdown layouts.
+2. **Write in your own words.** In Governance, edit a principle or map an existing
+   file. Select New proposal, describe a change and alternatives, choose a
+   document and name the proposal. No model runs when you write.
+3. **Look at the product.** Attach a local observation to the proposal. Configure
+   one independent file check in Evidence & history. Refresh after editing in
+   another tool. A changed attachment needs inspection and reattachment.
+   A successful check cannot settle a concern about harm or consent.
+4. **Question a proposal.** Raise an objection using only safe details. This
+   pauses confirmation, advice and disclosure throughout this project. Any
+   independent reviewer must be verified outside the app. A disposition records
+   their review of every concern on that decision. Only the authorized person
+   may confirm separately. See [renewal after changes](CLI.md#renewing-independent-review).
+5. **Invite advice only if useful.** Select a scripted example or configure an
+   installed Ollama model. Inspect destination and request. Stop before sending
+   if you cannot verify consent, costs and non-retention. Cancelling refuses
+   a pending reply locally. It cannot recall a question or guarantee that
+   processing stopped. Discard the reply or revise in your own words.
+   [Adviser limits](ADVISERS.md)
+6. **Carry a reason forward.** Exchange previews one confirmed choice and
+   rationale. Verify all fields in the exact snapshot before downloading.
+   Deliver the file yourself and verify its digest with the recipient through
+   a separate trusted channel. Import and Read again require the same file
+   and current permission. Record withdrawal on the receiving project to block
+   the whole lineage here. No remote copy is deleted. Follow [recovery](CLI.md)
+   for a missing parent or an interrupted download. The private Markdown journal
+   includes sensitive details and is unsuitable for selective exchange.
+
+## What stays local
+
+Settings shows the folder and private state file. Preserve both together. Use
+Refresh for changes from the CLI. Markdown editing also checks the current file
+every four seconds while visible and again on save. Copy your draft before
+refreshing. Use small, owned, ordinary UTF-8 files up to 256 KiB. Keep hidden
+paths, symlinks, hard links, special permissions and metadata-rich documents in
+your usual tools. Atomic replacement does not preserve custom ACLs, extended
+attributes or an external writer racing the last comparison. Avoid simultaneous
+edits. No automatic backups, unsaved draft recovery, identity service, remote
+sync or enforcement outside ODGI. Browser history, terminal logs, clipboard,
+downloads and backups may retain material. Anyone controlling this account
+can act as its operator. Keep real sensitive work away from agents.
+
+## Developer reproduction
+
+With Python 3.9+, run `python3 -B test_ui.py`, `python3 -B test_renewal.py`
+and the [existing checks](MISSION.md#reproduce-the-acceptance-checks).
+With Node, Playwright and Chromium already installed, run `node check-ui.cjs`.
+Set CAPTURE_DIR to an existing private output folder to capture the original
+fictional lettering workshop. The script installs the zipapp in a temporary
+home. No model, package manager, service credential or study data is needed.
+[Case study and accessibility notes](SELF-GOVERNANCE.md)

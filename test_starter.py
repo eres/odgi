@@ -17,6 +17,15 @@ class Starter(Installed):
         self.call("init", stdin=b"canal\n" + b"\n"*17 + b"yes\n")
         self.assertTrue((self.cwd / "governance/Principles.md").is_file())
 
+    def test_rerun(self):
+        bad = dict(name="lens", documents={"visibility": "good"}, check=["visibility", "good"])
+        self.call("init", "--config", "-", "--yes", stdin=json.dumps(bad).encode(), code=3)
+        self.call("init", stdin=b"lens\nPromise.md\nNew\n" + b"-\n"*7 + b"\nyes\n")
+        self.call("check", "--set", "Promise.md", "New", code=3)
+        self.call("check", "--set", "depth", "medium", code=5)
+        self.assertEqual(self.result("init", "--dry-run")["check"], ["depth", "medium"])
+        self.assertEqual(self.result("init", stdin=b"yes\n")["status"], "unchanged")
+
     def test_git(self):
         def git(*args):
             return subprocess.check_output(["git", *args], cwd=self.cwd, env=self.env)

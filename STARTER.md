@@ -50,7 +50,7 @@ service. Nested projects have separate custody. Review new files before tracking
 any of them. The local .odgi/project.json marker and private state are required.
 The document layout is optional. Use `odgi create studio` for a bare workflow.
 
-If interrupted after consent, repeat the same plan. Until ready, operations refuse.
+If interrupted after consent, repeat the same plan. Bare odgi init retrieves the stored plan for review. Until ready, operations refuse.
 Existing edits survive. A completed rerun preserves deletions and changed check settings.
 Keep the original plan for recovery. A different plan is refused. Edit documents
 normally and link new files directly with decision add. No migration is required.

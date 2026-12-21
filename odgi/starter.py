@@ -26,25 +26,32 @@ def unique(pairs):
     return result
 
 
+def prompt(label):
+    print(label, file=sys.stderr, end="", flush=True)
+    return input()
+
+
 def guided():
-    name = input("Project ID (lowercase, no spaces) > ")
+    name = prompt("Project ID (lowercase, no spaces) > ")
     docs = {}
     for title, (default, question) in DEFAULTS.items():
-        path = input(f"{title} file [{default}] or - to skip > ") or default
+        path = prompt(f"{title} file [{default}] or - to skip > ") or default
         if path == "-":
             continue
         require(path not in docs, "Choose different file names.")
         if local(path).is_file():
             docs[path] = None
         else:
-            text = input(question + " [keep prompt] > ") or question
+            text = prompt(question + " [keep prompt] > ") or question
             docs[path] = f"# {title}\n\n{text}\n"
-    file = input("Optional product result file [skip] > ")
-    return dict(name=name, documents=docs, check=[file, input("Expected text > ")] if file else None)
+    file = prompt("Optional product result file [skip] > ")
+    return dict(name=name, documents=docs, check=[file, prompt("Expected text > ")] if file else None)
 
 
-def paths(plan):
+def paths(plan, ready=False):
     seen = set()
+    if plan.get("check"):
+        seen.add(unicodedata.normalize("NFC", str(local(plan["check"][0]))).casefold())
     for name, body in plan["documents"].items():
         file = local(name)
         require(body is None or isinstance(body, str), "Use document text or null for an existing file.")
@@ -56,7 +63,7 @@ def paths(plan):
                 "Document paths overlap.")
         seen.add(key)
         require(all(not p.exists() or p.is_dir() for p in file.parents), "Blocked parent directory.")
-        require(file.is_file() if file.exists() else body is not None, "Missing mapped file or occupied path.")
+        require(file.is_file() if file.exists() else ready or body is not None, "Missing mapped file or occupied path.")
         yield name, file, body
 
 
@@ -69,6 +76,7 @@ def preview(plan):
         require(isinstance(rule, list) and len(rule) == 2 and all(isinstance(x, str) for x in rule),
                 "Use [file, expected text] for check.")
         local(rule[0])
+        rule[1].encode("utf-8")
     path = location()
     if path.parent.exists():
         owned(path.parent, True)
@@ -77,12 +85,14 @@ def preview(plan):
         state = load()
         require(plan == state["plan"], "Conflicting configuration. Keep original settings.")
         status = "unchanged" if state["ready"] else "resume"
+        if state["ready"]:
+            rule = state["rule"]
         if state["ready"] or MARKER.exists():
             verify_marker(state)
     else:
         require(not MARKER.parent.exists() and not MARKER.parent.is_symlink(), RECOVER)
     changes = {}
-    for name, file, body in paths(plan):
+    for name, file, body in paths(plan, status == "unchanged"):
         if file.exists():
             changes[name] = "map existing, preserve contents"
         elif status == "unchanged":
@@ -118,11 +128,14 @@ def start(args):
         plan = dict(name=args.name, documents=docs)
     else:
         require(not args.yes, "Supply --name or --config with --yes.")
-        plan = guided()
+        path = location()
+        if path.parent.exists():
+            owned(path.parent, True)
+        plan = load()["plan"] if path.exists() else guided()
     report = preview(plan)
     if args.dry_run:
         return report
     print(json.dumps(report, indent=2), file=sys.stderr)
-    if not args.yes and input("Apply this plan? Type yes to proceed > ") != "yes":
+    if not args.yes and prompt("Apply this plan? Type yes to proceed > ") != "yes":
         return dict(status="cancelled")
     return dict(status=initialize(plan["name"], plan, apply, lambda: preview(plan) == report))

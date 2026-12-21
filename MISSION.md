@@ -56,3 +56,11 @@ Critical. Setup locks themselves write, so preview and cancellation must run bef
 locking. Recheck paths after consent. Resume the same pending plan without replacing
 existing files or clearing holds. High. Reject duplicate paths, links and traversal.
 Compare dirty Git state, Unicode mappings and private home before and after cancellation.
+
+### 3 · After implementation (fresh agent starter_after)
+
+Clean f1b4579. Five Starter and six CLI tests passed. High. A guided retry
+misidentified created files as a different map. Reuse the saved plan. Refuse
+a template that would supply its own passing observation. Medium. Report the
+current rule and preserve even deleted mapped documents on a completed rerun.
+Retest the lens and visibility cases in test_starter.py.

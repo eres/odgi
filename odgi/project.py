@@ -214,7 +214,11 @@ def run(a):
             return journal(state) if a.markdown else state["events"]
         if a.cmd == "check":
             if a.set:
-                local(a.set[0])
+                file = local(a.set[0])
+                for doc in state["plan"].get("documents", {}):
+                    target = local(doc)
+                    require(file != target and not (file.exists() and target.exists() and file.samefile(target)),
+                            "Use an independent observation outside Starter documents.")
                 state["rule"] = a.set
                 save(state)
             return product(state["rule"])

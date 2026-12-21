@@ -18,3 +18,10 @@ The transcript and exchange pipe in CI also ran successfully.
 The reference host assumes trusted test envelopes and an in-memory supervisor.
 Do not expose that interface to projects. Keep the pinned oracle and schemas untouched.
 Separate historical interchange from local persistence and optional provider policy.
+
+### 1 · Before implementation (fresh agent core_before)
+
+High risk. Bind the audience and purpose outside the wire. Withhold unauthorized collisions
+before lineage and unsafe dissent before any display. Recheck withdrawals. Returned data must
+not mutate history or grant power. Even a successful HTTP status can hide a sign-in page.
+Check actual anonymous content and test a protected hold even when access passes.

@@ -99,6 +99,12 @@ class Exchange(unittest.TestCase):
         self.assertEqual(call(collision), ("quarantined", None))
         self.assertEqual(call(ITEM, "read"), denied)
 
+    def test_no_context(self):
+        request = dict(action="import", wireHex=raw(ITEM).hex())
+        for adapter in (ALT, REF):
+            result = json.loads(subprocess.check_output(adapter, input=raw(request)))
+            self.assertEqual(result, dict(status="withheld", operationalEffects=0))
+
     def test_tokens(self):
         for token in ('-0', '1e0', '9007199254740992', '"\\ud800"', '{"v":1,"\\u0076":2}'):
             self.assertEqual(decode(('{"v":"0.3","x":' + token + '}').encode())[0], "invalid")

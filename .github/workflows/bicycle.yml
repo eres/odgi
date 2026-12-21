@@ -19,6 +19,8 @@ jobs:
         run: |
           if [ -f bicycle/conformance.py ]; then cd bicycle; fi
           python3 --version
+          python3 -B package.py
+          python3 -B test_exchange.py -v
           python3 -B conformance.py
           python3 -B test_bicycle.py -v
           python3 -B cli.py transcript

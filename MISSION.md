@@ -25,3 +25,11 @@ High risk. Bind the audience and purpose outside the wire. Withhold unauthorized
 before lineage and unsafe dissent before any display. Recheck withdrawals. Returned data must
 not mutate history or grant power. Even a successful HTTP status can hide a sign-in page.
 Check actual anonymous content and test a protected hold even when access passes.
+
+### 1 · After implementation (fresh agent core_after)
+
+Clean clone 837f429. Five tests, 59 pinned steps per path, 199 baseline checks,
+34 Bicycle tests and 41 inventory entries passed. A new 15-step contested folio
+case agreed on withdrawal, unauthorized collision and suspension. Low severity.
+A missing fixture facts object crashed the adapter. Default missing context to
+refusal and retest with a bare envelope. Add the exchange suite to CI.

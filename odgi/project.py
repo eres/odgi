@@ -28,6 +28,8 @@ def commands():
     init.add_argument("--dry-run", action="store_true")
     init.add_argument("--yes", action="store_true", help="apply without confirmation")
     sub(top, "create", "Start a project without templates", "name")
+    sub(top, "review-policy", "Inspect or enable renewed independent review").add_argument(
+        "--require-renewal", action="store_true", help="Upgrade custody permanently to require review of changed resolutions")
     sub(top, "doctor", "Verify local custody and show backup location")
     sub(top, "status", "Show choices, holds and current check")
     sub(top, "history", "Print the local decision journal").add_argument("--markdown", action="store_true")
@@ -39,6 +41,7 @@ def commands():
     sub(choices, "challenge", "Reopen and block", "id objection")
     sub(choices, "revise", "Change the proposal, keeping all holds", "id choice reason")
     for op, help_text, fields, flag in (
+        ("renew", "Record renewed independent review after changes", "id disposition", "--reviewed"),
         ("resolve", "Record an independent human disposition of every hold", "id disposition", "--reviewed"),
         ("commit", "Confirm choice, alternatives, evidence and responsibility", "id", "--confirm")):
         p = sub(choices, op, help_text, fields)
@@ -91,12 +94,37 @@ def held(state):
     return any(item["holds"] for item in state["choices"].values())
 
 
+def renewal_enabled(state):
+    return state["version"] == 2
+
+
+def basis(view):
+    fields = ("choice", "reason", "principle", "evidence", "current", "product")
+    return digest(encode({name: view[name] for name in fields}))
+
+
 def review(state, key):
     d = state["choices"][key]
     files = {path: file_hash(path) for path in [d["principle"], *d["evidence"]]}
     view = dict(d, project=state["name"], id=key, current=files,
                 product=product(state), sequence=len(state["events"]))
+    last = next((e for e in reversed(state["events"])
+                 if e["id"] == key and e["action"] in ("resolve", "renew")), None)
+    view["renewal_required"] = bool(renewal_enabled(state) and last and last.get("basis") != basis(view))
+    view["renewal_enabled"] = renewal_enabled(state)
     return dict(view, revision=digest(encode([state["token"], view])))
+
+
+def pending_renewal(state, current):
+    return renewal_enabled(state) and any(
+        (current if key == current["id"] else review(state, key))["renewal_required"]
+        for key in state["choices"])
+
+
+def complete(view):
+    return (all(view["current"].values())
+            and all(view["current"][p] == sha for p, sha in view["evidence"].items())
+            and view["product"]["finding"] in ("unconfigured", "pass"))
 
 
 def journal(state):
@@ -141,16 +169,25 @@ def decide(state, a):
         d["holds"].append(a.objection)
         d["standing"] = "open"
         event.update(objection=a.objection)
-    elif op in ("resolve", "commit"):
+    elif op in ("resolve", "renew", "commit"):
         current = review(state, a.id)
         require(current["revision"] == a.at, "Stale review. Inspect decision show again.")
         event.update(review=current["revision"], files=current["current"], product=current["product"])
-        if op == "resolve":
-            require(d["holds"] and a.disposition.strip(), "Need holds and an independent disposition.")
+        if op in ("resolve", "renew"):
+            require(a.disposition.strip(), "Describe the independent disposition.")
+            if op == "resolve":
+                require(d["holds"], "Need active objections.")
+            else:
+                require(not d["holds"] and current["renewal_required"], "No pending renewal or unresolved objections.")
+            if renewal_enabled(state):
+                require(complete(current), "Restore the principle, evidence and product check before independent review.")
+            if complete(current):
+                event["basis"] = basis(current)
             event.update(disposition=a.disposition, resolved=list(d["holds"]))
             d["holds"].clear()
         else:
             require(not held(state) and d["standing"] == "open", "Held or already decided.")
+            require(not pending_renewal(state, current), "Changed basis. Inspect status and record independent renewal.")
             require(all(current["current"].values()) and all(current["current"][p] == sha
                     for p, sha in d["evidence"].items()), "Missing or changed evidence. Review and attach again.")
             require(current["product"]["finding"] in ("unconfigured", "pass"), "Resolve the product finding first.")
@@ -168,6 +205,8 @@ def disclose(state, a):
         require(a.purpose.strip(), "Describe the disclosure purpose.")
         d = state["choices"].get(a.id)
         require(d and not held(state) and d["standing"] == "decided", "Withheld.")
+        if renewal_enabled(state):
+            require(not pending_renewal(state, review(state, a.id)), "Withheld pending renewed review.")
         scope = digest(encode([state["token"], a.id, a.audience, a.purpose]))
         issued = state["outgoing"].get(state["name"] + "/" + scope, {}).get("items", {})
         parents = {x["parent"] for x in issued.values()}
@@ -236,12 +275,22 @@ def run(a):
         if a.cmd == "adviser":
             from .advice import manage
             return manage(state, a)
+        if a.cmd == "review-policy":
+            if a.require_renewal and not renewal_enabled(state):
+                # Previous applications must refuse the new policy instead of bypassing it.
+                state["version"] = 2
+                state.pop("turn", None)
+                state["events"].append(dict(id=state["name"], action="require-renewal"))
+                save(state)
+            return dict(require_renewal=renewal_enabled(state))
         if a.cmd == "doctor":
             return dict(status="ready", project=state["name"], custody=str(location()))
         if a.cmd == "status" or (a.cmd == "decision" and a.op == "list"):
             return dict(project=state["name"], product=product(state),
                         documents=list(state["plan"].get("documents", {})),
-                        decisions={i: dict(standing=d["standing"], holds=len(d["holds"]))
+                        decisions={i: dict(standing=d["standing"], holds=len(d["holds"]),
+                                           **({"renewal_required": review(state, i)["renewal_required"]}
+                                              if renewal_enabled(state) else {}))
                                    for i, d in state["choices"].items()})
         if a.cmd == "history":
             return journal(state) if a.markdown else state["events"]
@@ -279,7 +328,8 @@ def main():
             print("Project", result["project"])
             print("Product check", result["product"]["finding"])
             for key, item in result["decisions"].items():
-                print(key, item["standing"], "·", item["holds"], "unresolved objections")
+                print(key, item["standing"], "·", item["holds"], "unresolved objections",
+                      "· renew review" if item.get("renewal_required") else "")
             if any(item["holds"] for item in result["decisions"].values()):
                 print("Project on hold. Inspect with odgi decision show ID.")
             elif not result["decisions"]:

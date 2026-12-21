@@ -118,7 +118,7 @@ def invalid_number(token):
     raise ValueError("Invalid JSON constant")
 
 
-def receive(connection, adapter):
+def receive(connection, adapter, model=None):
     if connection is None:
         return adapter.text(None)
     response = connection.getresponse()
@@ -131,6 +131,9 @@ def receive(connection, adapter):
     require(len(data) <= 65536, "Provider reply too large.")
     value = json.loads(data.decode("utf-8"), object_pairs_hook=unique, parse_constant=invalid_number)
     require(isinstance(value, dict) and "error" not in value, "Provider returned an error.")
+    if adapter is Ollama:
+        require(value.get("model", model) == model and not any(
+            field in value for field in ("tool_calls", "function_call")), "Unexpected Ollama response.")
     text = adapter.text(value)
     require(isinstance(text, str) and text.strip() and len(text) <= 8192, "Invalid provider text.")
     text.encode("utf-8")
@@ -191,7 +194,7 @@ def turn(a, held, review):
             if connection:
                 invoked = True
                 connection.request("POST", url.path, body=encode(body), headers=request_headers)
-        answer = receive(connection, adapter)
+        answer = receive(connection, adapter, cfg["model"])
         if cfg["key"]:
             require(request_headers["Authorization"][7:] not in answer, "Credential echo.")
         with locked() as state:

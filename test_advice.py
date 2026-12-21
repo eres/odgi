@@ -120,7 +120,8 @@ class Advice(Installed):
         self.peer.declared = len(OLLAMA) + 17
         self.call(*self.send_args(), code=3)
         del self.peer.declared
-        for extra in ({"done_reason": "length"}, {"x": float("nan")}):
+        for extra in ({"done_reason": "length"}, {"x": float("nan")},
+                      {"model": "other"}, {"tool_calls": []}, {"function_call": {}}):
             self.peer.body = json.dumps(dict(json.loads(OLLAMA), **extra)).encode()
             self.call(*self.send_args(), code=3)
         self.configure("compatible")

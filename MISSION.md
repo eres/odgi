@@ -64,3 +64,10 @@ misidentified created files as a different map. Reuse the saved plan. Refuse
 a template that would supply its own passing observation. Medium. Report the
 current rule and preserve even deleted mapped documents on a completed rerun.
 Retest the lens and visibility cases in test_starter.py.
+
+### 4 · Before implementation (fresh agent advice_before)
+
+Critical. Serialize invocation and display with holds, without blocking cancellation
+while waiting for an answer. Race two sends, interrupt after receipt, challenge and
+replace the provider while it waits. High. Constrain destinations, explicitly opt
+into credentials, reject malformed replies and test hostile text. No live claims.

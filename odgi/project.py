@@ -2,7 +2,6 @@
 import argparse
 import json
 import os
-from pathlib import Path
 import sys
 
 from .exchange import decode, exchange, identifier, prose
@@ -54,6 +53,8 @@ def commands():
     for op in ("import", "read"):
         p = sub(top, op, "Check current clearance and " + op + " history", "file source purpose")
         p.add_argument("--authorize", metavar="SHA256", required=True)
+    from .advice import register
+    register(top, sub)
     return parser
 
 
@@ -145,6 +146,7 @@ def decide(state, a):
             require(current["product"]["finding"] in ("unconfigured", "pass"), "Resolve the product finding first.")
             d.update(standing="decided")
             event.update(choice=d["choice"], reason=d["reason"])
+    state.pop("turn", None)
     events.append(event)
     save(state)
     return review(state, a.id)
@@ -202,7 +204,13 @@ def run(a):
         return dict(status=initialize(a.name, {}))
     if a.cmd == "validate":
         return dict(status=decode(observe(a.file) or b"")[0])
+    if a.cmd == "advise":
+        from .advice import turn
+        return turn(a, held, review)
     with locked() as state:
+        if a.cmd == "adviser":
+            from .advice import manage
+            return manage(state, a)
         if a.cmd == "doctor":
             return dict(status="ready", project=state["name"], custody=str(location()))
         if a.cmd == "status" or (a.cmd == "decision" and a.op == "list"):
@@ -219,6 +227,7 @@ def run(a):
                     target = local(doc)
                     require(file != target and not (file.exists() and target.exists() and file.samefile(target)),
                             "Use an independent observation outside Starter documents.")
+                state.pop("turn", None)
                 state["rule"] = a.set
                 save(state)
             return product(state["rule"])
@@ -232,12 +241,14 @@ def main():
     a = commands().parse_args()
     try:
         result = run(a)
+        if result is None:
+            return
         if isinstance(result, bytes):
             sys.stdout.buffer.write(result)
         elif isinstance(result, str):
             print(result)
         else:
-            print(json.dumps(result, indent=None if a.json else 2, ensure_ascii=False))
+            print(json.dumps(result, indent=None if a.json else 2, ensure_ascii=a.cmd in ("advise", "adviser", "read", "import")))
         if a.cmd == "check":
             sys.exit({"pass": 0, "fail": 4}.get(result["finding"], 5))
         if a.cmd == "validate" and result["status"] != "ok":

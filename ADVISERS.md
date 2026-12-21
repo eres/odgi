@@ -75,3 +75,11 @@ test in test_advice.py. Rebuild with install.py after reviewing and refreshing
 the distribution inventory. Adapters are trusted source code. Do not load code
 from project files. Keep the single transport boundary, JSON-only text replies,
 single-use authorization and interruption tests. Never execute tool requests.
+
+Some local models spend the whole socket timeout thinking. With a compatible
+Ollama model, explicitly add `--direct --timeout 60` to the configuration to
+include `"think": false` in the preview and authorized body. An unsupported
+option can cause a refusal. Never retry an uncertain send automatically.
+Verify the local daemon, installed weights, active runner and model identity
+independently. A local address alone proves nothing about forwarding or logs.
+A synthetic transport benchmark cannot authorize the ordinary project workflow.

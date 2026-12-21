@@ -58,6 +58,7 @@ def register(top, sub):
     p.add_argument("--url", help="exact endpoint, no credentials or query")
     p.add_argument("--model")
     p.add_argument("--timeout", type=int, default=10, choices=range(1, 61), metavar="SECONDS")
+    p.add_argument("--direct", action="store_true", help="Ollama only, request think=false")
     p.add_argument("--use-key", action="store_true", help="send ODGI_ADVISER_KEY as Bearer over HTTPS")
     turns = sub(top, "advise", "Prepare, explicitly send, or interrupt").add_subparsers(dest="op", required=True)
     sub(turns, "cancel", "Stop this turn. Earlier disclosure cannot be recalled")
@@ -68,6 +69,7 @@ def register(top, sub):
 
 
 def settings(a):
+    require(not a.direct or a.provider == "ollama", "Direct answers require Ollama.")
     if a.provider in ("off", "fiction"):
         require(not (a.url or a.model or a.use_key), "No endpoint or credentials for this adapter.")
         return None if a.provider == "off" else dict(provider="fiction", model=None, url=None, key=False)
@@ -81,7 +83,7 @@ def settings(a):
     require(parsed.scheme == "https" or local, "Use HTTPS outside 127.0.0.1.")
     require(not a.use_key or (parsed.scheme == "https" and a.provider == "compatible"), "Credentials require HTTPS.")
     require(a.provider != "ollama" or local, "Ollama uses 127.0.0.1.")
-    return dict(provider=a.provider, model=a.model, url=a.url, key=a.use_key, timeout=a.timeout)
+    return dict(provider=a.provider, model=a.model, url=a.url, key=a.use_key, timeout=a.timeout, direct=a.direct)
 
 
 def headers(config):
@@ -152,6 +154,8 @@ def turn(a, held, review):
             require(0 < len(a.question) <= 4096 and a.question.strip(), "Supply a short question.")
             adapter = ADAPTERS[cfg["provider"]]
             body = adapter.body(cfg["model"], a.question)
+            if cfg.get("direct"):
+                body["think"] = False
             revision = review(state, a.id)["revision"]
             if a.op == "prepare":
                 state["turn"] = dict(nonce=secrets.token_hex(16), phase="ready", created=time.time())

@@ -106,6 +106,15 @@ class Advice(Installed):
         for secret in (QUESTION, "I am owner", "fake-sentinel"):
             self.assertNotIn(secret.encode(), custody)
 
+    def test_direct_preview(self):
+        self.call("adviser", "configure", "fiction", "--direct", code=3)
+        self.call("adviser", "configure", "ollama", "--model", "paper",
+                  "--url", self.url + "/api/generate", "--direct")
+        view = self.result("advise", "prepare", "door", QUESTION)
+        self.assertEqual(view["request"], dict(model="paper", prompt=QUESTION, stream=False, think=False))
+        self.call("advise", "send", "door", QUESTION, "--authorize", view["authorize"], "--non-retaining")
+        self.assertEqual(json.loads(self.peer.seen[-1][2]), view["request"])
+
     def test_rejected_content(self):
         self.configure()
         self.peer.declared = len(OLLAMA) + 17

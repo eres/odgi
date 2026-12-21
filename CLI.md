@@ -143,3 +143,20 @@ Before removal, save `odgi history --markdown` privately at an unused location.
 Check it includes the reasoning and unresolved objections. Keep your documents,
 evidence, journal and backups under your own retention policy. Remove the installed
 executable. Keep the small marker and custody records until safe retirement.
+
+### Verify a portable installation
+
+From a trusted checkout, choose unused paths for the archive, extraction and
+executable. Compare the printed digest with your own trusted record. The local
+inventory detects changes to listed files. It cannot authenticate the publisher.
+
+```sh
+python3 -B package.py ../kit.zip
+python3 -m zipfile -e ../kit.zip ../kit
+(cd ../kit && python3 -B package.py && python3 -B install.py "$HOME/.local/bin/odgi")
+(cd "$HOME" && odgi --version && odgi --help)
+```
+
+Open a new login shell and check `command -v odgi` and `python3 -V`.
+If needed add the PATH line above to your shell profile once. The launcher
+uses the Python on that PATH. Keep the installation outside project folders.

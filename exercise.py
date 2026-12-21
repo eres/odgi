@@ -139,7 +139,7 @@ def run(base):
         (base / (cwd.name + ".md")).write_bytes(cli("history", "--markdown"))
         if existing:
             expect(snapshot(), before)
-        # A second codebase endpoint is represented by the separate reference reader process.
+        # Also verify the handoff in the separate reference implementation.
         facts = dict(sourceBound=True, audience=True, purpose=True, permission=True,
                      derivativesCleared=True, localStanding=True, safeStanding=True, withdrawn=False)
         request = dict(action="import", wireHex=wire.hex(), facts=facts, purpose="study")
@@ -197,6 +197,17 @@ def run(base):
         expect(text in recorded, True)
     excerpt = recorded.split("## Decided\n\n")[1]
     expect(excerpt, FINAL + "\n\n" + REVISED + "\n")
+    receiver = base / "Notes-reader"
+    receiver.mkdir()
+    mandate = receiver / "Local practice.md"
+    mandate.write_text("Only the local circle decides. Choice open.")
+    before = mandate.read_bytes()
+    (receiver / "Cleared excerpt.md").write_text(excerpt)
+    received = (receiver / "Cleared excerpt.md").read_text()
+    expect(received, FINAL + "\n\n" + REVISED + "\n")
+    for private in (OBJECT, REASON, REPAIR):
+        expect(private in received, False)
+    expect(mandate.read_bytes(), before)
     print("notes", dict(counts), "checks 5/4/4/0, hold and reasons recovered, manual excerpt exact")
 
 

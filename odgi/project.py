@@ -108,7 +108,8 @@ def decide(state, a):
     op = a.op if a.cmd == "decision" else "evidence"
     event = dict(id=a.id, action=op)
     if op in ("add", "revise"):
-        require(prose(a.choice) and prose(a.reason), "Choice and reason need 1–512 characters each.")
+        require(prose(a.choice) and prose(a.reason) and a.choice.strip() and a.reason.strip(),
+                "Provide a choice and reason of 1–512 characters each.")
         event.update(choice=a.choice, reason=a.reason)
     if op == "add":
         require(a.id not in choices, "Already exists. Use decision revise.")

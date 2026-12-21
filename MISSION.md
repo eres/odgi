@@ -92,3 +92,11 @@ and run separate processes. Adopt a dirty, mapped Git project with Unicode paths
 and check the staged and edited bytes. Exercise a passing check alongside an
 unrelated objection that changes the design. Compare with maintained notes,
 identical bytes and respectful review. No inference about human behavior.
+
+### 5 · After implementation (fresh agent evaluation_after)
+
+Clean 7a7a4b4, Python 3.14.6, Git 2.54.0. The exercise and README ran.
+Medium. The quilt case allowed a whitespace-only rationale through confirmation
+and export. Refuse blank choices and reasons at the project layer and leave
+Core unchanged. Improve the comparison by copying the authorized notes excerpt
+to a separate folder and checking its bytes and unchanged local mandate.

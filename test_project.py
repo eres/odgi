@@ -76,6 +76,12 @@ class Project(Installed):
         self.call("decision", "challenge", "door", "post")
         self.call("export", "door", "map", "study", code=3)
 
+    def test_no_empty_reason(self):
+        self.setup_choice()
+        self.call("decision", "add", "blank", "Our rule.md", "Anonymous pattern", "   ", code=3)
+        self.call("decision", "revise", "door", "  ", "Test", code=3)
+        self.assertEqual(self.result("decision", "show", "door")["choice"], "Public")
+
     def test_product(self):
         self.setup_choice()
         self.call("check", "--set", "access", "public", code=5)

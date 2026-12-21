@@ -1,0 +1,101 @@
+:root {
+  --paper:#fbfaf6; --ink:#222b28; --dim:#59645f; --line:#d6dad2;
+  --tint:#f1f1ea; --accent:#165849; --pale:#dfeae1; --warn:#8a3e17;
+  --serif:Georgia,"Times New Roman",serif;
+  color:var(--ink); background:var(--paper); font:100%/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+* {box-sizing:border-box; min-width:0}
+body {margin:0; display:grid; grid-template-columns:15rem 1fr; overflow-wrap:anywhere}
+header {background:var(--tint); border-right:1px solid var(--line); padding:2rem 1rem; display:flex; flex-direction:column; position:sticky; top:0; height:100dvh; overflow:auto}
+.brand {font:bold 1.9rem var(--serif); letter-spacing:-.04em; display:flex; align-items:center; gap:.55rem; margin:0 .6rem}
+.brand svg {color:var(--accent)}
+.full {line-height:1.34; margin:.9rem .8rem 2.75rem; font-size:.95rem}
+h1,h2,h3,p {margin:0 0 1rem}
+h1,h2 {font:normal clamp(2.45rem,4.5vw,3.85rem)/1.06 var(--serif); letter-spacing:-.045em}
+h2 {font-size:1.7rem; letter-spacing:-.028em; line-height:1.2}
+h3 {font-size:1.05rem}
+small,.dim,.full,.local {color:var(--dim)}
+small,.local {font-size:.875rem}
+.local {margin:auto .8rem 0; padding-top:2rem}
+.local::before {content:""; display:inline-block; margin-right:.55rem; border:2px solid var(--accent); border-radius:50%; width:.45rem; height:.45rem}
+button,select,input,textarea {font:inherit; color:inherit; max-width:100%}
+button {cursor:pointer; text-align:left; padding:.63rem 1rem; border:1px solid #a5afa5; border-radius:.42rem; font-weight:550; line-height:1.36; background:transparent; min-height:2.7rem; display:inline-flex; align-items:center; gap:.5rem; justify-content:center; overflow-wrap:anywhere}
+button:hover {background:var(--pale); border-color:var(--accent)}
+button:disabled {cursor:default; opacity:.68}
+button.primary {background:var(--accent); color:white; border-color:var(--accent)}
+button.primary:hover {background:#103c32}
+button.danger {color:var(--warn); border-color:#af714e}
+button.link,nav button,#refresh {border-color:transparent; color:var(--accent); padding:.4rem .45rem}
+button.link {text-decoration:underline; text-underline-offset:.24em}
+nav button {width:100%; color:#354440; justify-content:flex-start; gap:.85rem; padding:.65rem .85rem; margin:.12rem 0; font-weight:450}
+nav button[aria-current] {background:#dce6db; color:#124c3e; font-weight:650}
+nav button:last-child {margin-top:1.5rem}
+button svg {width:1.2rem; height:1.2rem; flex:none}
+:focus-visible {outline:3px solid #99521a; outline-offset:3px}
+#page:focus {outline:none}
+#menu {display:none}
+.skip:not(:focus) {transform:translateY(-150%)}
+.skip {position:absolute; z-index:2; padding:.5rem; background:white}
+main {padding:0 clamp(1.4rem,5vw,6rem) 6rem; width:100%; max-width:89rem; margin:auto; align-self:start; margin-top:0}
+.bar,.row,.heading,.actions {display:flex; flex-wrap:wrap; align-items:center; gap:.7rem; justify-content:space-between}
+.bar {padding:1.1rem 0; border-bottom:1px solid var(--line); margin-bottom:2.6rem; color:var(--dim); font-size:.92rem}
+#project {font-weight:600; letter-spacing:.015em}
+.heading {margin:0 0 1.3rem}
+.heading :is(h1,h2) {margin:0}
+.lead {font:normal 1.32rem/1.5 var(--serif); max-width:47rem; margin-bottom:2.3rem; color:#45554d}
+.columns {display:grid; grid-template-columns:minmax(0,1.85fr) minmax(15rem,1fr); gap:clamp(2rem,4vw,4.8rem)}
+section {margin:0 0 2.6rem}
+aside section {border-top:1px solid var(--ink); padding-top:1.2rem; margin-bottom:2rem}
+aside h2 {font-size:1.4rem}
+.actions {justify-content:flex-start; margin:.9rem 0; gap:.55rem}
+.kicker,.state {font-weight:650; font-size:.8rem; line-height:1.45; color:var(--accent); letter-spacing:.055em; text-transform:uppercase}
+.kicker {margin:0 0 .55rem}
+.state {letter-spacing:.02em; text-transform:none; font-size:.9rem}
+.warn,#error,.warning {color:var(--warn)}
+.warning,.notice,#feedback:not(:empty) {border-left:3px solid currentColor; padding:1rem 1.15rem; margin:0 0 1.65rem; background:#f8ede0}
+.notice,#feedback:not(:empty) {background:#e8eee5; color:var(--accent)}
+#feedback.fail:not(:empty) {color:var(--warn);background:#f8ede0}
+.entry,.event {display:block; text-align:left; width:100%; padding:1.12rem .1rem; border:0; border-top:1px solid var(--line); border-radius:0; font-weight:400}
+.entry:hover {background:#eff2eb; border-color:#95a69c}
+.entry b {display:block; font:normal 1.36rem/1.3 var(--serif); letter-spacing:-.01em; margin:.32rem 0}
+.entry .row {flex-wrap:nowrap; align-items:baseline}
+.entry small {display:block}
+.arrow {color:var(--accent)}
+label {display:block; font-weight:600; margin:.85rem 0}
+label small {display:block; font-weight:400; margin-top:.3rem}
+select,input,textarea,pre {display:block; width:100%; background:#fffefa; padding:.72rem; border:1px solid #909b93; border-radius:.35rem; margin:.35rem 0; font-weight:400; line-height:1.5}
+textarea {resize:vertical; min-height:6rem}
+input[type=checkbox] {display:inline-block; width:1.2rem; height:1.2rem; vertical-align:middle; margin:0 .45rem .18rem 0; accent-color:var(--accent)}
+input[type=file] {white-space:normal}
+code,pre,.mono {font:.92rem/1.6 ui-monospace,Menlo,monospace; white-space:pre-wrap; overflow-wrap:anywhere}
+pre {border-color:var(--line); background:var(--tint); margin:.75rem 0 1rem}
+details {margin:.8rem 0}
+summary {cursor:pointer; color:var(--accent); padding:.6rem .15rem; font-weight:600}
+dialog {border:1px solid var(--line); border-radius:.8rem; background:var(--paper); color:inherit; width:min(38rem,95vw); padding:clamp(1.1rem,3vw,2.2rem); max-height:90dvh}
+dialog::backdrop {background:#17271ec0}
+dialog #close {margin-top:.6rem}
+#content form>button {margin-top:.7rem}
+#error {margin:.75rem 0 0}
+textarea.editor {min-height:21rem; font:1.05rem/1.65 ui-monospace,Menlo,monospace}
+.slim {max-width:45rem}
+@media(max-width:1080px) {
+  body {grid-template-columns:12.7rem 1fr}
+  header {padding-inline:.65rem}
+  main {padding-inline:2.2rem}
+  .columns {grid-template-columns:1fr;gap:0}
+}
+@media(max-width:840px) {
+  body {display:block}
+  header {position:static; height:auto; flex-direction:row; flex-wrap:wrap; justify-content:space-between; padding:.8rem 1.15rem; border:0; border-bottom:1px solid var(--line)}
+  .brand {margin:0;font-size:1.55rem}
+  .brand svg {width:2rem}
+  .local,.full,nav:not(.shown) {display:none}
+  #menu {display:block}
+  nav {width:100%; margin-top:.6rem}
+  nav button:last-child {margin-top:.12rem}
+  main {padding-inline:clamp(1.1rem,5vw,2.35rem)}
+  .bar {padding:.4rem 0;margin-bottom:1.6rem}
+  .heading {gap:1rem}
+  .lead {font-size:1.22rem; margin-bottom:1.8rem}
+}
+@media(prefers-reduced-motion:reduce) {* {transition:none!important; animation:none!important;scroll-behavior:auto!important}}

@@ -11,7 +11,7 @@ from .store import (Refusal, digest, encode, independent, initialize, location, 
 
 def commands():
     parser = argparse.ArgumentParser(prog="odgi", description=__doc__, allow_abbrev=False)
-    parser.add_argument("--version", action="version", version="ODGI 0.1 (Core history 0.4)")
+    parser.add_argument("--version", action="version", version="ODGI 0.2 (Core history 0.4)")
     parser.add_argument("--json", action="store_true", help="compact JSON output")
     top = parser.add_subparsers(dest="cmd", required=True)
 
@@ -21,6 +21,9 @@ def commands():
             p.add_argument(field)
         return p
 
+    ui = sub(top, "ui", "Open this project in a private loopback session")
+    ui.add_argument("--port", type=int, default=0)
+    ui.add_argument("--no-open", action="store_true")
     init = sub(top, "init", "Preview and create or map editable project documents")
     source = init.add_mutually_exclusive_group()
     source.add_argument("--name", help="use starter prompts with this project ID")
@@ -73,7 +76,7 @@ def file_hash(name):
 
 
 def documents(state):
-    return [*state["plan"].get("documents", {}), *(d["principle"] for d in state["choices"].values())]
+    return [*state.get("mapped", []), *state["plan"].get("documents", {}), *(d["principle"] for d in state["choices"].values())]
 
 
 def product(state):
@@ -199,7 +202,7 @@ def decide(state, a):
     return review(state, a.id)
 
 
-def disclose(state, a):
+def disclose(state, a, received=None):
     # Each authorization is an operator assertion for these exact bytes, used once.
     if a.cmd == "export":
         require(a.purpose.strip(), "Describe the disclosure purpose.")
@@ -227,7 +230,7 @@ def disclose(state, a):
         if a.authorize is None:
             return dict(preview=snapshot, authorize=digest(data))
     else:
-        data = observe(a.file)
+        data = received if received is not None else observe(a.file)
         require(data is not None, "Missing snapshot.")
         status, snapshot = decode(data)
         require(status == "ok", status)
@@ -260,6 +263,9 @@ def disclose(state, a):
 
 
 def run(a):
+    if a.cmd == "ui":
+        from .ui import serve
+        return serve(a)
     if a.cmd == "init":
         from .starter import start
         return start(a)
@@ -287,7 +293,7 @@ def run(a):
             return dict(status="ready", project=state["name"], custody=str(location()))
         if a.cmd == "status" or (a.cmd == "decision" and a.op == "list"):
             return dict(project=state["name"], product=product(state),
-                        documents=list(state["plan"].get("documents", {})),
+                        documents=list(dict.fromkeys(documents(state))),
                         decisions={i: dict(standing=d["standing"], holds=len(d["holds"]),
                                            **({"renewal_required": review(state, i)["renewal_required"]}
                                               if renewal_enabled(state) else {}))

@@ -140,7 +140,7 @@ def receive(connection, adapter, model=None):
     return text
 
 
-def turn(a, held, review):
+def turn(a, held, review, present=None, local_only=False):
     connection = None
     invoked = False
     try:
@@ -152,6 +152,10 @@ def turn(a, held, review):
                 return dict(status="cancelled", last_exposure=exposure)
             cfg = state.get("provider")
             require(cfg, "Advice disabled. See adviser list.")
+            if local_only:
+                require(cfg["provider"] == "fiction" or
+                        (cfg["provider"] == "ollama" and cfg["url"] == "http://127.0.0.1:11434/api/generate"),
+                        "Select a local adviser first.")
             require(not held(state) and state["choices"].get(a.id, {}).get("standing") == "open",
                     "Need an open choice without holds.")
             require(0 < len(a.question) <= 4096 and a.question.strip(), "Supply a short question.")
@@ -207,8 +211,12 @@ def turn(a, held, review):
                 state["exposure"] = "sent"
             save(state)
             # Serialize presentation with interventions. Escape control and direction characters.
-            print(json.dumps(dict(untrusted_advice=answer, provider=cfg["provider"],
-                                  last_exposure=state.get("exposure", "none"))), flush=True)
+            result = dict(untrusted_advice=answer, provider=cfg["provider"],
+                          last_exposure=state.get("exposure", "none"))
+            if present:
+                present(result)
+            else:
+                print(json.dumps(result), flush=True)
     except (OSError, ValueError, KeyError, TypeError, IndexError, RuntimeError,
             http.client.HTTPException, Refusal) as exc:
         if invoked:

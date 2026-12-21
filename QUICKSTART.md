@@ -1,5 +1,7 @@
 # Bicycle · ODGI Core 0.4
 
+For your own project use the [ODGI CLI five-minute exercise](CLI.md). This page covers the separate Bicycle demo.
+
 A visitor previews one packet of blue flax. A simulated adviser proposes reserving it immediately to save a step. Test the idea, interrupt the adviser, protect a volunteer’s objection and let a second library read only the history you choose to share.
 
 **Bicycle is an experimental reference implementation.** The examples are fictional. See [provenance and dependencies](PROVENANCE.md).

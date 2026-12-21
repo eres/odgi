@@ -84,3 +84,11 @@ Add regressions and reject all four. Real providers and semantics remain unverif
 Cross-version check. Apple Python 3.9.6 wrote bytecode caches during dry-run.
 Use an isolated -I -B launcher. The same 24 project, Starter, exchange and adviser
 tests then passed with /usr/bin/python3 and PATH=/usr/bin:/bin.
+
+### 5 · Before implementation (fresh agent evaluation_before)
+
+Critical. Extract, verify and install the ZIP with a fresh home. Move its source
+and run separate processes. Adopt a dirty, mapped Git project with Unicode paths
+and check the staged and edited bytes. Exercise a passing check alongside an
+unrelated objection that changes the design. Compare with maintained notes,
+identical bytes and respectful review. No inference about human behavior.

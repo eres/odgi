@@ -4,21 +4,21 @@
 
 A designer opens an existing Git repository, points to a principle in their own Markdown and records why it matters. A collaborator questions a proposed change. The designer can pause it, examine evidence and revise the decision. A second tool can read the approved portion of that history without acquiring authority over the project.
 
-That is the next goal. It must work locally without a paid service, an AI model, a private framework or a required document layout. A team can build its own design governance framework and keep using its files if it removes ODGI.
+This is the target workflow. It must work locally without a paid service, an AI model, a private framework or a required document layout. A team can build its own design governance framework and keep using its files if it removes ODGI.
 
 ## Three components, one example
 
 | Component | Responsibility | Status |
 | --- | --- | --- |
 | [Core](protocol/ODGI-CORE-v0.4.md) | Define how tools handle one human choice, optional advice, objections and selected history. The host supplies product rules and verifies local authority. | Experimental v0.4 with Bicycle as a reference implementation |
-| ODGI CLI | Install and run a local project workflow, inspect evidence, resume a choice and exchange approved history. | Planned. The existing [driver](DRIVER.md) runs controlled experiments with trusted test inputs. |
-| ODGI Starter | Help a person create or map their own files, principles, roles and optional integrations through the CLI. | Planned. Templates are optional and carry no authority. |
+| ODGI CLI | Install and run a local project workflow, inspect evidence, resume a choice and exchange approved history. | [Local experimental workflow](CLI.md). The existing [driver](DRIVER.md) runs controlled experiments with trusted test inputs. |
+| ODGI Starter | Help a person create or map their own files, principles, roles and optional integrations through the CLI. | [Experimental setup](STARTER.md). Templates are optional and carry no authority. |
 
 Use one new fictional case throughout. A community archive allows people to browse without signing in. A proposed change adds a sign-in wall. The archive supplies a check for anonymous access. A contributor can also object even when that check passes. This lets us test product quality and human agency separately.
 
 ## Delivery order
 
-Each milestone ends with a runnable example, a failure case, documented limits and reproduction steps from a clean checkout. Keep the [Bicycle quickstart](QUICKSTART.md) working throughout. These are acceptance criteria for future work.
+Each milestone ends with a runnable example, a failure case, documented limits and reproduction steps from a clean checkout. Keep the [Bicycle quickstart](QUICKSTART.md) working throughout. See [implementation and reviews](MISSION.md) for the tested scope.
 
 ### 1. Core — prove a second tool can use the contract
 
@@ -59,6 +59,14 @@ One implementation session can cover several milestones in order. Keep each chan
 
 ## Evidence available today
 
+### Project workflow
+
+Run `python3 -B exercise.py` for both layouts, decision revision, selective handoff
+and the Markdown comparison. [Evaluation](EVALUATION.md) separates automated
+observations from pending founder and participant studies. [Interoperability](INTEROP.md)
+covers both snapshot directions within this development effort. [Advisers](ADVISERS.md)
+covers a simulator and controlled HTTP peers. Live model verification remains open.
+
 ### Working in Bicycle
 
 | What you can observe | How to check it |
@@ -69,7 +77,7 @@ One implementation session can cover several milestones in order. Keep each chan
 
 The reference adapter passed 199 checks across 28 supplied cases. The reader and host share a decoder and development team. Automated browser checks cover selected keyboard and pointer paths in Chromium. These results concern the example and its test inputs.
 
-### Where the experiment stops
+### Where the Bicycle experiment stops
 
 There is one temporary choice and one request for seeds. The interface offers two preset directions. It cannot measure originality, consent, effective recourse or the value of a design. A script plays the adviser and the reviewer. Real identities, permissions and evidence would need independent verification. There is no durable recovery after process loss, distributed withdrawal service or production deployment. See [provisional interpretations](DRIVER.md#limits-and-open-interpretations).
 

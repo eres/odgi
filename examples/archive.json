@@ -1,0 +1,10 @@
+{
+  "name": "canal",
+  "documents": {
+    "Principle.md": "# Promise\n\nVisitors can browse anonymously.\n",
+    "Paths.md": "# Journey\n\nPreview a public record without creating an account.\n",
+    "Tiles.md": "# Catalogue\n\nKeep public titles visible without a session.\n",
+    "Practice.md": "# People\n\nThe curator decides. Visitors can ask the desk to pause. A separate librarian checks consent and repairs. Keep test results in access.\n"
+  },
+  "check": ["access", "public"]
+}

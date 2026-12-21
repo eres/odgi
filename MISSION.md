@@ -49,3 +49,10 @@ projects accepted each other's revision. Persist before reading observations, ma
 unavailable samples unknown, bind revisions to project token and decision ID, and
 block commitment and export across aliases within one project. Medium. Empty
 authorization accidentally printed a preview. Fail closed. Retest in test_project.py.
+
+### 3 · Before implementation (fresh agent starter_before)
+
+Critical. Setup locks themselves write, so preview and cancellation must run before
+locking. Recheck paths after consent. Resume the same pending plan without replacing
+existing files or clearing holds. High. Reject duplicate paths, links and traversal.
+Compare dirty Git state, Unicode mappings and private home before and after cancellation.

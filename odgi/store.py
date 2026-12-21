@@ -29,7 +29,7 @@ def digest(data):
 
 def local(name):
     path = Path(name)
-    require(path.parts and not path.is_absolute() and ".." not in path.parts
+    require(name.strip() and name.isprintable() and path.parts and not path.is_absolute() and ".." not in path.parts
             and not any(p.lower() in (".git", ".odgi") for p in path.parts),
             "Choose a relative file outside .git and .odgi.")
     path = Path.cwd() / path
@@ -78,6 +78,8 @@ def owned(path, directory=False):
 def location():
     root = Path.cwd()
     home = Path.home().resolve()
+    private = home / ".odgi-local"
+    require(private != root and private not in root.parents, "Keep custody outside projects.")
     require(home != root and root not in home.parents and root.stat().st_uid == os.geteuid(),
             "Use an owned project directory separate from your home directory.")
     return home / ".odgi-local" / digest(os.fsencode(root))
@@ -142,8 +144,10 @@ def locked(setup=False):
             yield state
 
 
-def initialize(name, plan):
+def initialize(name, plan, apply=None, unchanged=None):
     with locked(True):
+        if unchanged:
+            require(unchanged(), "Setup changed since preview. Review again.")
         path = location()
         if path.exists():
             state = load()
@@ -160,6 +164,8 @@ def initialize(name, plan):
         if not MARKER.exists():
             atomic(MARKER, marker(state))
         verify_marker(state)
+        if apply:
+            apply(state)
         state["ready"] = True
         save(state)
         return "initialized"

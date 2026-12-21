@@ -22,6 +22,12 @@ def commands():
             p.add_argument(field)
         return p
 
+    init = sub(top, "init", "Preview and create or map editable project documents")
+    source = init.add_mutually_exclusive_group()
+    source.add_argument("--name", help="use starter prompts with this project ID")
+    source.add_argument("--config", help="relative JSON plan or - for stdin")
+    init.add_argument("--dry-run", action="store_true")
+    init.add_argument("--yes", action="store_true", help="apply without confirmation")
     sub(top, "create", "Start a project without templates", "name")
     sub(top, "doctor", "Verify local custody and show backup location")
     sub(top, "status", "Show choices, holds and current check")
@@ -188,6 +194,9 @@ def disclose(state, a):
 
 
 def run(a):
+    if a.cmd == "init":
+        from .starter import start
+        return start(a)
     if a.cmd == "create":
         require(identifier(a.name), "Use a lowercase project identifier.")
         return dict(status=initialize(a.name, {}))
@@ -198,6 +207,7 @@ def run(a):
             return dict(status="ready", project=state["name"], custody=str(location()))
         if a.cmd == "status" or (a.cmd == "decision" and a.op == "list"):
             return dict(project=state["name"], product=product(state["rule"]),
+                        documents=list(state["plan"].get("documents", {})),
                         decisions={i: dict(standing=d["standing"], holds=len(d["holds"]))
                                    for i, d in state["choices"].items()})
         if a.cmd == "history":

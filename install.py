@@ -5,7 +5,7 @@ from zipfile import ZipFile
 
 from package import verified
 
-MODULES = ("__init__", "exchange", "store", "project")
+MODULES = ("__init__", "exchange", "store", "project", "starter")
 
 
 def install(path):

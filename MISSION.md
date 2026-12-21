@@ -1,0 +1,20 @@
+# Implementation and acceptance ledger
+
+Public baseline bd9faaf5c99d1842990433ae9acb59d25210e0e8, 2026-12-21, macOS arm64, Python 3.14.6.
+From a fresh public clone, python3 -B with package.py verified 35 files,
+conformance.py passed 28/28 scenarios and 199 checks, test_bicycle.py passed 34 tests.
+The transcript and exchange pipe in CI also ran successfully.
+
+## Plan in roadmap order
+
+| Step | Observable acceptance | Counterexample to reject |
+|---|---|---|
+| Core | Independent snapshot codec and stores, both directions, exact displays | Unauthorized fork poisons history, a command gains power |
+| CLI | Offline executable, restart, human challenge and review, check, exchange | Missing custody reopens a held choice |
+| Starter | Preview and adopt three layouts without rewriting files | Cancellation or retry damages edits |
+| Advisers | Replaceable opt-in adapters, inspect and cancel across processes | Stale response displayed after redirect |
+| First use | Run isolated installs and compare to Git and notes | Simulations presented as adoption |
+
+The reference host assumes trusted test envelopes and an in-memory supervisor.
+Do not expose that interface to projects. Keep the pinned oracle and schemas untouched.
+Separate historical interchange from local persistence and optional provider policy.

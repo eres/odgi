@@ -33,3 +33,11 @@ Clean clone 837f429. Five tests, 59 pinned steps per path, 199 baseline checks,
 case agreed on withdrawal, unauthorized collision and suspension. Low severity.
 A missing fixture facts object crashed the adapter. Default missing context to
 refusal and retest with a bare envelope. Add the exchange suite to CI.
+
+### 2 · Before implementation (fresh agent cli_before)
+
+Critical. A second objection or edited principle between review and confirmation must
+invalidate the review. Independent disposition leaves the choice open until a separate
+commit. A lost marker or private state must never silently reset holds. High risk.
+Serialize on a stable lock, kill around replacement and reject stale retries.
+A single account can record an outside review but cannot prove its independence.

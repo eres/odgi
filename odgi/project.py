@@ -1,0 +1,231 @@
+"""ODGI local project workflow. Run at the project root."""
+import argparse
+import json
+import os
+from pathlib import Path
+import sys
+
+from .exchange import decode, exchange, identifier, prose
+from .store import (Refusal, digest, encode, initialize, local, location, locked,
+                    observe, require, save)
+
+
+def commands():
+    parser = argparse.ArgumentParser(prog="odgi", description=__doc__, allow_abbrev=False)
+    parser.add_argument("--version", action="version", version="ODGI 0.1 (Core history 0.4)")
+    parser.add_argument("--json", action="store_true", help="compact JSON output")
+    top = parser.add_subparsers(dest="cmd", required=True)
+
+    def sub(group, name, help_text, fields=""):
+        p = group.add_parser(name, help=help_text, description=help_text, allow_abbrev=False)
+        for field in fields.split():
+            p.add_argument(field)
+        return p
+
+    sub(top, "create", "Start a project without templates", "name")
+    sub(top, "doctor", "Verify local custody and show backup location")
+    sub(top, "status", "Show choices, holds and current check")
+    sub(top, "history", "Print the local decision journal").add_argument("--markdown", action="store_true")
+    sub(top, "validate", "Check snapshot shape only", "file")
+    choices = sub(top, "decision", "Manage human decisions").add_subparsers(dest="op", required=True)
+    sub(choices, "list", "List choices and holds")
+    sub(choices, "show", "Inspect the current review revision", "id")
+    sub(choices, "add", "Propose a choice linked to a principle", "id principle choice reason")
+    sub(choices, "challenge", "Reopen and block", "id objection")
+    sub(choices, "revise", "Change the proposal, keeping all holds", "id choice reason")
+    for op, help_text, fields, flag in (
+        ("resolve", "Record an independent human disposition of every hold", "id disposition", "--reviewed"),
+        ("commit", "Confirm choice, alternatives, evidence and responsibility", "id", "--confirm")):
+        p = sub(choices, op, help_text, fields)
+        p.add_argument("--at", required=True, help="revision from decision show")
+        p.add_argument(flag, action="store_true", required=True)
+    evidence = sub(top, "evidence", "Attach observed files").add_subparsers(dest="op", required=True)
+    sub(evidence, "add", "Record file and digest", "id file")
+    p = sub(top, "check", "Compare a local UTF-8 result with expected text")
+    p.add_argument("--set", nargs=2, metavar=("FILE", "EXPECTED"))
+    p = sub(top, "export", "Preview or authorize one decided snapshot", "id audience purpose")
+    p.add_argument("--authorize", metavar="SHA256")
+    for op in ("import", "read"):
+        p = sub(top, op, "Check current clearance and " + op + " history", "file source purpose")
+        p.add_argument("--authorize", metavar="SHA256", required=True)
+    return parser
+
+
+def file_hash(name):
+    data = observe(name)
+    return digest(data) if data is not None else None
+
+
+def product(rule):
+    if not rule:
+        return {"finding": "unconfigured"}
+    name, expected = rule
+    try:
+        data = observe(name)
+    except OSError:
+        data = None
+    finding = "indeterminate" if data is None else (
+        "pass" if data in (expected.encode(), expected.encode() + b"\n") else "fail")
+    return dict(file=name, expected=expected, finding=finding, sample=digest(data) if data is not None else None)
+
+
+def review(state, d):
+    files = {path: file_hash(path) for path in [d["principle"], *d["evidence"]]}
+    view = dict(d, current=files, product=product(state["rule"]), sequence=len(state["events"]))
+    return dict(view, revision=digest(encode(view)))
+
+
+def journal(state):
+    lines = ["# Decision journal", ""]
+    for i, event in enumerate(state["events"], 1):
+        lines.append(f"## {i}. {event['action']} · {event['id']}")
+        lines.append("")
+        for k, v in event.items():
+            if k not in ("id", "action"):
+                lines.append("    " + k + " = " + json.dumps(v, ensure_ascii=False))
+        lines.append("")
+    return "\n".join(lines)
+
+
+def decide(state, a):
+    choices, events = state["choices"], state["events"]
+    require(identifier(a.id), "Use a lowercase Core identifier.")
+    op = a.op if a.cmd == "decision" else "evidence"
+    event = dict(id=a.id, action=op)
+    if op in ("add", "revise"):
+        require(prose(a.choice) and prose(a.reason), "Choice and reason need 1–512 characters each.")
+        event.update(choice=a.choice, reason=a.reason)
+    if op == "add":
+        require(a.id not in choices, "Already exists. Use decision revise.")
+        require(observe(a.principle) is not None, "Provide an existing principle.")
+        event.update(principle=a.principle)
+        choices[a.id] = dict(principle=a.principle, evidence={}, holds=[], standing="open")
+    require(a.id in choices, "Unknown decision. Run decision list.")
+    d = choices[a.id]
+    if op == "show":
+        return review(state, d)
+    if op in ("add", "revise"):
+        d.update(choice=a.choice, reason=a.reason, standing="open")
+    elif op == "evidence":
+        checksum = file_hash(a.file)
+        require(checksum, "Missing evidence file.")
+        d["evidence"][a.file] = checksum
+        event.update(file=a.file, sha256=checksum)
+    elif op == "challenge":
+        require(a.objection.strip(), "Describe the objection.")
+        d["holds"].append(a.objection)
+        d["standing"] = "open"
+        event.update(objection=a.objection)
+    elif op in ("resolve", "commit"):
+        current = review(state, d)
+        require(current["revision"] == a.at, "Stale review. Inspect decision show again.")
+        event.update(review=current["revision"], files=current["current"], product=current["product"])
+        if op == "resolve":
+            require(d["holds"] and a.disposition.strip(), "Need holds and an independent disposition.")
+            event.update(disposition=a.disposition, resolved=list(d["holds"]))
+            d["holds"].clear()
+        else:
+            require(not d["holds"] and d["standing"] == "open", "Held or already decided.")
+            require(all(current["current"].values()) and all(current["current"][p] == sha
+                    for p, sha in d["evidence"].items()), "Missing or changed evidence. Review and attach again.")
+            require(current["product"]["finding"] in ("unconfigured", "pass"), "Resolve the product finding first.")
+            d.update(standing="decided")
+            event.update(choice=d["choice"], reason=d["reason"])
+    events.append(event)
+    result = review(state, d)
+    save(state)
+    return result
+
+
+def disclose(state, a):
+    # Each authorization is an operator assertion for these exact bytes, used once.
+    if a.cmd == "export":
+        d = state["choices"].get(a.id)
+        require(d and not d["holds"] and d["standing"] == "decided", "Withheld.")
+        scope = digest(encode([state["token"], a.id, a.audience, a.purpose]))
+        issued = state["outgoing"].get(state["name"] + "/" + scope, {}).get("items", {})
+        parent = next((i for i in issued if all(x["parent"] != i for x in issued.values())), None)
+        entry = dict(kind="decision", origin="human", text=d["choice"], basis=d["reason"])
+        view = dict(limit="partial", entries=[entry])
+        if parent and issued[parent]["view"] == view:
+            snapshot = issued[parent]
+        else:
+            snapshot = dict(v="0.4", type="snapshot", id=str(len(issued)+1), parent=parent,
+                            audience=a.audience, purpose=a.purpose, source=state["name"],
+                            scope=scope, standing="decided", view=view)
+        data = encode(snapshot)
+        require(decode(data)[0] == "ok", "Check audience ID and purpose length.")
+        if not a.authorize:
+            return dict(preview=snapshot, authorize=digest(data))
+    else:
+        data = observe(a.file)
+        require(data is not None, "Missing snapshot.")
+        status, snapshot = decode(data)
+        require(status == "ok", status)
+        require(snapshot["source"] == a.source, "Withheld.")
+    require(digest(data) == a.authorize, "Withheld. Verify exact bytes and current authorization.")
+    facts = dict(sourceBound=True, permission=True, withdrawn=False, derivativesCleared=True,
+                 audience=True, purpose=True, safeStanding=True, localStanding=True)
+    writing = a.cmd == "export"
+    status, display = exchange(state["outgoing" if writing else "incoming"], a.cmd,
+                               snapshot if a.cmd == "read" else data,
+                               a.audience if writing else state["name"], a.purpose, facts)
+    if a.cmd != "read":
+        save(state)  # includes quarantine
+    if a.cmd == "read":
+        require(display == snapshot, "Withheld.")
+    if status == "exported":
+        return data
+    require(status in ("historical", "duplicate"), status)
+    return dict(status=status, **({"display": display} if display else {}))
+
+
+def run(a):
+    if a.cmd == "create":
+        require(identifier(a.name), "Use a lowercase project identifier.")
+        return dict(status=initialize(a.name, {}))
+    if a.cmd == "validate":
+        return dict(status=decode(observe(a.file) or b"")[0])
+    with locked() as state:
+        if a.cmd == "doctor":
+            return dict(status="ready", project=state["name"], custody=str(location()))
+        if a.cmd == "status" or (a.cmd == "decision" and a.op == "list"):
+            return dict(project=state["name"], product=product(state["rule"]),
+                        decisions={i: dict(standing=d["standing"], holds=len(d["holds"]))
+                                   for i, d in state["choices"].items()})
+        if a.cmd == "history":
+            return journal(state) if a.markdown else state["events"]
+        if a.cmd == "check":
+            if a.set:
+                local(a.set[0])
+                state["rule"] = a.set
+                save(state)
+            return product(state["rule"])
+        if a.cmd in ("export", "import", "read"):
+            return disclose(state, a)
+        return decide(state, a)
+
+
+def main():
+    os.umask(0o077)
+    a = commands().parse_args()
+    try:
+        result = run(a)
+        if isinstance(result, bytes):
+            sys.stdout.buffer.write(result)
+        elif isinstance(result, str):
+            print(result)
+        else:
+            print(json.dumps(result, indent=None if a.json else 2, ensure_ascii=False))
+        if a.cmd == "check":
+            sys.exit({"pass": 0, "fail": 4}.get(result["finding"], 5))
+        if a.cmd == "validate" and result["status"] != "ok":
+            sys.exit(3)
+    except Refusal as exc:
+        print("ODGI:", exc, file=sys.stderr)
+        sys.exit(3)
+    except (OSError, ValueError, KeyError, RuntimeError, TypeError):
+        print("ODGI: Check paths, permissions and custody. Inspect status before retrying.", file=sys.stderr)
+        sys.exit(6)
+    except (KeyboardInterrupt, EOFError):
+        sys.exit(130)

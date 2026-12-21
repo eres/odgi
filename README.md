@@ -17,9 +17,40 @@ ODGI has two equally important purposes.
 
 **ODGI Core v0.4** is an experimental protocol, a set of rules different tools can implement. It describes how one tool can handle optional advice and human decisions, and how tools can share selected history while each retains its own decision authority. The host supplies and checks its own product quality rules. This release includes the written specification, schemas and runnable checks for 28 example cases. [Core specification](protocol/ODGI-CORE-v0.4.md) · [Architecture](ARCHITECTURE.md)
 
-## Where we’re headed
+## Start your own project
 
-[The roadmap](ROADMAP.md) follows one design decision from a local Markdown file to a second tool. **Core** defines how tools cooperate. The planned **ODGI CLI** will let people work with their own decisions from the terminal. **Starter** will help them set up a new project or use their existing files. The current `cli.py` runs the Bicycle experiment. The project workflow and optional model connections are planned work.
+From a trusted checkout or extracted distribution of [eres/odgi](https://github.com/eres/odgi),
+use Python 3.9+ on a local Mac or Linux account. No package download, account with
+a provider or AI model is required. Use a new install path.
+
+```sh
+python3 -B package.py
+mkdir -p "$HOME/.local/bin"
+python3 -B install.py "$HOME/.local/bin/odgi"
+export PATH="$HOME/.local/bin:$PATH"
+mkdir ../my-catalogue && cd ../my-catalogue
+odgi init --name catalogue --dry-run
+odgi init --name catalogue --yes
+```
+
+Edit governance/Principles.md, then try a change and an objection.
+
+```sh
+odgi decision add browse governance/Principles.md "Allow guest access" "No account required"
+odgi decision challenge browse "Verify portrait permissions"
+odgi status
+odgi history --markdown
+```
+
+**ODGI CLI** keeps decisions, evidence references and holds between sessions.
+**ODGI Starter** is its optional setup flow. Run `odgi init` for prompts or map
+your own files without moving them. You remain responsible for verifying people,
+consent and authority. Keep custody on an exclusive account and away from agents.
+
+- [Five-minute project exercise, commands, recovery and removal](CLI.md)
+- [Starter and custom practices](STARTER.md) · [Optional advisers](ADVISERS.md)
+- [Independent Core implementation](INTEROP.md) · [Roadmap](ROADMAP.md)
+- [First use, limitations and evaluation kit](EVALUATION.md) · [Review record](MISSION.md)
 
 ## Bicycle, the first experimental reference implementation
 
@@ -39,4 +70,4 @@ python3 -B test_bicycle.py
 python3 -B demo.py
 ```
 
-ODGI Core v0.4 and Bicycle are released under Apache License 2.0. [License](LICENSE) · [Attribution](NOTICE) · [Provenance](PROVENANCE.md)
+This repository uses Apache License 2.0. [License](LICENSE) · [Attribution](NOTICE) · [Provenance](PROVENANCE.md)

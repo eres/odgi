@@ -1,0 +1,25 @@
+"""Build one self-contained offline executable in a new file."""
+from pathlib import Path
+import sys
+from zipfile import ZipFile
+
+from package import verified
+
+MODULES = ("__init__", "exchange", "store", "project", "starter", "advice")
+
+
+def install(path):
+    files = verified(Path(__file__).resolve().parent)
+    with path.open("xb") as out:
+        out.write(b'#!/bin/sh\nexec python3 -I -B "$0" "$@"\n')
+        with ZipFile(out, "w") as app:
+            for name in [f"odgi/{module}.py" for module in MODULES] + ["NOTICE", "LICENSE"]:
+                app.writestr(name, files[name])
+            app.writestr("__main__.py", "from odgi.project import main\nmain()\n")
+    path.chmod(0o755)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        sys.exit("Usage: python3 -B install.py NEW-PATH/odgi")
+    install(Path(sys.argv[1]))

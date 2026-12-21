@@ -14,4 +14,19 @@ Ernesto Espinoza authorized this release under [Apache License 2.0](LICENSE). Th
 
 The browser test uses operator-supplied Node.js, Playwright and Chromium. With these already available, run `node check-browser.cjs` for the static file. To include the live interface start a fresh local exercise and run `node check-browser.cjs http://127.0.0.1:PORT/` using the printed port. This resets the exercise. The test inspects keyboard paths, layout and selected accessibility properties. Spoken screen-reader and participant checks remain open.
 
-The optional [workflow](.github/workflows/bicycle.yml) references [actions/checkout](https://github.com/actions/checkout/commit/d23441a48e516b6c34aea4fa41551a30e30af803) and a hosted runner. Its job permits manual dispatch and automatic checks in a public repository. No action implementation or runner is bundled.
+The [workflow](.github/workflows/bicycle.yml) references [actions/checkout](https://github.com/actions/checkout/commit/d23441a48e516b6c34aea4fa41551a30e30af803) and a hosted runner. Its job permits manual dispatch and automatic checks in a public repository. No action implementation or runner is bundled.
+
+## Local workflow additions
+
+The independent snapshot code, CLI, Starter, tests, advisers and first-use
+exercise were written with Codex assistance for this repository using the public
+v0.4 materials. Archive, workshop and night walk scenarios are new fiction.
+No outside study data, templates, model weights or provider libraries are bundled.
+The zipapp includes LICENSE and NOTICE. The project owner retains release decisions.
+
+Operators supply Python 3.9+ and its standard library (PSF License and bundled
+component notices), /bin/sh (platform license) and local POSIX file locking.
+Git (GPL-2.0) is an external executable used only in development and comparison
+tests. No Python packages are downloaded. Optional HTTP peers speak an Ollama
+generation or compatible chat-completion subset. They and their terms are outside
+this distribution. The tests use local standard-library servers.

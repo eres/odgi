@@ -14,3 +14,14 @@ The project welcomes reproducible fictional examples and accessibility feedback.
 Once contribution opens, use a small change with a reproduction and an origin statement for each file. Identify contributors, tools or AI assistance, third-party material, permissions and dependency notices. Wait for rights review before including a new asset. Report sensitive defects through an approved private route when available. Keep public reports fictional and free of exploit data.
 
 A discrepancy in an approved example needs a separately reviewed version or erratum. Never adjust the expected outcome to match an implementation. See [proposed governance](GOVERNANCE.md).
+
+## Local workflow
+
+Run `python3 -B -m unittest discover -v`, `python3 -B conformance.py` and
+`python3 -B exercise.py`. The latter needs Git and temporary space. Provider
+tests use loopback. Keep project conventions outside protocol/. After reviewing
+each changed distribution file, refresh its SHA256SUMS entry. For a tracked
+distribution with no unrelated files, compare the intended file list with
+`git ls-files` first. Use `package.inventory` on a dictionary of reviewed
+relative paths and bytes excluding SHA256SUMS itself. The installer also uses an
+explicit MODULES list. Rebuild and test the actual artifact before proposing changes.

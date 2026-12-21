@@ -1,4 +1,22 @@
-# How Bicycle works
+# Local project architecture
+
+The installed application is an isolated Python zipapp. It contains no test driver.
+The product conventions below are separate from normative Core v0.4.
+
+| Boundary | Data and control |
+|---|---|
+| [Starter](odgi/starter.py) | Read an explicit plan, preview, confirm, recheck and create missing files only. No Git operations. |
+| [Custody](odgi/store.py) | Bind a public marker and owned folder identity to a private per-path state file. Serialize cooperating processes with flock on a stable sibling. Checksum and replace atomically. |
+| [Project](odgi/project.py) | One account records independent human review externally verified by the operator. Events and current choices persist together. Any hold blocks every local commitment, export and adviser turn. Check sampled product bytes independently. |
+| [Optional advice](odgi/advice.py) | Preview one question. Consume once, connect, recheck, persist uncertainty, POST, await unlocked, verify again and display inert text. |
+| [History](odgi/exchange.py) | Decode only snapshots. Keep producer allocations and incoming lineages apart from local choices. Authorize the exact bytes at each presentation. |
+
+The fixed layout is only a marker. No project script, model response, imported
+snapshot or editable role list is executed. Journal export is an explicit private
+copy. An operator with account access can override local controls. No external
+enforcement or distributed consensus is provided. See [trust and recovery](CLI.md).
+
+## How Bicycle works
 
 A visitor reserves seeds. A designer chooses how reservation should work. These are different decisions. The first belongs to the fictional product. The second is the choice protected by Core.
 

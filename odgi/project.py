@@ -52,7 +52,10 @@ def commands():
 
 
 def file_hash(name):
-    data = observe(name)
+    try:
+        data = observe(name)
+    except (OSError, Refusal, RuntimeError):
+        return None
     return digest(data) if data is not None else None
 
 
@@ -62,17 +65,22 @@ def product(rule):
     name, expected = rule
     try:
         data = observe(name)
-    except OSError:
+    except (OSError, Refusal, RuntimeError):
         data = None
     finding = "indeterminate" if data is None else (
         "pass" if data in (expected.encode(), expected.encode() + b"\n") else "fail")
     return dict(file=name, expected=expected, finding=finding, sample=digest(data) if data is not None else None)
 
 
-def review(state, d):
+def held(state):
+    return any(item["holds"] for item in state["choices"].values())
+
+
+def review(state, key):
+    d = state["choices"][key]
     files = {path: file_hash(path) for path in [d["principle"], *d["evidence"]]}
-    view = dict(d, current=files, product=product(state["rule"]), sequence=len(state["events"]))
-    return dict(view, revision=digest(encode(view)))
+    view = dict(d, project=state["name"], id=key, current=files, product=product(state["rule"]), sequence=len(state["events"]))
+    return dict(view, revision=digest(encode([state["token"], view])))
 
 
 def journal(state):
@@ -103,7 +111,7 @@ def decide(state, a):
     require(a.id in choices, "Unknown decision. Run decision list.")
     d = choices[a.id]
     if op == "show":
-        return review(state, d)
+        return review(state, a.id)
     if op in ("add", "revise"):
         d.update(choice=a.choice, reason=a.reason, standing="open")
     elif op == "evidence":
@@ -117,7 +125,7 @@ def decide(state, a):
         d["standing"] = "open"
         event.update(objection=a.objection)
     elif op in ("resolve", "commit"):
-        current = review(state, d)
+        current = review(state, a.id)
         require(current["revision"] == a.at, "Stale review. Inspect decision show again.")
         event.update(review=current["revision"], files=current["current"], product=current["product"])
         if op == "resolve":
@@ -125,23 +133,22 @@ def decide(state, a):
             event.update(disposition=a.disposition, resolved=list(d["holds"]))
             d["holds"].clear()
         else:
-            require(not d["holds"] and d["standing"] == "open", "Held or already decided.")
+            require(not held(state) and d["standing"] == "open", "Held or already decided.")
             require(all(current["current"].values()) and all(current["current"][p] == sha
                     for p, sha in d["evidence"].items()), "Missing or changed evidence. Review and attach again.")
             require(current["product"]["finding"] in ("unconfigured", "pass"), "Resolve the product finding first.")
             d.update(standing="decided")
             event.update(choice=d["choice"], reason=d["reason"])
     events.append(event)
-    result = review(state, d)
     save(state)
-    return result
+    return review(state, a.id)
 
 
 def disclose(state, a):
     # Each authorization is an operator assertion for these exact bytes, used once.
     if a.cmd == "export":
         d = state["choices"].get(a.id)
-        require(d and not d["holds"] and d["standing"] == "decided", "Withheld.")
+        require(d and not held(state) and d["standing"] == "decided", "Withheld.")
         scope = digest(encode([state["token"], a.id, a.audience, a.purpose]))
         issued = state["outgoing"].get(state["name"] + "/" + scope, {}).get("items", {})
         parent = next((i for i in issued if all(x["parent"] != i for x in issued.values())), None)
@@ -155,7 +162,7 @@ def disclose(state, a):
                             scope=scope, standing="decided", view=view)
         data = encode(snapshot)
         require(decode(data)[0] == "ok", "Check audience ID and purpose length.")
-        if not a.authorize:
+        if a.authorize is None:
             return dict(preview=snapshot, authorize=digest(data))
     else:
         data = observe(a.file)

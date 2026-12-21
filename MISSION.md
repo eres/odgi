@@ -41,3 +41,11 @@ invalidate the review. Independent disposition leaves the choice open until a se
 commit. A lost marker or private state must never silently reset holds. High risk.
 Serialize on a stable lock, kill around replacement and reject stale retries.
 A single account can record an outside review but cannot prove its independence.
+
+### 2 · After implementation (fresh agent cli_after)
+
+Clean d887403 install. High risk. A broken link blocked a challenge and identical
+projects accepted each other's revision. Persist before reading observations, mark
+unavailable samples unknown, bind revisions to project token and decision ID, and
+block commitment and export across aliases within one project. Medium. Empty
+authorization accidentally printed a preview. Fail closed. Retest in test_project.py.

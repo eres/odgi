@@ -64,7 +64,7 @@ odgi history --markdown
 
 Resolve leaves the choice open. Confirm only after reviewing evidence or a value
 basis, alternatives and your responsibility. Any hold blocks confirmation and
-export. Challenge even after commitment. Use `odgi decision revise door "Choice" "Reason"`
+export project-wide to prevent a renamed choice bypassing review. Challenge even after commitment. Use `odgi decision revise door "Choice" "Reason"`
 to reopen and keep all holds. Reattach evidence after changes. Revisions cover
 observed file bytes and the journal sequence. Stop concurrent edits during review.
 Check results describe the current product independently of historical decisions.

@@ -132,6 +132,26 @@ class Project(Installed):
         self.call("create", "canal", code=3)
         self.call("status", code=3)
 
+    def test_bound_custody(self):
+        self.setup_choice()
+        rev = self.revision()
+        self.cwd = self.base / "copy"
+        self.cwd.mkdir()
+        self.setup_choice()
+        self.call("decision", "commit", "door", "--confirm", "--at", rev, code=3)
+        self.commit()
+        self.assertEqual(self.call("export", "door", "map", "study", "--authorize", "", code=3), b"")
+        path = self.cwd / "Our rule.md"
+        path.unlink()
+        path.symlink_to(self.base / "outside")
+        self.call("decision", "challenge", "door", "concern")
+        self.assertEqual(self.result("status")["decisions"]["door"]["holds"], 1)
+        path.unlink()
+        path.write_text("Restored")
+        self.call("decision", "add", "alias", path.name, "Public", "No account")
+        self.call("decision", "commit", "alias", "--confirm", "--at",
+                  self.result("decision", "show", "alias")["revision"], code=3)
+
     def test_interrupted(self):
         self.setup_choice()
         self.call("decision", "challenge", "door", "hold")

@@ -28,6 +28,12 @@ def regular(name, markdown=False):
     return path
 
 
+def markdown(text):
+    data = text.encode("utf-8")
+    require(len(data) <= 262144 and b"\0" not in data, "Use Markdown text up to 256 KiB.")
+    return data
+
+
 def setup(q):
     if store.location().exists():
         state = store.load()
@@ -42,8 +48,12 @@ def setup(q):
             if name.strip():
                 docs[name.strip()] = None
         plan = dict(name=q["name"], documents=docs)
-    for name in plan["documents"]:
-        regular(name, True)
+    for name, body in plan["documents"].items():
+        path = regular(name, True)
+        if path.is_file():
+            markdown(path.read_bytes().decode("utf-8"))
+        elif body is not None:
+            markdown(body)
     report = starter.preview(plan)
     proof = digest(encode([plan, report]))
     if q["action"] == "plan":
@@ -61,10 +71,11 @@ def document(state, name, action="open", q=None):
             require(store.independent(state["rule"][0], [name]), "Keep the product observation separate.")
         if action == "create":
             require(not path.exists(), "Already exists. Map the file instead.")
+            data = markdown(q["text"])
             path.parent.mkdir(parents=True, exist_ok=True)
-            store.atomic(path, q["text"].encode("utf-8"))
+            store.atomic(path, data)
         require(path.is_file(), "Choose an existing Markdown file.")
-        path.read_text(encoding="utf-8")
+        markdown(path.read_bytes().decode("utf-8"))
         state.setdefault("mapped", []).append(name)
         store.save(state)
         return dict(path=name)
@@ -72,8 +83,16 @@ def document(state, name, action="open", q=None):
     data = path.read_bytes()
     if action == "save":
         require(q["hash"] == digest(data), "Changed outside this editor. Copy your draft before reloading.")
-        data = q["text"].encode("utf-8")
-        store.atomic(path, data, replace=True)
+        normalized = data.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+        updated = markdown(q["text"])
+        if updated != normalized:
+            mode = path.stat().st_mode & 0o777
+            require(not mode & 0o133 and mode & 0o200, "Use your usual editor for protected files.")
+            if b"\r" in data:
+                require(data == normalized.replace(b"\n", b"\r\n"), "Use your usual editor for mixed line endings.")
+                updated = markdown(q["text"].replace("\n", "\r\n"))
+            store.atomic(path, updated, replace=True, mode=mode)
+            data = updated
     return dict(path=name, text=data.decode("utf-8"), hash=digest(data))
 
 
@@ -96,10 +115,12 @@ def view():
                 except (OSError, ValueError, Refusal):
                     pass
                 break
-        return dict(root=root, custody=str(location), name=state["name"], purpose=purpose,
+        decisions = [project.review(state, key) for key in state["choices"]]
+        return dict(paused=project.held(state) or any(d["renewal_required"] for d in decisions),
+                    advice_paused=project.held(state), root=root, custody=str(location), name=state["name"], purpose=purpose,
                     documents=docs, product=project.product(state), events=state["events"],
                     strict=project.renewal_enabled(state),
-                    decisions=[project.review(state, key) for key in state["choices"]],
+                    decisions=decisions,
                     adviser=advice.manage(state, SimpleNamespace(op="list")))
 
 
@@ -128,6 +149,21 @@ def dispatch(q, present):
             for field in ("choice", "reason", "file", "at", "objection", "disposition"):
                 setattr(a, field, q.get(field, ""))
             return project.decide(state, a)
+    if action == "inspect":
+        with locked() as state:
+            decision = project.review(state, q["id"])
+            name = q["path"]
+            require(name in decision["evidence"], "Choose an attached file.")
+            path = regular(name)
+            require(path.suffix.lower() in (".md", ".txt", ".csv", ".json", ".log"),
+                    "Open this format in a trusted external viewer.")
+            data = path.read_bytes()
+            require(digest(data) == q["hash"], "The file changed. Refresh to review.")
+            return dict(text=data.decode("utf-8"))
+    if action == "rule":
+        require(q.get("ack") is True and q["expected"].strip(), "Review the expected observation.")
+        regular(q["file"])
+        return project.run(SimpleNamespace(cmd="check", set=[q["file"], q["expected"]]))
     if action == "journal":
         return project.run(SimpleNamespace(cmd="history", markdown=True))
     if action == "configure":

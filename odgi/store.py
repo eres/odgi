@@ -61,12 +61,14 @@ def sync_dir(folder):
         os.close(fd)
 
 
-def atomic(path, data, replace=False):
+def atomic(path, data, replace=False, mode=None):
     with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as f:
         temp = Path(f.name)
         try:
             f.write(data)
             f.flush()
+            if mode is not None:
+                os.fchmod(f.fileno(), mode)
             os.fsync(f.fileno())
             if replace:
                 os.replace(temp, path)

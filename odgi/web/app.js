@@ -2,13 +2,14 @@
 // English copy stays here. Action keys are stable across translations.
 const $ = s => document.querySelector(s);
 const page = $("#page"), dialog = $("dialog"), content = $("#content");
-const key = location.hash.slice(1) || sessionStorage.getItem("session");
+const fragment = location.hash.slice(1);
+const key = /^[a-f0-9]{64}$/.test(fragment) ? fragment : sessionStorage.getItem("session");
 if (location.hash) {
-  sessionStorage.setItem("session", key);
+  if(key)sessionStorage.setItem("session", key);
   history.replaceState(null, "", "/");
 }
 const titles = {home:"Overview", decisions:"Decisions", docs:"Governance", history:"Evidence & history",
-                advice:"Advisers", exchange:"Knowledge exchange", settings:"Settings"};
+                advice:"Advisers", exchange:"Exchange", settings:"Settings"};
 const glyphs = {
   home:"M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
   decisions:"M5 3h14v18H5z M9 8h6 M9 12h6 M9 16h3",
@@ -30,6 +31,19 @@ const check = (name,label,required=true) => '<label><input type="checkbox" name=
 const ack = label => check("ack",label);
 const select = (label,name,items,current) => '<label>'+label+'<select required name="'+name+'">'+items.map(([k,v])=>'<option value="'+esc(k)+'" '+(k===current?"selected":"")+'>'+esc(v)+'</option>').join("")+'</select></label>';
 const form = (act,html,cta) => '<form data-form="'+act+'">'+html+primary(cta)+'</form>';
+function planSummary(r){
+  return '<p>Project <b>'+esc(r.project)+'</b> in <code>'+esc(r.root)+'</code></p>'+
+    Object.entries(r.documents).map(([path,v])=>'<div class="row"><span>'+esc(path)+'</span><b>'+esc(typeof v==="string"?v:"Create")+'</b></div>').join("")+
+    '<p>ODGI keeps decisions under your account, outside this folder. It creates a project marker here.</p>'+
+    detail("Full plan, paths and initial text",pretty(r));
+}
+function disclosure(r){
+  const d=r.preview, item=d.view.entries[0];
+  return '<p class="kicker">'+esc(d.source)+' → '+esc(d.audience)+'</p><p>Purpose · '+esc(d.purpose)+'</p>'+
+    '<h3>'+esc(item.text)+'</h3><p>'+esc(item.basis)+'</p>'+
+    '<p>Includes source, scope, recipient, purpose, standing and snapshot identifiers. Evidence files and objections stay here. Downloaded copies cannot be recalled.</p>'+
+    detail("Exact snapshot and SHA-256",pretty(d)+"<code>"+esc(r.authorize)+"</code>");
+}
 const pretty = v => '<pre>'+esc(JSON.stringify(v,null,2))+'</pre>';
 const heading = (title,extra="") => '<div class="heading"><h1>'+esc(title)+'</h1>'+extra+'</div>';
 const detail = (title,text) => '<details><summary>'+title+'</summary>'+text+'</details>';
@@ -98,7 +112,8 @@ function files(d){
   return Object.entries(d.current).map(([path,hash])=>{
     const attached=Object.hasOwn(d.evidence,path);
     const state=!hash?"Unavailable":attached&&d.evidence[path]!==hash?"Changed · attach again":attached?"Matches attachment":"Current principle";
-    return '<div class="event"><b>'+esc(path)+'</b><br>'+esc(state)+(data.documents.includes(path)?link("Open","document",path):"")+
+    return '<div class="event"><b>'+esc(path)+'</b><br><span>'+esc(state)+'</span>'+(data.documents.includes(path)?link("Open","document",path):"")+
+      (attached&&hash?link("Inspect file","inspect",JSON.stringify([d.id,path,hash])):"")+
       detail("File fingerprints",pretty({current:hash,attached:d.evidence[path]}))+'</div>';
   }).join("");
 }
@@ -112,9 +127,9 @@ function decision(){
     '<div class="columns"><div><section><h2>Human review</h2>'+d.holds.map(h=>'<p class="warning">'+esc(h)+'</p>').join("")+
     '<div class="actions">'+btn("Raise objection","challenge","","danger")+btn("Revise proposal","revise")+
     (d.holds.length?btn("Record disposition","resolve"):d.renewal_required?btn("Record renewed review","renew"):"")+
-    (d.standing==="open"?btn("Review & confirm","commit","","primary"):"")+'</div>'+
+    (d.standing==="open"?(data.paused?btn("Review pause","commit"):btn("Review & confirm","commit","","primary")):"")+'</div>'+
     '<p class="dim">A disposition records outside review. Only a separate human confirmation decides the proposal.</p>'+
-    link("Ask for a second opinion","ask",d.id)+'</section><section><h2>Decision history</h2>'+timeline(data.events.filter(e=>e.id===d.id))+'</section></div>'+
+    (d.standing==="open"&&!data.advice_paused?link("Ask for a second opinion","ask",d.id):"")+'</section><section><h2>Decision history</h2>'+timeline(data.events.filter(e=>e.id===d.id))+'</section></div>'+
     '<aside><section><h2>Principle & evidence</h2>'+files(d)+btn("Attach evidence","attach")+'</section>'+quality()+'</aside></div>';
 }
 function docs(){
@@ -122,23 +137,38 @@ function docs(){
     (data.documents.map(name=>'<button class="entry" data-act="document" data-id="'+esc(name)+'"><b>'+esc(name)+'</b><small>'+data.decisions.filter(d=>d.principle===name).length+' linked decisions</small></button>').join("")||"<p>Map a principle before creating your first proposal.</p>");
 }
 function editor(){
+  const links=[];
+  for(const match of doc.text.matchAll(/\[([^\]]+)\]\(([^)]+)\)/g)){
+    try{
+      const target=new URL(match[2],new URL(doc.path,location.origin));
+      const name=decodeURIComponent(target.pathname.slice(1));
+      if(target.origin===location.origin&&data.documents.includes(name))links.push(link(esc(match[1]),"document",name));
+    }catch{}
+  }
   return link("← Governance","docs")+heading(doc.path)+
    '<form data-form="save"><label>Markdown<textarea name="text" class="editor">'+esc(doc.text)+'</textarea></label>'+
    '<p class="dim">Saving replaces this file in your project. An external edit will block the save. Keep a backup.</p>'+
    ack("I reviewed the replacement text.")+primary("Save document")+'</form><p role="status" id="change"></p>'+
-   '<h2>Linked decisions</h2>'+decisions(data.decisions.filter(d=>d.principle===doc.path));
+   (links.length?"<h2>Related documents</h2>"+links.join(" "):"")+
+   '<h2>Linked decisions</h2>' +decisions(data.decisions.filter(d=>d.principle===doc.path));
 }
 function historyView(){
   return heading("Evidence & history",btn("Download private journal","journal"))+
+    detail("Configure a product check",form("rule",field("Observation file","file",data.product.file)+field("Expected text","expected",data.product.expected)+
+      ack("Replace the project-wide check. A failed or missing observation blocks confirmation."),"Save check"))+
     '<div class="columns"><section><h2>Local journal</h2><p class="dim">In recording order. The private download includes reasons and objections.</p>'+timeline(data.events)+'</section><aside>'+quality()+
     '<section><h2>Evidence files</h2>'+data.decisions.filter(d=>Object.keys(d.evidence).length).map(d=>link(esc(d.id),"decision",d.id)+files(d)).join("")+
     '<p>Attach a project file from a decision. Check its meaning separately from its fingerprint.</p></section></aside></div>';
 }
 function advisers(){
   const a=data.adviser, cfg=a.configured, choices=data.decisions.filter(d=>d.standing==="open");
+  if(selected&&!choices.some(d=>d.id===selected)) {
+    selected="";
+    return heading("Advisers")+"<p>The selected proposal closed. Refresh to choose another.</p>";
+  }
   return heading("Advisers")+'<p class="lead">Write your own question. Only the text you choose goes to the adviser. Suggestions cannot change a decision.</p>'+warning()+
     '<div class="columns"><section><h2>Second opinion</h2>'+
-    (cfg&&choices.length?form("prepare",select("Open proposal","id",choices.map(d=>[d.id,d.choice]),selected)+area("Question","question"),"Preview request"):
+    (data.advice_paused?"<p>Resolve the objections before requesting advice.</p>":cfg&&choices.length?form("prepare",select("Open proposal","id",choices.map(d=>[d.id,d.choice]),selected)+area("Question","question"),"Preview request"):
     '<p>'+(cfg?"Open a proposal first.":"Advice is off. You can make every decision without it.")+'</p>')+
     '<p>Last exposure · '+esc(a.last_exposure)+'<br>Turn · '+esc(a.turn||"none")+'</p>'+
     (a.turn?btn("Cancel active request","cancel"):"")+'</section><aside><section><h2>Provider</h2>'+
@@ -155,7 +185,7 @@ function exchange(){
     '<aside><section><h2>Receive or withdraw</h2>'+form("receive",select("Action","operation",[["import","Import history"],["read","Read again"],["withdraw","Record withdrawal"]])+
     '<label>Snapshot file<input name="file" type="file" required></label>'+field("Verified source ID","source")+field("Agreed purpose","purpose")+
     field("SHA-256 from a trusted channel","hash")+
-    ack("For import or read, I verified current permission, recipient, standing, rights and dependencies. Withdrawal blocks this received lineage here.") ,"Apply selected action")+'</section></aside></div>';
+    ack("For import or read, I verified current permission, recipient, standing, rights and dependencies. Withdrawal blocks this received lineage here.") ,"Import history")+'</section></aside></div>';
 }
 function settings(){
   return heading("Settings")+'<div class="slim"><h2>Local custody</h2><p>Back up this folder, including its hidden .odgi marker, with your private custody records.</p><pre>'+esc(data.root)+'\n'+esc(data.custody)+'</pre>'+
@@ -189,7 +219,9 @@ async function show(next=route,id=current,message=""){
   $("#menu").setAttribute("aria-expanded","false");
   page.innerHTML=data.setup?setup():views[route]();
   document.title=(titles[active]||"Workspace")+" · ODGI";
-  page.focus({preventScroll:true});
+  if(file)$(".editor").value=file.text;
+  if($('[name="direct"]'))$('[name="direct"]').checked=!!data.adviser.configured?.direct;
+  if(ticket>1)page.focus({preventScroll:true});
   window.scrollTo(0,0);
   feedback(message);
 }
@@ -204,8 +236,10 @@ function proposal(revising){
 }
 function review(action){
   const d=lookup(current), commit=action==="commit";
+  if(commit && data.paused)return modal("Confirmation paused",warning()+"<p>Open the listed decision to inspect the objection or the required review.</p>");
   modal(commit?"Confirm this decision?":"Record independent review",warning()+
-    '<h3>'+esc(d.choice)+'</h3>'+reason(d)+files(d)+pretty(d.product)+
+    '<h3>'+esc(d.choice)+'</h3>'+reason(d)+files(d)+
+    '<p>Product check · '+esc(d.product.finding)+'</p>'+detail("Observation and fingerprint",pretty(d.product))+
     d.holds.map(h=>'<p class="warning">'+esc(h)+'</p>').join("")+
     form(action,commit?ack("I have authority, reviewed the evidence or value basis and alternatives, and take responsibility for this decision."):
     area("Independent disposition","disposition")+ack("I verified an independent human review of all concerns, repairs, consent and authority. This does not confirm the proposal."),
@@ -222,6 +256,11 @@ async function act(action,id){
   if(Object.hasOwn(titles,action)||action==="document"||action==="decision") return show(action,id);
   if(action==="new"||action==="revise") return proposal(action==="revise");
   if(["resolve","renew","commit"].includes(action)) return review(action);
+  if(action==="inspect"){
+    const [decision,path,hash]=JSON.parse(id);
+    const result=await api("inspect",{id:decision,path,hash});
+    return modal("Evidence · "+esc(path),"<pre>"+esc(result.text)+"</pre>");
+  }
   if(action==="addDoc")return modal("Add document",form("map",field("Existing Markdown path","path"),"Map existing file")+
     form("create",field("New Markdown path","path","","For example, governance/Principles.md")+area("Document text","text"),"Create file"));
   if(action==="challenge")return modal("Raise a protected objection",form(action,area("What needs independent review?","objection")+
@@ -240,10 +279,11 @@ async function act(action,id){
 async function submit(f){
   const a=f.dataset.form, args=Object.fromEntries(new FormData(f));
   for(const box of f.querySelectorAll('[type="checkbox"]'))args[box.name]=box.checked;
+  if(f.elements.ack)f.elements.ack.checked=false;
   if(a==="plan"){
     const result=await api(a,args);
     preview={...args,proof:result.proof};
-    return modal("Review setup",pretty(result.report)+form("apply",ack("Create missing files and private custody in these locations."),"Apply setup"));
+    return modal("Review setup",planSummary(result.report)+form("apply",ack("Create missing files and private custody in these locations."),"Apply setup"));
   }
   if(a==="apply"){
     await api(a,{...preview,...args});close();return show("home","","Workspace ready.");
@@ -254,13 +294,16 @@ async function submit(f){
   if(a==="create"||a==="map"){
     await api(a,args);close();return show("document",args.path);
   }
+  if(a==="rule"){
+    await api(a,args);return show("history","","Product check updated.");
+  }
   if(a==="configure"){
     await api(a,args);return show("advice","","Settings saved. No connection was tested.");
   }
   if(a==="prepare"){
     const result=await api(a,args);
     preview={...args,authorize:result.authorize};
-    modal("Review the exact request",pretty(result.destination)+pretty(result.request)+
+    modal("Review the exact request","<p>"+esc(result.destination.url||"Scripted locally")+" · "+esc(result.destination.model||"Fiction")+"</p><pre>"+esc(args.question)+"</pre>"+detail("Exact provider settings and request",pretty(result.destination)+pretty(result.request))+
       form("send",ack("I verified consent, destination, downstream services, costs and non-retention for this request. Sending cannot be undone."),"Send once")+btn("Cancel request","cancel"));
     return;
   }
@@ -276,7 +319,7 @@ async function submit(f){
   if(a==="preview"){
     const result=await api(a,args);
     preview={...args,authorize:result.authorize};
-    return modal("Review disclosure",pretty(result.preview)+"<p>SHA-256</p><code>"+esc(result.authorize)+"</code>"+
+    return modal("Review disclosure",disclosure(result)+
      form("release",ack("I verified this recipient, purpose, identity, rights, standing, consent, dependencies and withdrawals for these exact bytes."),"Authorize & download"));
   }
   if(a==="release"){
@@ -289,6 +332,8 @@ async function submit(f){
     if(file.size>262144)throw Error("Choose a smaller snapshot.");
     const packet=new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(await file.arrayBuffer());
     const result=await api(operation,{...facts,packet});
+    f.reset();
+    f.querySelector("button").textContent="Import history";
     return modal("Received history",'<p>Local authority unchanged. '+esc(result.status)+'</p>'+(result.display?pretty(result.display):""));
   }
   if(a!=="add"){args.id=current;args.at=lookup(current).revision;}
@@ -316,7 +361,12 @@ async function dismiss(){
 }
 $("#close").onclick=dismiss;
 dialog.oncancel=e=>{e.preventDefault();dismiss();};
-document.addEventListener("input",e=>{if(e.target.matches(".editor")) dirty=true;});
+document.addEventListener("input",e=>{
+  if(e.target.matches(".editor")) dirty=true;
+  const form=e.target.form;
+  if(form?.elements.ack && e.target.name!=="ack")form.elements.ack.checked=false;
+  if(e.target.name==="operation")form.querySelector("button").textContent=e.target.selectedOptions[0].textContent;
+});
 window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=true;}};
 window.addEventListener("pageshow",e=>{if(e.persisted)location.reload();});
 async function detect(){

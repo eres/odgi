@@ -28,7 +28,7 @@ class Ollama:
 
     @staticmethod
     def text(response):
-        require(response["done"] is True, "Incomplete generation.")
+        require(response["done"] is True and response.get("done_reason", "stop") == "stop", "Incomplete generation.")
         return response["response"]
 
 
@@ -42,7 +42,7 @@ class Chat:
         choice, = response["choices"]
         msg = choice["message"]
         require(choice["finish_reason"] == "stop" and msg["role"] == "assistant"
-                and not any(k in msg for k in ("tool_calls", "function_call")), "Expected one text answer.")
+                and msg.get("refusal") is None and not any(k in msg for k in ("tool_calls", "function_call")), "Expected one text answer.")
         return msg["content"]
 
 
@@ -112,14 +112,22 @@ def unique(pairs):
     return d
 
 
+def invalid_number(token):
+    raise ValueError("Invalid JSON constant")
+
+
 def receive(connection, adapter):
     if connection is None:
         return adapter.text(None)
     response = connection.getresponse()
     require(response.status == 200, "Provider refused or model unavailable.")
+    length = response.getheader("Content-Length")
+    if length is not None:
+        require(length.isdecimal() and int(length) <= 65536 and not response.chunked, "Bad length.")
     data = response.read(65537)
+    require(length is None or len(data) == int(length), "Truncated response.")
     require(len(data) <= 65536, "Provider reply too large.")
-    value = json.loads(data.decode("utf-8"), object_pairs_hook=unique)
+    value = json.loads(data.decode("utf-8"), object_pairs_hook=unique, parse_constant=invalid_number)
     require(isinstance(value, dict) and "error" not in value, "Provider returned an error.")
     text = adapter.text(value)
     require(isinstance(text, str) and text.strip() and len(text) <= 8192, "Invalid provider text.")
@@ -161,6 +169,17 @@ def turn(a, held, review):
                 url = urlsplit(cfg["url"])
                 client = http.client.HTTPSConnection if url.scheme == "https" else http.client.HTTPConnection
                 connection = client(url.hostname, url.port, timeout=cfg["timeout"])
+            current["phase"] = "connecting"
+            save(state)
+        if connection:
+            connection.connect()
+            connection.auto_open = False
+        with locked() as state:
+            current = state.get("turn", {})
+            require(current.get("nonce") == nonce and current.get("phase") == "connecting"
+                    and 0 <= time.time()-current["created"] < 300 and not held(state)
+                    and state.get("provider") == cfg and review(state, a.id)["revision"] == revision,
+                    "Turn cancelled or changed before send.")
             current["phase"] = "consumed"
             if connection:
                 state["exposure"] = "possible"
@@ -169,6 +188,8 @@ def turn(a, held, review):
                 invoked = True
                 connection.request("POST", url.path, body=encode(body), headers=request_headers)
         answer = receive(connection, adapter)
+        if cfg["key"]:
+            require(request_headers["Authorization"][7:] not in answer, "Credential echo.")
         with locked() as state:
             live = state.get("turn", {})
             require(live.get("nonce") == nonce and live.get("phase") == "consumed"

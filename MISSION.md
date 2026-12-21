@@ -71,3 +71,16 @@ Critical. Serialize invocation and display with holds, without blocking cancella
 while waiting for an answer. Race two sends, interrupt after receipt, challenge and
 replace the provider while it waits. High. Constrain destinations, explicitly opt
 into credentials, reject malformed replies and test hostile text. No live claims.
+
+### 4 · After implementation (fresh agent advice_after)
+
+Clean ec1bf97. Six supplied tests passed. Four concurrent sends made one POST.
+Independent local TLS probes with disposable credentials found cancellation
+blocked during connection setup (medium) and credential echoes possible (low).
+Connect outside the lock and verify again before sending. Reject exact key echoes.
+Medium. Refused, truncated, nonstandard JSON and length-limited answers surfaced.
+Add regressions and reject all four. Real providers and semantics remain unverified.
+
+Cross-version check. Apple Python 3.9.6 wrote bytecode caches during dry-run.
+Use an isolated -I -B launcher. The same 24 project, Starter, exchange and adviser
+tests then passed with /usr/bin/python3 and PATH=/usr/bin:/bin.

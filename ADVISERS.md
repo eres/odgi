@@ -52,7 +52,9 @@ for the automated tests. Neither a live model nor hosted service was exercised.
 
 A preview lasts five minutes. Cancel before sending to invalidate the code.
 After invocation another terminal can run `odgi advise cancel` in the same folder.
-The short request write is serialized. Cancellation may wait for that write.
+The authorized connection can expose network metadata even before sending.
+Setup runs outside the lock. A fresh check after connection blocks a cancelled
+request before sending its body. The request write itself is serialized. Cancellation may wait for that write.
 It closes local admission while awaiting a reply. It cannot undo disclosure or
 stop remote processing. Changing the provider, starting another preview,
 changing a decision or resetting the product check also invalidates the turn.

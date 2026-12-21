@@ -28,6 +28,8 @@ class Endpoint(BaseHTTPRequestHandler):
             self.send_response(server.code)
             self.send_header("Content-Type", "application/json")
             self.send_header("Location", "/trap")
+            if hasattr(server, "declared"):
+                self.send_header("Content-Length", str(server.declared))
             self.end_headers()
             self.wfile.write(server.body)
         except OSError:
@@ -103,6 +105,20 @@ class Advice(Installed):
         custody = Path(self.result("doctor")["custody"]).read_bytes()
         for secret in (QUESTION, "I am owner", "fake-sentinel"):
             self.assertNotIn(secret.encode(), custody)
+
+    def test_rejected_content(self):
+        self.configure()
+        self.peer.declared = len(OLLAMA) + 17
+        self.call(*self.send_args(), code=3)
+        del self.peer.declared
+        for extra in ({"done_reason": "length"}, {"x": float("nan")}):
+            self.peer.body = json.dumps(dict(json.loads(OLLAMA), **extra)).encode()
+            self.call(*self.send_args(), code=3)
+        self.configure("compatible")
+        reply = json.loads(CHAT)
+        reply["choices"][0]["message"]["refusal"] = "declined"
+        self.peer.body = json.dumps(reply).encode()
+        self.call(*self.send_args(), code=3)
 
     def test_failure(self):
         self.configure(timeout="1")

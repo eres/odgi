@@ -11,7 +11,7 @@ MODULES = ("__init__", "exchange", "store", "project", "starter", "advice")
 def install(path):
     files = verified(Path(__file__).resolve().parent)
     with path.open("xb") as out:
-        out.write(b"#!/usr/bin/env python3\n")
+        out.write(b'#!/bin/sh\nexec python3 -I -B "$0" "$@"\n')
         with ZipFile(out, "w") as app:
             for name in [f"odgi/{module}.py" for module in MODULES] + ["NOTICE", "LICENSE"]:
                 app.writestr(name, files[name])

@@ -14,7 +14,7 @@ Ernesto Espinoza authorized this release under [Apache License 2.0](LICENSE). Th
 
 The browser test uses operator-supplied Node.js, Playwright and Chromium. With these already available, run `node check-browser.cjs` for the static file. To include the live interface start a fresh local exercise and run `node check-browser.cjs http://127.0.0.1:PORT/` using the printed port. This resets the exercise. The test inspects keyboard paths, layout and selected accessibility properties. Spoken screen-reader and participant checks remain open.
 
-The optional [workflow](.github/workflows/bicycle.yml) references [actions/checkout](https://github.com/actions/checkout/commit/d23441a48e516b6c34aea4fa41551a30e30af803) and a hosted runner. Its job permits manual dispatch and automatic checks in a public repository. No action implementation or runner is bundled.
+The [workflow](.github/workflows/bicycle.yml) references [actions/checkout](https://github.com/actions/checkout/commit/d23441a48e516b6c34aea4fa41551a30e30af803) and a hosted runner. Its job permits manual dispatch and automatic checks in a public repository. No action implementation or runner is bundled.
 
 ## Local workflow additions
 

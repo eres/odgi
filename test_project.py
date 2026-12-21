@@ -121,6 +121,42 @@ class Project(Installed):
         self.assertEqual(self.result("status")["decisions"], {})
         self.assertEqual(self.result("history"), [])
 
+    def test_reissue_and_withdrawal(self):
+        self.setup_choice()
+        self.commit()
+        args = ("export", "door", "map", "study")
+        first = self.result(*args)["authorize"]
+        self.call("export", "door", "map", " ", code=3)
+        reader, writer = os.pipe()
+        os.close(reader)
+        with os.fdopen(writer, "wb") as closed:
+            lost = subprocess.run([self.app, *args, "--authorize", first], cwd=self.cwd, env=self.env,
+                                  stdout=closed, stderr=subprocess.PIPE, timeout=10)
+        self.assertEqual(lost.returncode, 6, lost.stderr)
+        self.assertIn(b"Delivery uncertain", lost.stderr)
+        self.call("decision", "revise", "door", "Titles", "Limit portraits")
+        self.commit()
+        second = self.result(*args)["authorize"]
+        child = self.call(*args, "--authorize", second)
+        self.call(*args, "--snapshot", "1", "--authorize", second, code=3)
+        parent = self.call(*args, "--snapshot", "1", "--authorize", first)
+        self.cwd = self.base / "recipient"
+        self.cwd.mkdir()
+        self.call("create", "map")
+        (self.cwd / "first").write_bytes(parent)
+        (self.cwd / "second").write_bytes(child)
+        root = ("first", "canal", "study", "--authorize", first)
+        leaf = ("second", "canal", "study", "--authorize", second)
+        self.call("import", *leaf, code=3)
+        self.call("import", *root)
+        self.call("import", *leaf)
+        self.call("read", *leaf)
+        self.call("withdraw", *root[:3], "--sha256", second, code=3)
+        self.call("withdraw", *root[:3], "--sha256", first)
+        for record in (root, leaf):
+            for op in ("read", "import"):
+                self.assertEqual(self.call(op, *record, code=3), b"")
+
     def test_missing_custody(self):
         self.setup_choice()
         path = Path(self.result("doctor")["custody"])

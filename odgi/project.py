@@ -5,7 +5,7 @@ import os
 import sys
 
 from .exchange import decode, exchange, identifier, prose
-from .store import (Refusal, digest, encode, initialize, local, location, locked,
+from .store import (Refusal, digest, encode, independent, initialize, location, locked,
                     observe, require, save)
 
 
@@ -50,6 +50,9 @@ def commands():
     p.add_argument("--set", nargs=2, metavar=("FILE", "EXPECTED"))
     p = sub(top, "export", "Preview or authorize one decided snapshot", "id audience purpose")
     p.add_argument("--authorize", metavar="SHA256")
+    p.add_argument("--snapshot", help="reissue an earlier approved ID after a failed handoff")
+    p = sub(top, "withdraw", "Block this received release scope locally", "file source purpose")
+    p.add_argument("--sha256", required=True, help="identify an exact previously received file")
     for op in ("import", "read"):
         p = sub(top, op, "Check current clearance and " + op + " history", "file source purpose")
         p.add_argument("--authorize", metavar="SHA256", required=True)
@@ -66,12 +69,17 @@ def file_hash(name):
     return digest(data) if data is not None else None
 
 
-def product(rule):
+def documents(state):
+    return [*state["plan"].get("documents", {}), *(d["principle"] for d in state["choices"].values())]
+
+
+def product(state):
+    rule = state["rule"]
     if not rule:
         return {"finding": "unconfigured"}
     name, expected = rule
     try:
-        data = observe(name)
+        data = observe(name) if independent(name, documents(state)) else None
     except (OSError, Refusal, RuntimeError):
         data = None
     finding = "indeterminate" if data is None else (
@@ -86,7 +94,8 @@ def held(state):
 def review(state, key):
     d = state["choices"][key]
     files = {path: file_hash(path) for path in [d["principle"], *d["evidence"]]}
-    view = dict(d, project=state["name"], id=key, current=files, product=product(state["rule"]), sequence=len(state["events"]))
+    view = dict(d, project=state["name"], id=key, current=files,
+                product=product(state), sequence=len(state["events"]))
     return dict(view, revision=digest(encode([state["token"], view])))
 
 
@@ -156,14 +165,19 @@ def decide(state, a):
 def disclose(state, a):
     # Each authorization is an operator assertion for these exact bytes, used once.
     if a.cmd == "export":
+        require(a.purpose.strip(), "Describe the disclosure purpose.")
         d = state["choices"].get(a.id)
         require(d and not held(state) and d["standing"] == "decided", "Withheld.")
         scope = digest(encode([state["token"], a.id, a.audience, a.purpose]))
         issued = state["outgoing"].get(state["name"] + "/" + scope, {}).get("items", {})
-        parent = next((i for i in issued if all(x["parent"] != i for x in issued.values())), None)
+        parents = {x["parent"] for x in issued.values()}
+        parent = next((i for i in issued if i not in parents), None)
         entry = dict(kind="decision", origin="human", text=d["choice"], basis=d["reason"])
         view = dict(limit="partial", entries=[entry])
-        if parent and issued[parent]["view"] == view:
+        if a.snapshot is not None:
+            require(a.snapshot in issued, "Unknown snapshot for this release.")
+            snapshot = issued[a.snapshot]
+        elif parent and issued[parent]["view"] == view:
             snapshot = issued[parent]
         else:
             snapshot = dict(v="0.4", type="snapshot", id=str(len(issued)+1), parent=parent,
@@ -178,7 +192,17 @@ def disclose(state, a):
         require(data is not None, "Missing snapshot.")
         status, snapshot = decode(data)
         require(status == "ok", status)
-        require(snapshot["source"] == a.source, "Withheld.")
+        require(snapshot["source"] == a.source and snapshot["audience"] == state["name"]
+                and snapshot["purpose"] == a.purpose, "Withheld.")
+        lineage = a.source + "/" + snapshot["scope"]
+        if a.cmd == "withdraw":
+            retained = state["incoming"].get(lineage, {}).get("items", {})
+            require(digest(data) == a.sha256 and retained.get(snapshot["id"]) == snapshot,
+                    "Identify a previously received record.")
+            state.setdefault("withdrawn", {})[lineage] = True
+            save(state)
+            return dict(status="withdrawn")
+        require(lineage not in state.get("withdrawn", {}), "Withheld.")
     require(digest(data) == a.authorize, "Withheld. Verify exact bytes and current authorization.")
     facts = dict(sourceBound=True, permission=True, withdrawn=False, derivativesCleared=True,
                  audience=True, purpose=True, safeStanding=True, localStanding=True)
@@ -215,7 +239,7 @@ def run(a):
         if a.cmd == "doctor":
             return dict(status="ready", project=state["name"], custody=str(location()))
         if a.cmd == "status" or (a.cmd == "decision" and a.op == "list"):
-            return dict(project=state["name"], product=product(state["rule"]),
+            return dict(project=state["name"], product=product(state),
                         documents=list(state["plan"].get("documents", {})),
                         decisions={i: dict(standing=d["standing"], holds=len(d["holds"]))
                                    for i, d in state["choices"].items()})
@@ -223,16 +247,13 @@ def run(a):
             return journal(state) if a.markdown else state["events"]
         if a.cmd == "check":
             if a.set:
-                file = local(a.set[0])
-                for doc in state["plan"].get("documents", {}):
-                    target = local(doc)
-                    require(file != target and not (file.exists() and target.exists() and file.samefile(target)),
-                            "Use an independent observation outside Starter documents.")
+                require(independent(a.set[0], documents(state)),
+                        "Use an independent observation outside governance documents.")
                 state.pop("turn", None)
                 state["rule"] = a.set
                 save(state)
-            return product(state["rule"])
-        if a.cmd in ("export", "import", "read"):
+            return product(state)
+        if a.cmd in ("export", "import", "read", "withdraw"):
             return disclose(state, a)
         return decide(state, a)
 
@@ -245,7 +266,26 @@ def main():
         if result is None:
             return
         if isinstance(result, bytes):
-            sys.stdout.buffer.write(result)
+            try:
+                sys.stdout.buffer.write(result)
+                sys.stdout.buffer.flush()
+            except OSError:
+                # Do not let interpreter shutdown retry an uncertain disclosure.
+                with open(os.devnull, "wb") as sink:
+                    os.dup2(sink.fileno(), sys.stdout.fileno())
+                print("ODGI: Delivery uncertain. Verify receipt before reissuing.", file=sys.stderr)
+                sys.exit(6)
+        elif not a.json and (a.cmd == "status" or (a.cmd == "decision" and a.op == "list")):
+            print("Project", result["project"])
+            print("Product check", result["product"]["finding"])
+            for key, item in result["decisions"].items():
+                print(key, item["standing"], "·", item["holds"], "unresolved objections")
+            if any(item["holds"] for item in result["decisions"].values()):
+                print("Project on hold. Inspect with odgi decision show ID.")
+            elif not result["decisions"]:
+                print("No decisions yet. Try odgi decision add --help.")
+            for path in result["documents"]:
+                print("Document", path)
         elif isinstance(result, str):
             print(result)
         else:

@@ -1,4 +1,5 @@
 import json
+import os
 import sys
 import subprocess
 from unittest import main
@@ -88,6 +89,18 @@ main()
         self.commit()
         journal = self.call("history", "--markdown")
         self.assertIn(b"No bell required", journal)
+
+    def test_alias(self):
+        doc = self.cwd / "guide"
+        doc.write_text("public")
+        check = self.cwd / "result"
+        os.link(doc, check)
+        plan = json.dumps(dict(name="lens", documents={"guide": None}, check=["result", "public"])).encode()
+        self.call("init", "--yes", "--config", "-", stdin=plan, code=3)
+        check.unlink()
+        self.call("init", "--yes", "--config", "-", stdin=plan)
+        os.link(doc, check)
+        self.call("check", code=5)
 
     def test_conflicts(self):
         args = ("init", "--config", "-", "--yes")

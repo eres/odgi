@@ -100,3 +100,53 @@ Medium. The quilt case allowed a whitespace-only rationale through confirmation
 and export. Refuse blank choices and reasons at the project layer and leave
 Core unchanged. Improve the comparison by copying the authorized notes excerpt
 to a separate folder and checking its bytes and unchanged local mandate.
+
+### Integrated adversarial review (fresh agent integrated)
+
+A clean 7a7a4b4 ZIP install on Python 3.14.6 exposed two medium risks.
+A broken output pipe left an allocated parent unavailable after a revision.
+A hard link could make a Starter document count as independent evidence.
+Report uncertain delivery with exit 6 and allow explicitly reauthorized historical
+reissue. Reject aliases at setup and return indeterminate on later aliasing.
+Refuse blank local purposes too. Retest with an actual closed pipe, missing
+parent, recovery in order, and local withdrawal suppressing both versions.
+The handoff now targets a receiver already holding its own disputed choice.
+
+The reviewer also delayed a local TLS handshake. Cancellation before HTTP
+prevented the POST. Process loss after a POST prevented replay. Killing setup
+after six documents preserved edits on retry. A concurrent new objection
+blocked confirmation. These are fictional tests by separate agents in the same
+development effort, without independent human replication.
+
+### Reproduce the acceptance checks
+
+Run from an unmodified distribution. The baseline and final checks use the same
+pinned oracle. No protocol artifacts or Bicycle runtime files changed.
+
+```sh
+python3 -B package.py
+python3 -B conformance.py
+python3 -B test_bicycle.py -v
+python3 -B test_exchange.py -v
+python3 -B test_project.py -v
+python3 -B test_starter.py -v
+python3 -B test_advice.py -v
+python3 -B cli.py transcript
+python3 -B cli.py exchange | python3 -B reader.py seed.b
+python3 -B exercise.py
+```
+
+| Scope | Classification and boundary |
+|---|---|
+| Core v0.4 history | IMPLEMENTED AND VERIFIED for both snapshot directions, 8 traces and 59 pinned steps. The separate implementation has no command endpoint. |
+| Local CLI | IMPLEMENTED AND VERIFIED for single-account persistence, file checks, objections, revision-bound confirmation, selective exchange, withdrawal and interruption recovery. |
+| Starter | IMPLEMENTED AND VERIFIED for guided and JSON setup, dirty Git adoption, mapped documents and retry. |
+| Adviser controls and fictional replies | IMPLEMENTED AND VERIFIED for explicit preview, cancellation, provider replacement, hold barriers and controlled failure cases. |
+| Ollama and compatible chat | IMPLEMENTED, PARTIALLY VERIFIED through controlled HTTP and local TLS only. Live model behavior, operator identity and provider retention unverified. |
+| Automated first use | IMPLEMENTED AND VERIFIED for the two fictional layouts and comparison in EVALUATION.md. |
+| Optional browser rerun | BLOCKED locally. node check-browser.cjs could not load Playwright. Bicycle assets and runner are unchanged. |
+| External replication and research | DEFERRED. Founder and independent designer exercises, accessibility studies, real-world authority verification and production suitability require separate evaluation. |
+
+Test scope is local POSIX filesystems. Windows and power-loss guarantees are
+outside the evidence. Printed or exported data may survive outside ODGI.
+See [open recommendations](DECISIONS.md) and [the comparison](EVALUATION.md).

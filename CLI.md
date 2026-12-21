@@ -99,9 +99,19 @@ odgi status
 Verify the digest independently with the sender over a trusted channel. Validate
 only checks wire format. Import retains history separately and requires prior parents
 in order. Read uses the same file and fresh authorization. Withhold authorization
-after any known withdrawal. There is no automatic revocation service. Conflicts
+after any known withdrawal. Record a known withdrawal on the receiver with
+`odgi withdraw canal.json canal study --sha256 HASH`. This blocks the entire
+received release scope including descendants, even with old authorization.
+Handle other dependent scopes separately. There is no automatic revocation service. Conflicts
 suspend the lineage. Preserve it for separate review. Never splice or reset it.
 An exported file, prior display or terminal log cannot be recalled.
+
+A write error (exit 6) may leave an allocated snapshot that never reached the recipient.
+Keep the error and ask which parent is missing. If still safe to share, preview
+`odgi export door map study --snapshot 1` (use the missing ID), verify the
+historical standing and clearance again, then repeat with --authorize and that
+preview's digest. Import parents in order and retry the interrupted handoff.
+Never reissue if old contents would be misleading or unsafe.
 
 ## Trust, recovery and removal
 

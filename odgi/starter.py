@@ -5,7 +5,7 @@ import sys
 import unicodedata
 
 from .exchange import identifier
-from .store import (MARKER, RECOVER, atomic, initialize, load, local, location, observe,
+from .store import (MARKER, RECOVER, atomic, independent, initialize, load, local, location, observe,
                     owned, require, verify_marker)
 
 DEFAULTS = {
@@ -75,7 +75,7 @@ def preview(plan):
     if rule is not None:
         require(isinstance(rule, list) and len(rule) == 2 and all(isinstance(x, str) for x in rule),
                 "Use [file, expected text] for check.")
-        local(rule[0])
+        require(independent(rule[0], plan["documents"]), "Choose a separate product observation.")
         rule[1].encode("utf-8")
     path = location()
     if path.parent.exists():

@@ -37,6 +37,15 @@ def local(name):
     return path
 
 
+def independent(name, documents):
+    result = local(name)
+    for doc in documents:
+        target = local(doc)
+        if target == result or (result.exists() and target.exists() and target.samefile(result)):
+            return False
+    return True
+
+
 def observe(name):
     path = local(name)
     if not path.is_file():
@@ -77,6 +86,8 @@ def owned(path, directory=False):
 
 def location():
     root = Path.cwd()
+    require(not any(part.casefold() in (".git", ".odgi") for part in root.parts),
+            "Choose a project outside metadata folders.")
     home = Path.home().resolve()
     private = home / ".odgi-local"
     require(private != root and private not in root.parents, "Keep custody outside projects.")

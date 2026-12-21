@@ -15,7 +15,7 @@ material, an alternative document map and a Unicode path. Both receive the
 same product samples and a fictional suggestion. Both reject the suggestion,
 record a separate concern about portraits, restart, revise the proposal, fail
 to commit while held, and simulate independent human repair and confirmation.
-A second CLI project and the reference reader receive only the authorized history.
+A second CLI project and the reference reader receive only the authorized history. The CLI recipient retains its own same-ID proposal and hold.
 The original and revised reasoning and the objection remain readable in private
 Markdown after the executable is removed. Custody is retained until the temporary
 directory is discarded.
@@ -25,7 +25,7 @@ directory is discarded.
 | Measure | ODGI | Maintained Markdown, Git and agent instructions |
 |---|---|---|
 | Setup for this script | One install, preview and apply per project | One git init and initial add and commit plus authored files |
-| Process calls in the exercise | 45 CLI calls per run including negative probes and the second project. The mapped fixture adds 8 Git calls. | 10 Git calls in the notes run. Files and the check are handled by the script. |
+| Process calls in the exercise | 50 CLI calls per run including negative probes and the second project. The mapped fixture adds 8 Git calls. | 10 Git calls in the notes run. Files and the check are handled by the script. |
 | Product results | Missing, fail, fail, pass. Both planted byte mismatches caught | Same observations and findings |
 | Rationale | Both reasons retained | Both reasons retained |
 | Objection | Persisted through restart and setup. Current confirmation refused until disposition | Persisted through Git retrieval. The script honored it voluntarily |

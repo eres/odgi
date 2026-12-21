@@ -25,9 +25,9 @@ Your custodian verifies people and consent separately as described in [CLI trust
 From the distribution, in a fresh terminal where odgi is on PATH, try one example.
 
 ```sh
+SOURCE="$PWD"
 mkdir ../my-archive
 cd ../my-archive
-# Set SOURCE to the absolute path of your extracted distribution first
 odgi init --config - --dry-run < "$SOURCE/examples/archive.json"
 odgi init --config - --yes < "$SOURCE/examples/archive.json"
 odgi decision add door Principle.md "Keep browsing open" "People need no account"

@@ -6,13 +6,48 @@ A designer opens an existing Git repository, points to a principle in their own 
 
 This is the target workflow. It must work locally without a paid service, an AI model, a private framework or a required document layout. A team can build its own design governance framework and keep using its files if it removes ODGI.
 
-## Three components, one example
+## Next decision — try the existing Workspace before changing it
+
+Can someone express a design intention, inspect the rule it affects and leave a disputed change pending without assistance? Use the current [Workspace](WORKSPACE.md) and [Starter](STARTER.md) first. Keep the installed interface, Core v0.4 and default authority policy unchanged during the exercise.
+
+### Two starting points available today
+
+Use separate disposable folders with the installed CLI. Set `SOURCE` to the absolute path of the verified distribution. Run the setup commands inside their respective folders, preview first, then apply only after inspecting the plan.
+
+| Route | Preview | Apply | What to look for |
+| --- | --- | --- | --- |
+| A · Define your own practice | `odgi init --name archive --dry-run` | `odgi init --name archive --yes` | Eight editable prompts. Write your own promise in governance/Principles.md. No product check is configured. |
+| B · Adapt a reference practice | `odgi init --config - --dry-run < "$SOURCE/examples/archive.json"` | `odgi init --config - --yes < "$SOURCE/examples/archive.json"` | Four example documents and an access check. Review Principle.md. Missing observations leave the check indeterminate. |
+
+The archive is a small fictional example. Its roles and principles are suggestions. Evaluate whether it gives enough guidance to adapt a method. Repeating setup should preserve edits. These routes differ in content and check configuration, so a time difference alone cannot establish which is better.
+
+### Founder exercise · 15 minutes
+
+Use the same task in both folders. Open each with `odgi ui` from its own root, one session at a time. Keep session links and observations private. Start the clock after setup.
+
+- **0–6 minutes, A.** A community archive wants people to browse anonymously. Someone suggests requiring an account to see high-resolution scans. Capture the proposal and a concern, leave it undecided and explain what currently applies.
+- **6–12 minutes, B.** Repeat with the example. Notice what you keep, change or discard. Distinguish the active principle, the proposed exception, the product observation and the objection.
+- **12–15 minutes.** Reopen one project. Find the reason and concern. Describe who can act next. Compare with how you would handle the same task in ordinary notes. Record any assistance, uncertainty or abandoned task. Keep interpretation separate from observed behavior.
+
+Record setup effort separately. This is an exploratory walkthrough with a learning effect. It cannot establish independent adoption or comparative usability.
+
+### What the evidence can trigger
+
+- If the workflow is clear, retain it and document any useful setup guidance. Close the pilot with a short decision record.
+- If someone gets stuck, locate the first breakdown in setup, navigation, document editing or decision authority. Reproduce it and retest the smallest targeted change. Treat confusion about approval or disclosure as a priority.
+- **IG-01 · Purpose-driven navigation.** Organize work around the intended outcome. Surface related principles, guidelines, contracts and evidence in context. One canonical document may serve several areas. Test discoverability before selecting a layout.
+- **IG-02 remains paused.** A conversational center, a three-panel layout and adaptive resizing remain hypotheses. Decide whether they belong in a particular host after the pilot.
+- **C · Assisted interview and Agent Kit are deferred.** Revisit only after A and B reveal a specific unmet need. Any future assistant must keep suggested content editable and leave approval with the person.
+
+## Public components and boundaries
 
 | Component | Responsibility | Status |
 | --- | --- | --- |
 | [Core](protocol/ODGI-CORE-v0.4.md) | Define how tools handle one human choice, optional advice, objections and selected history. The host supplies product rules and verifies local authority. | Experimental v0.4 with Bicycle as a reference implementation |
 | ODGI CLI | Install and run a local project workflow, inspect evidence, resume a choice and exchange approved history. | [Local experimental workflow](CLI.md). The existing [driver](DRIVER.md) runs controlled experiments with trusted test inputs. |
 | ODGI Starter | Help a person create or map their own files, principles, roles and optional integrations through the CLI. | [Experimental setup](STARTER.md). Templates are optional and carry no authority. |
+
+[Workspace](WORKSPACE.md) is the optional local interface for inspecting, editing and contesting decisions using the same controls as the CLI. A future Agent Kit could help other tools operate these public interfaces. Each adopter owns its methodology, design intelligence and operational tools. Public use must remain possible without them.
 
 Use one new fictional case throughout. A community archive allows people to browse without signing in. A proposed change adds a sign-in wall. The archive supplies a check for anonymous access. A contributor can also object even when that check passes. This lets us test product quality and human agency separately.
 

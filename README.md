@@ -65,6 +65,14 @@ In Bicycle’s fictional seed library, previewing a packet should leave the stoc
 
 Bicycle implements the protocol in Python. Its interface illustrates one way to surface these choices. Adopters can design their own interfaces. The experiment uses fictional people, scripted advice and one local decision. Whether people gain creative freedom in practice and whether separately developed tools agree remain research questions. [Public roadmap](ROADMAP.md)
 
+## Discuss how to build a design practice
+
+These optional drafts use fictional examples and leave the current pilot unchanged.
+
+- [Design principles](docs/practice/design-principles.md) — distinguish commitments, guidelines and observations.
+- [Design governance](docs/practice/authority-and-scope.md) — decide which shared commitments apply and who can change them.
+- [Design intelligence](docs/practice/design-intelligence.md) — start from intent, investigate an existing design or evaluate a change.
+
 ## Explore, reproduce and contribute
 
 - **Explore in your browser.** The guided replay lets you choose paths through recorded Bicycle runs. It needs only a browser. The HTML and transcript are also available for offline use. [Open Bicycle in your browser](https://eres.github.io/odgi/) · [Local replay](Bicycle.html) · [Transcript](TRANSCRIPT.md)

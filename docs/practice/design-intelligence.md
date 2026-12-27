@@ -45,7 +45,7 @@ Fix the applicable criterion, adoption record, exceptions, artifact revision, sc
 
 Keep the observation, interpretation and human disposition distinct. A reviewer can report compatibility within the tested scope, possible conflict, contradiction, insufficient evidence or an inapplicable criterion. These are suggested review terms. They are not protocol states.
 
-The responsible person may request a repair, seek evidence, question the rule, propose a bounded exception or leave the issue open. Preserve dissent. A repair needs a fresh check on the exact revision. A change in direction needs its own decision. Keep the earlier finding legible against the rule in force at the time.
+The responsible person may request a repair, seek evidence, question the rule, propose an exception where permitted or leave the issue open. [Review the rule](authority-and-scope.md#recognize-a-rule-change-in-disguise) on renewal, repeated rationale or habitual use. For credible serious harm, [pause and escalate](authority-and-scope.md#respond-to-a-credible-risk-of-serious-harm) even if no rule covers the risk. Preserve dissent. A repair needs a fresh check on the exact revision. A change in direction needs its own decision. Keep the earlier finding legible against the rule in force at the time.
 
 ## Try the review with or without assistance
 

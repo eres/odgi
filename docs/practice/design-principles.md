@@ -6,9 +6,17 @@ Start with a choice you expect to face. A new workshop catalog could help reside
 
 ## What makes a principle useful?
 
-A design principle is a commitment to preserve something of value across different circumstances. It guides trade-offs while leaving room for different solutions. Its force comes from accountable adoption within a stated scope. A designer can propose it before drawing a single screen.
+A design principle is a commitment to preserve something of value across different circumstances. It guides trade-offs while leaving room for different solutions. Accountable adoption establishes its standing within a stated scope. A designer can propose it before drawing a single screen.
 
 Human needs, cultural commitments, physical constraints, research and professional judgment can all inform a principle. Separate what you know from what you choose. Limited space on paper is a constraint. Choosing to preserve attribution even at the cost of fewer listings expresses a value. Ask whose interests that choice serves and who bears its cost.
+
+## Ask three separate questions
+
+- **What is in force?** Identify the applicable text, scope, effective revision and source of authority. A proposal to amend it leaves the current commitment in force.
+- **Is it justified?** Ask whose interests it protects, what evidence supports it and what harms or alternatives were overlooked. Approval cannot settle those questions.
+- **What do we owe people independently?** For example, protect a participant from foreseeable exposure even if the team has never adopted a privacy principle. Withdrawing a rule cannot erase that responsibility.
+
+A team can treat a principle as binding until amended. In that practice, change the implementation, pause it or formally reconsider the principle. A one-off waiver disguised as a guideline change would defeat the commitment. Other practices should state how they handle competing commitments before a conflict arises. See [authority and scope](authority-and-scope.md).
 
 ## Distinguish the kinds of claims
 

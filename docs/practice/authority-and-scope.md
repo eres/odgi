@@ -35,9 +35,23 @@ If authority, applicability or currency is uncertain, identify the disputed part
 
 ## Work through a conflict
 
-The network requires provider identification before a visitor books. A small-screen team proposes hiding the provider to shorten cards. First check the actual requirement. Showing the provider on the detail page before booking may satisfy it. If a new one-tap flow bypasses that page, the team needs another solution or an authorized exception.
+The network requires provider identification before a visitor books. A small-screen team proposes hiding the provider to shorten cards. First check the actual requirement. Showing the provider on the detail page before booking may satisfy it. If a new one-tap flow bypasses that page, the team needs another solution or a review of the mandate. If only the card layout is prescribed by a flexible guideline, a different layout can still honor the commitment.
 
-Record any exception with its affected flow, reason, approver, limit, review trigger and remaining risk. Retain the underlying rule. When the exception expires, reassess the flow. A local exception cannot clear a protected objection or expand consent.
+## Recognize a rule change in disguise
+
+Check whether the governing text permits exceptions and who can grant one. Record the rule and revision, affected flow, reason, approver, limit, expiry or review trigger and remaining risk. A layout exception cannot waive provider identification, expand consent or clear a protected objection.
+
+Review the rule itself before renewing an exception, when the same reason recurs even in another flow, or when the workaround becomes routine. Link prior cases and ask whether the problem lies in the implementation, the rule or its scope. The responsible authority should record why it retains, amends or retires the rule. An expired exception confers no continuing permission.
+
+For a proposed amendment, preserve the current text, alternatives, affected people, evidence and dissent. Record who can ratify the change, when it takes effect and which decisions need reassessment. Even a solo founder can set a reflection period in advance for changes under pressure. Keep earlier violations visible against the version then in force.
+
+## Respond to a credible risk of serious harm
+
+Suppose a listing could expose a protected instructor’s location. Anyone can raise the concern through a safe channel or a proxy. Record the minimum safe description and affected revision. Route it to the person responsible for protection or to an independent reviewer if that person is implicated. Avoid repeating the location in the report.
+
+Pause the affected release and any step that could spread or worsen the harm. Continue containment, investigation with restricted evidence, reversible work with fictional data and unrelated work only where isolation is clear. If isolation is uncertain, pause the dependent work too. A human with operational authority must arrange containment of any live exposure. An ODGI objection cannot recall published data.
+
+In a [Core v0.4](../../protocol/ODGI-CORE-v0.4.md) host, a participant or verified proxy with standing can raise a protected challenge for harm, consent or authority. An ordinary alternative leaves the choice unblocked. A protected challenge reopens it even after commitment. Only an independent human outside the contested decision and authority can clear the hold after checking safe disposition, repairs, current mandate and consent for every outstanding objection. Without an eligible reviewer, keep the hold. Clearance leaves the choice open. Reassess the exact repaired revision and obtain a fresh decision before resuming the affected release.
 
 ## Keep one source per commitment
 

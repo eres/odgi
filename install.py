@@ -5,8 +5,8 @@ from zipfile import ZipFile
 
 from package import verified
 
-MODULES = ("__init__", "exchange", "store", "project", "starter", "advice", "foundation", "ui")
-ASSETS = ["odgi/web/" + name for name in ("index.html", "app.js", "foundation.js", "style.css")]
+MODULES = ("__init__", "exchange", "store", "project", "starter", "advice", "foundation", "sources", "ui")
+ASSETS = ["odgi/web/" + name for name in ("index.html", "app.js", "foundation.js", "sources.js", "style.css")]
 
 
 def install(path):

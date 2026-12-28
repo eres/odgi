@@ -120,3 +120,83 @@ body.quiet {display:block}
 .paper .actions {margin-bottom:2rem}
 .paper h2,.reading h3 {margin-top:1.6rem}
 .reading {font:1.15rem/1.6 var(--serif)}
+
+/* Reading and research use the same measure and controls as the index. */
+:root {
+  --paper:#fcfbf9; --ink:#252422; --dim:#62605d; --line:#dcdad6; --accent:#272624;
+  --tint:#f4f3f0; --pale:#eeede9; --warn:#8e3918;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+}
+[hidden] {display:none!important}
+.brand,.quiet .brand {font:650 1rem system-ui;letter-spacing:.075em;margin:0}
+.brand svg {width:1.55rem;height:1.55rem}
+button.primary:hover {background:#484642}
+button.link,#refresh {text-decoration:none;font-weight:500}
+button.link:hover,#refresh:hover {text-decoration:underline;text-underline-offset:.23em}
+button:not(.link,.entry),input,textarea,select {border-radius:.42rem}
+#switcher {font-size:.93rem}
+.quiet header {padding:1.4rem 5%;gap:1rem}
+.quiet #switcher {margin-left:auto}
+.quiet nav.shown {border-block:1px solid var(--line);padding:.45rem 0;text-align:center}
+.quiet nav button {font-size:.93rem;color:var(--ink)}
+.quiet nav button:last-child {margin:0}
+.quiet nav button[aria-current] {color:var(--ink);background:var(--pale)}
+.quiet #menu {font-size:.93rem;border:none;padding:.45rem}
+.quiet .bar {font-size:.875rem;padding:0 0 .4rem;margin-bottom:1.25rem}
+.quiet:has(.index) .bar {display:none}
+.quiet main:has(.index) {max-width:72rem;padding-top:clamp(2rem,10vh,8rem)}
+.paper .index {display:grid;grid-template-columns:41% 59%;align-items:start}
+.index .heading {grid-row:1/5;margin:1.15rem 3.5rem 0 0}
+.index h1 {font-size:clamp(3rem,5vw,4rem);text-wrap:pretty;line-height:1.04}
+.index .entry {position:relative;grid-column:2;display:grid;grid-template-columns:9.5rem 1fr;
+  align-items:baseline;padding:1.5rem 2.7rem 1.5rem .35rem}
+.index .entry:after {content:"→";position:absolute;right:.55rem;top:36%;font-size:1.35rem}
+.index .entry b,.paper .source-line b {font:500 1.28rem/1.36 system-ui;letter-spacing:-.03em;margin:0}
+.index .entry small {grid-column:2;font:400 .96rem/1.5 system-ui;margin-top:.28rem}
+.paper .kicker,.index .entry .kicker {font:550 .74rem/1.5 system-ui;color:var(--dim);letter-spacing:.07em}
+.index .entry:last-child {border-bottom:1px solid var(--line)}
+.index + button {margin:1.1rem 0 0 41%;font-size:.9rem;color:var(--dim)}
+.entry:hover {background:var(--tint)}
+.paper:not(:has(.index)) h1 {font-size:clamp(2.25rem,4.25vw,3.3rem)}
+.paper .lead {color:var(--dim);font:normal 1.125rem/1.6 system-ui;letter-spacing:-.012em}
+.paper .note {font:normal 1.42rem/1.6 var(--serif);border:0;border-radius:0;
+  border-block:1px solid #aaa8a2;background:transparent;min-height:9rem;padding:1rem 0}
+.paper .actions {gap:.65rem}
+.paper .actions button:not(.primary,.danger) {border-color:transparent;font-weight:500}
+.paper details {border-top:1px solid var(--line);margin:1.25rem 0}
+summary {font-size:.96rem;font-weight:500;padding:.9rem .1rem}
+.thought strong {font:550 .89rem system-ui;color:var(--dim)}
+#drop {border:1px dashed #aaa8a2;padding:2.2rem 1rem;text-align:center;margin-top:1rem}
+#drop span,#drop small {display:block;color:var(--dim);margin-top:.7rem}
+#drop:focus-within,#drop:hover {background:var(--tint)}
+.source-line {display:flex;align-items:center;flex-wrap:wrap;gap:.35rem;padding:.65rem 0}
+.source-line .thought {flex-basis:100%}
+.file-row {display:flex;align-items:flex-start;gap:.65rem;border-top:1px solid var(--line);padding:.8rem 0;
+  font-size:.96rem;margin:0;font-weight:500}
+.file-row input {flex:none;width:1.2rem;height:1.2rem;margin:.2rem 0}
+.file-row small {display:block}
+.excerpt {max-height:16rem;overflow:auto;font:1rem/1.55 system-ui}
+.proof {display:block;max-width:100%;max-height:18rem;object-fit:contain}
+dialog {padding:clamp(1.3rem,4vw,2.5rem)}
+dialog h2 {margin-bottom:1.25rem}
+dialog section {margin-bottom:1.1rem}
+#feedback:not(:empty):not(.fail) {background:var(--tint);border-left:none}
+@media(max-width:960px) {
+  .paper .index {display:block}
+  .index .heading {margin:0 0 2rem}
+  .index h1 {font-size:clamp(2.4rem,6vw,3.25rem)}
+  .index + button {margin-left:0}
+  .quiet main:has(.index) {max-width:48rem;padding-top:2.5rem}
+}
+@media(max-width:620px) {
+  .index .entry {display:block;padding:1.1rem 2rem 1.1rem .15rem}
+  .index .entry b {margin-top:.35rem;font-size:1.17rem}
+  .index .entry small {font-size:.93rem}
+  .quiet header {padding:.7rem 5%;gap:.3rem}
+  .quiet main:has(.index) {padding-top:1.7rem}
+  .paper .actions {gap:.2rem}
+  .paper .actions button {padding:.65rem}
+  .quiet nav button {display:flex;width:100%}
+  #drop {padding:1.5rem .5rem}
+  #switcher,.quiet #menu {font-size:.87rem;padding:.38rem}
+}

@@ -34,7 +34,7 @@ async function open(){
     const result=JSON.parse(run("python3",["-IB","-c",dispatch,app],{env,cwd,input:body,encoding:"utf8"}));
     return {ok:!result.refusal,json:async()=>result.refusal?{error:result.refusal}:result};
   };
-  w.eval(asset("foundation.js")+"\n"+asset("app.js"));
+  w.eval(asset("sources.js")+"\n"+asset("foundation.js")+"\n"+asset("app.js"));
   await tick();
 }
 async function click(label){

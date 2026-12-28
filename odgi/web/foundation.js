@@ -26,11 +26,11 @@ const flow=(text,action,id="",cls="")=>btn(text,"flow-"+action,id,cls);
 const pane=(body)=>'<article class="paper">'+body+'</article>';
 const back=()=>flow("← Change route","routes","","link");
 function routes(){
-  return pane(heading("What would you like to do?")+
+  return pane('<div class="index">'+heading("What would you like to do?")+
     Object.entries(paths).map(([name,[label,hint]],i)=>flow('<span class="kicker">0'+(i+1)+' / '+name+
       '</span><b>'+label+'</b><small>'+hint+'</small>',"choose",name,"entry")).join("")+
-    (data.setup?flow("Advanced setup","advanced","","link"):link("Open full workspace","home"))+
-    detail("Another project","<p>Open ODGI in another folder to start or resume a separate project. Return to this folder to reopen this one.</p>"));
+    '</div>'+(data.setup?flow("Advanced setup","advanced","","link"):link("Open full workspace","home"))+
+    "");
 }
 function begin(){
   if(stage==="advanced")return back()+setup();
@@ -51,7 +51,7 @@ function guided(){
   }[startRoute];
   return pane(back()+heading(paths[startRoute][0])+warning()+'<p class="lead">'+task+'</p>'+
     (startRoute==="Evaluation"?summary():"")+'<p>'+limit+'</p><div class="actions">'+btn(cta,action,startRoute==="Evaluation" && latest() && eligible(latest())?lookup(latest().id).principle:"","primary")+
-    link("Open documents","docs")+link("Review decisions","decisions")+'</div>'+guide());
+    link("Browse sources","sources")+link("Open documents","docs")+link("Review decisions","decisions")+'</div>'+guide());
 }
 function guide(){
   const name={Foundation:"design-principles",Inheritance:"authority-and-scope"}[startRoute]||"design-intelligence";
@@ -139,7 +139,7 @@ function desk(){
     (objections.length?objections.map(o=>line("Objection",o)).join(""):"<p>No open objections.</p>")+
     link("Inspect evidence and history","history")+detail("Original intent and earlier drafts",line("Original",b.original)+
       b.log.map(l=>line(l.outcome,l.notes.text)+line("Reason",l.why)+detail("Saved notes",pretty(l.notes))).join(""))+
-    flow("Save a readable copy","copy")+link("Full workspace","home")+guide());
+    link("Sources","sources")+flow("Save a readable copy","copy")+link("Full workspace","home")+guide());
 }
 function note(){
   const b=data.foundation, n=b.notes;
@@ -161,7 +161,7 @@ function note(){
     primary(isGuide?"Save & preview guideline":"Save & continue")+
     (i>0?flow("Back","step",keys[i-1]):"")+(!isGuide?flow("Skip","step",keys[i+1]||"review"):"")+
     flow("Save for later","later")+'</div></form>'+
-    detail("Read your notes",line("Original intent",b.original)+keys.map(k=>line(prompts[k][0],n[k])).join(""))+
+    sourceContext()+detail("Read your notes",line("Original intent",b.original)+keys.map(k=>line(prompts[k][0],n[k])).join(""))+
     flow("Review all notes","step","review")+guide());
 }
 function practice(){
@@ -175,7 +175,7 @@ function portable(){
   const block=(label,value)=>value?"\n## "+label+"\n\n    "+value.replaceAll("\n","\n    ")+"\n":"";
   return "# Private project snapshot · "+data.name+"\n\n"+new Date().toISOString()+
     "\n\n"+(data.paused?"Paused. Review outstanding objections or renewals.":"Check current authority before use.")+
-    block("Original intent",b.original)+
+    block("Original intent",b.original)+sourceNotes()+
     Object.entries(prompts).map(([k,[label]])=>block("Working note · "+label,b.notes[k])).join("")+
     b.log.map(l=>block(l.outcome,JSON.stringify(l.notes))+block("Why",l.why)).join("")+
     b.records.map(r=>{
@@ -242,6 +242,7 @@ async function flowAction(action,id){
   if(action==="routes"||action==="advanced")startRoute="";
   if(action==="choose"){
     startRoute=id;
+    if(id==="Discovery" && !data.setup)return show("sources","");
     if(id==="Foundation" && (!data.foundation || !Object.keys(data.foundation.notes).length)){
       step="intent";stage="note";
     }

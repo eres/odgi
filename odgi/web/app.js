@@ -8,9 +8,10 @@ if (location.hash) {
   if(key)sessionStorage.setItem("session", key);
   history.replaceState(null, "", "/");
 }
-const titles = {practice:"Start or resume",home:"Overview", decisions:"Decisions", docs:"Governance", history:"Evidence & history",
+const titles = {practice:"Start or resume",sources:"Sources",home:"Overview", decisions:"Decisions", docs:"Governance", history:"Evidence & history",
                 advice:"Advisers", exchange:"Exchange", settings:"Settings"};
 const glyphs = {
+  sources:"M2 6h7l2 2h11v12H2z M2 6V4h7l2 2h10v2",
   practice:"M4 19l1-5L17 2l4 4L9 18z M3 22h18",
   home:"M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
   decisions:"M5 3h14v18H5z M9 8h6 M9 12h6 M9 16h3",
@@ -83,6 +84,7 @@ function close(){
   preview=null;
   dialog.close();
   content.replaceChildren();
+  clearReview();
 }
 function download(name,body){
   const a=document.createElement("a");
@@ -204,7 +206,7 @@ function setup(){
     area("Purpose for the starter files","purpose","",true)+
     area("Existing Markdown paths, one per line","paths","",true)+'<p>Use paths within this project. Existing files keep their contents. Nothing is committed or sent.</p>',"Preview setup")+'</div>';
 }
-const views={practice,home,decisions:()=>heading("Decisions",newIdea)+warning()+decisions(data.decisions),
+const views={practice,sources:sourcePage,home,decisions:()=>heading("Decisions",newIdea)+warning()+decisions(data.decisions),
   docs,history:historyView,advice:advisers,exchange,settings,document:editor,decision};
 async function show(next=route,id=current,message=""){
   if(dirty&&!confirm("Discard the unsaved draft?")) return;
@@ -213,6 +215,7 @@ async function show(next=route,id=current,message=""){
   const file=next==="document"?await api("open",{path:id}):null;
   if(ticket!==serial)return;
   if(ticket===1 && state.foundation && (state.foundation.original!==null || Object.keys(state.foundation.notes).length)) next="practice";
+  if(ticket===1 && state.sources?.items.length && next==="home")next="sources";
   data=state; route=next; current=id; doc=file;dirty=false;
   $("#project").textContent=data.setup?"New project":route==="practice"?data.root.split("/").pop():data.name;
   const active=route==="document"?"docs":route==="decision"?"decisions":route;
@@ -220,7 +223,7 @@ async function show(next=route,id=current,message=""){
   $("#nav [data-act="+active+"]")?.setAttribute("aria-current","page");
   $("#nav").classList.remove("shown");
   $("#menu").setAttribute("aria-expanded","false");
-  const quiet=route==="practice" || !!data.setup || (route==="decision" && isFoundation(lookup(current)));
+  const quiet=route==="sources" || route==="practice" || !!data.setup || (route==="decision" && isFoundation(lookup(current)));
   document.body.classList.toggle("quiet",quiet);
   page.innerHTML=data.setup?(data.setup==="resume"?setup():begin()):views[route]();
   document.title=(titles[active]||"Workspace")+" · ODGI";
@@ -253,11 +256,13 @@ function review(action){
 }
 async function cancel(){
   generation++;
+  const research=preview?.selection;
   const result=await api("cancel");
   close();
-  await show("advice","","Request cancelled. Prior exposure: "+result.last_exposure+". Processing may continue.");
+  await show(research?"sources":"advice","","Request cancelled. Prior exposure: "+result.last_exposure+". Processing may continue.");
 }
 async function act(action,id){
+  if(action.startsWith("src-"))return sourceAction(action.slice(4),id);
   if(dialog.open && !["cancel","reject","redirect"].includes(action)) close();
   if(action==="practice"){startRoute="";stage="desk";}
   if(Object.hasOwn(titles,action)||action==="document"||action==="decision") return show(action,id);
@@ -291,6 +296,7 @@ async function submit(f){
   const a=f.dataset.form, args=Object.fromEntries(new FormData(f));
   for(const box of f.querySelectorAll('[type="checkbox"]'))args[box.name]=box.checked;
   if(f.elements.ack)f.elements.ack.checked=false;
+  if(a.startsWith("src-"))return sourceSubmit(a.slice(4),args,f);
   if(a.startsWith("flow-"))return flowSubmit(a.slice(5),args);
   if(a==="plan"){
     const result=await api(a,args);
@@ -298,7 +304,7 @@ async function submit(f){
     return modal("Review setup",planSummary(result.report)+form("apply",ack("Create missing files and private custody in these locations."),"Apply setup"));
   }
   if(a==="apply"){
-    await api(a,{...preview,...args});close();return show(startRoute?"practice":"home","","Workspace ready.");
+    await api(a,{...preview,...args});close();return show(startRoute==="Discovery"?"sources":startRoute?"practice":"home","","Workspace ready.");
   }
   if(a==="save"){
     await api(a,{...args,path:doc.path,hash:doc.hash}); dirty=false;return show(route,current,"Document saved.");
@@ -324,7 +330,7 @@ async function submit(f){
     modal("Waiting for advice","<p>Data may have left this project. You can refuse the reply. Processing may continue.</p>"+btn("Cancel request","cancel"));
     try{
       const out=await api(a,{...args,...preview});
-      if(turn===generation)modal("Untrusted suggestion",'<pre dir="auto">'+esc(out.untrusted_advice)+'</pre><p>The adviser has no decision authority.</p>'+btn("Reject advice","reject")+btn("Discard and revise","redirect"));
+      if(turn===generation)modal("Untrusted suggestion",'<pre dir="auto">'+esc(out.untrusted_advice)+'</pre><p>The adviser has no decision authority.</p>'+(preview.selection?btn("Discard reply","src-dismiss"):btn("Reject advice","reject")+btn("Discard and revise","redirect")));
     }catch(e){if(turn===generation)throw e;}
     return;
   }

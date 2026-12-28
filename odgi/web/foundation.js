@@ -73,10 +73,7 @@ function isFoundation(d){
   return d && data.foundation.records.find(r=>r.id===d.id);
 }
 function eligible(r){
-  if(!exact(r))return false;
-  if(!r.parent)return true;
-  const parent=lookup(r.parent);
-  return parent.standing==="decided" && exact(isFoundation(parent));
+  return lookup(r.id).source_current===true;
 }
 function reviewPage(d){
   const r=isFoundation(d);
@@ -90,7 +87,7 @@ function reviewPage(d){
       btn(data.paused?"Review pause":"Review & confirm","commit","","primary"):"")+
     (d.holds.length?btn("Record disposition","resolve"):d.renewal_required?btn("Record renewed review","renew"):"")+
     btn("Raise objection","challenge")+(d.standing==="open"&&!data.advice_paused?link("Optional second opinion","ask",d.id):"")+
-    flow("Edit as a new draft","step",r.kind==="principle"?"review":"guide")+'</div>'+
+    flow("Edit as a new draft","fork",r.id)+'</div>'+
     '<p class="dim">A draft leaves earlier decisions untouched. Only a person with authority may confirm.</p>'+
     detail("Advanced · evidence and decision history",files(d)+btn("Attach evidence","attach")+timeline(data.events.filter(e=>e.id===d.id))));
 }
@@ -140,7 +137,7 @@ function desk(){
     data.decisions.map(d=>Object.keys(d.evidence).map(k=>line(d.choice,d.evidence[k]===d.current[k]?"Attachment matches":"Changed or missing")).join("")).join("")+
     (objections.length?objections.map(o=>line("Objection",o)).join(""):"<p>No open objections.</p>")+
     link("Inspect evidence and history","history")+detail("Original intent and earlier drafts",line("Original",b.original)+
-      b.log.map(l=>line(l.outcome,l.notes.text)+line("Reason",l.why)).join(""))+
+      b.log.map(l=>line(l.outcome,l.notes.text)+line("Reason",l.why)+detail("Saved notes",pretty(l.notes))).join(""))+
     flow("Save a readable copy","copy")+link("Full workspace","home")+guide());
 }
 function note(){
@@ -154,7 +151,7 @@ function note(){
       flow("Reject draft","outcome","Rejected")+flow("Finish for now","desk")+'</div>'+guide());
   }
   const [question,hint]=prompts[step], i=keys.indexOf(step),isGuide=step==="guide";
-  const value=n[step]??(isGuide?n.first||n.second||"":step==="text"?n.protect||"":"");
+  const value=(isGuide && b.parent!==parentId?undefined:n[step])??(isGuide?n.first||n.second||"":step==="text"?n.protect||"":"");
   return pane(back()+'<p class="kicker">'+(isGuide?"Proposed guideline":"Foundation · "+(i+1)+" / "+keys.length)+'</p>'+
     heading(question)+'<p class="lead">'+hint+'</p>'+(isGuide?line("Principle",n.text):"")+
     '<form data-form="flow-note"><label>Your note<textarea class="note" name="value" maxlength="'+
@@ -206,7 +203,7 @@ async function outline(kind){
 async function saveNote(value,later){
   const keys=Object.keys(prompts), next=keys[keys.indexOf(step)+1];
   const target=later?step:(!next||next==="guide"?"review":next);
-  data.foundation=await api("note",{stamp:data.foundation.stamp,field:step,value,step:target});
+  data.foundation=await api("note",{stamp:data.foundation.stamp,field:step,value,step:target,parent:parentId});
   dirty=false;
   if(later)return flowAction("desk");
   if(step==="guide")return outline("guideline");
@@ -228,6 +225,12 @@ async function flowAction(action,id){
     return modal("Private reading copy","<p>Includes drafts, objections and the full journal. Keep the download private. This dated snapshot cannot transfer authority.</p>"+
       form("flow-download",ack("Save this private copy in my browser downloads."),"Download copy"));
   }
+  if(action==="fork"){
+    const r=isFoundation(lookup(id));
+    return modal("Edit this version?",line("Starting text",lookup(id).choice)+
+      form("flow-fork",'<input type="hidden" name="id" value="'+esc(id)+'">'+
+      ack("Keep the working notes in history and open this saved proposal as a new draft."),"Open draft"));
+  }
   if(action==="preview")return outline(id);
   if(action==="later")return saveNote($(".note").value,true);
   if(action==="outcome")return modal(id+" draft",form("flow-outcome",'<input type="hidden" name="outcome" value="'+id+'">'+
@@ -243,7 +246,7 @@ async function flowAction(action,id){
     }
   }
   if(action==="step"){
-    if(id==="guide")parentId=isFoundation(lookup(current))?.parent||parentId;
+    if(id==="guide")parentId=data.foundation.parent||"";
     step=id;stage="note";startRoute="Foundation";
   }
   if(action==="guideline")parentId=id,step="guide",stage="note",startRoute="Foundation";
@@ -257,6 +260,12 @@ async function flowSubmit(action,args){
     return modal("Review project","<p>Create a project marker in <strong>"+esc(data.root.split("/").pop())+
       "</strong> and a private record for notes and decisions under your account. Existing files stay untouched.</p>"+
       detail("Advanced · exact locations",pretty(result.report))+form("apply",ack("Create this local project."),"Create project"));
+  }
+  if(action==="fork"){
+    const r=isFoundation(lookup(args.id));
+    const target=r.kind==="principle"?"review":"guide";
+    data.foundation=await api("fork",{...args,step:target,stamp:data.foundation.stamp});
+    close();return flowAction("step",target);
   }
   if(action==="note")return saveNote(args.value,false);
   if(action==="download"){

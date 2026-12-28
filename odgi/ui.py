@@ -139,9 +139,9 @@ def dispatch(q, present):
         return dict(text=guide.read_text(encoding="utf-8"))
     if action == "state":
         return view()
-    if action in ("note", "outcome", "outline", "propose"):
+    if action in ("note", "outcome", "outline", "propose", "fork"):
         with locked() as state:
-            if action in ("note", "outcome"):
+            if action in ("note", "outcome", "fork"):
                 return foundation.write(state, q)
             return foundation.propose(state, q)
     if action in ("plan", "apply"):

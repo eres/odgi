@@ -280,7 +280,10 @@ async function act(action,id){
     const target=preview.id;
     close();
     await show("decision",target,"Advice discarded. Nothing changed.");
-    if(action==="redirect")proposal(true);
+    if(action==="redirect"){
+      if(isFoundation(lookup(target)))return flowAction("fork",target);
+      proposal(true);
+    }
   }
 }
 async function submit(f){

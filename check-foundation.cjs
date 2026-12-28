@@ -67,6 +67,7 @@ async function test(){
   await open();shot("return");
   assert($("#page").textContent.includes("Can someone still find the borrowed ladder?"));
   await click("Draft a guideline");assert.equal($(".note").value,"Label borrowed tools");
+  await click("Save for later");await open();await click("Resume note");
   await click("Save & preview guideline");await confirm("Create proposal");
   await click("Review & confirm");await confirm("Confirm decision");
   await open();

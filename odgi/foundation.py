@@ -23,13 +23,24 @@ def write(state, q):
     step = q["step"]
     require(step in FIELDS or step == "review", "Unknown step.")
     book["step"] = step
-    if q["action"] == "note":
+    if q["action"] == "fork":
+        require(q.get("ack") is True, "Review the draft change first.")
+        source = next((r for r in book["records"] if r["id"] == q["id"]), None)
+        require(source, "Missing proposal.")
+        book["log"].append(dict(outcome="Saved before editing", why="Opened another revision", notes=book["notes"]))
+        book["notes"] = dict(source["notes"])
+        book["parent"] = source["parent"] or source["id"]
+        if source["kind"] == "principle":
+            book["notes"].pop("guide", None)
+    elif q["action"] == "note":
         key, value = q["field"], q["value"]
         require(key in FIELDS and isinstance(value, str) and "\0" not in value and
                 len(value) <= (512 if key in ("text", "reason", "guide") else 3000),
                 "Use up to 512 characters for a decision or reason and 3000 for other notes.")
         if key == "intent" and value.strip() and book["original"] is None:
             book["original"] = value
+        if key == "guide":
+            book["parent"] = q.get("parent", "")
         book["notes"][key] = value
     else:
         require(q["outcome"] in ("Deferred", "Rejected") and q["why"].strip(), "Give a reason.")
@@ -58,7 +69,7 @@ def propose(state, q):
         source = next((r for r in book["records"] if r["id"] == parent), None)
         require(source and source["kind"] == "principle" and
                 state["choices"][parent]["standing"] == "decided" and
-                matches(source, project.review(state, parent)), "Review the adopted principle first.")
+                project.review(state, parent)["source_current"], "Review the adopted principle first.")
         require(all(notes.get(k) == source["notes"].get(k) for k in ("text", "scope", "reason", "test")),
                 "Scope, reason or principle changed. Review a new principle first.")
     number = len(book["records"]) + 1
@@ -87,14 +98,11 @@ def propose(state, q):
     file.parent.mkdir(parents=True, exist_ok=True)
     store.atomic(file, raw)
     book["records"].append(dict(id=name, kind=kind, notes=notes, parent=parent, hash=digest(raw)))
+    if kind == "principle":
+        book["parent"] = name
+        book["notes"] = dict(notes)
+        book["notes"].pop("guide", None)
     book["step"] = "review"
     state["foundation"] = book
     return project.decide(state, SimpleNamespace(cmd="decision", op="add", id=name,
                           principle=path, choice=notes[key], reason=notes["reason"]))
-
-
-def matches(record, decision):
-    n = record["notes"]
-    return (decision["choice"] == n["text" if record["kind"] == "principle" else "guide"]
-            and decision["reason"] == n["reason"]
-            and decision["current"][decision["principle"]] == record["hash"])

@@ -99,9 +99,13 @@ class Sources(test_foundation.Installed):
         file = self.cwd / "reading.txt"
         file.write_text("Fictional content")
         item = self.update([self.row(file.name)])["items"][0]
-        turn = dict(question="What is unknown?", selection=json.dumps([item["id"]]))
+        turn = dict(question="What is unknown?", selection=json.dumps(dict(ids=[item["id"]], stamp=self.inventory()["stamp"])))
         self.api("prepare", **turn, refuse=True)
         self.api("configure", provider="fiction")
+        self.api("edit-source", id=item["id"], stamp=self.inventory()["stamp"], category="Research",
+                 kind="Observation", note="", ack=True)
+        self.api("prepare", **turn, refuse=True)
+        turn["selection"] = json.dumps(dict(ids=[item["id"]], stamp=self.inventory()["stamp"]))
         out = self.api("prepare", **turn)
         self.assertEqual(out["request"], {"question": turn["question"]})
         send = dict(turn, ack=True, authorize=out["authorize"])
@@ -118,6 +122,17 @@ class Sources(test_foundation.Installed):
         self.call("decision", "challenge", "read", "Check permission")
         self.api("prepare", **turn, refuse=True)
         self.assertNotIn(turn["question"], self.api("journal"))
+
+    def test_changed_pdf_never_rendered(self):
+        raw = b"%PDF-1.5\n%%EOF"
+        item = dict(name="Book.pdf", mode="copy", bytes=base64.b64encode(raw).decode(), id="book", hash="old")
+        with patch.object(sources, "pdf_page") as render:
+            request = dict(action="inspect-source", id="book")
+            with self.assertRaises(sources.Refusal):
+                sources.dispatch(dict(sources=[item]), request)
+            item["hash"] = sources.digest(raw)
+            sources.dispatch(dict(sources=[item]), dict(request, excerpt=True))
+            render.assert_not_called()
 
     def test_picker_startup(self):
         child = MagicMock()

@@ -1,12 +1,10 @@
 /* Fictional browser acceptance. No material or service from a real project. */
 const fs=require("node:fs"), path=require("node:path"), assert=require("node:assert/strict");
 async function capturePage(page,name){
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  assert.equal(await page.getByRole("heading",{level:1}).count(),1);
   if(!process.env.CAPTURE_DIR)return;
   await page.screenshot({fullPage:true,path:path.join(process.env.CAPTURE_DIR,"foundation-"+name+".png")});
-  const picture=await page.screenshot({fullPage:true,type:"jpeg",quality:75});
-  console.log("::group::Visual review "+name);
-  for(const piece of picture.toString("base64").match(/.{1,4000}/g))console.log("VIEW-"+name+" "+piece);
-  console.log("::endgroup::");
 }
 async function research(browser,session,home,cli){
   const root=path.join(home,"reading-room"),folder=path.join(home,"Notebook");

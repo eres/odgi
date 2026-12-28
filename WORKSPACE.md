@@ -19,7 +19,42 @@ private link. Opening the address alone in another tab does not grant access.
 Use one trusted tab without untrusted extensions. Never share the link or
 forward the port. Close the tab and stop the server when done.
 
-## Walk through a decision
+## Start with a question or a source
+
+Choose **Start with an idea** for a blank note or **Investigate existing designs**
+for Discovery. Preview creation before confirming. **Change route** keeps saved
+work. **Open project** opens a separate tab for a trusted folder on macOS or
+Linux with Zenity. Without a desktop picker, launch ODGI in that folder.
+Keep the same private home and project folder to resume.
+
+- **Browse project files** lists eligible names on demand. Pick references
+  to keep originals in place. ODGI checks their hashes on refresh and reopen.
+  Review a replacement when a file changes. Removing a reference leaves the
+  original untouched.
+- **Choose files**, **Open folder** or drop files to import private copies.
+  The browser grants access to the selection. Use a small trusted folder.
+  Browser copies cannot monitor originals or verify their filesystem ancestry.
+  Select a file again to replace its snapshot. Use Choose files if directory
+  selection is unavailable.
+- Review the matching filename rule, adjust the category and record an
+  observation, interpretation or open question. Save after inspection.
+  **Save research notes** exports a separate private reading copy with names,
+  hashes and notes. Treat it as sensitive. Review [the design](DESIGN-REVIEW.md).
+
+Project browsing skips hidden entries, links, common credentials, dependencies
+and generated folders. Filtering is heuristic. Inspect material for sensitive
+content. Only select documents you have permission to use. Limits are 6 MiB
+per file, 30 per batch, 80 files and 12 MiB total per project. Text previews
+show up to 12,000 characters of UTF-8 Markdown, TXT, JSON or CSV. PNG and JPEG
+are visual only. PDF shows page markers or a first-page image with a locally
+installed pdftoppm. There is no OCR. Use trusted files and an updated renderer.
+
+**Ask about sources** starts with up to five selections. Edit the excerpts
+and notes, then inspect the model, destination and exact request. Only
+Send once authorizes the request. A cancellation after sending cannot recall
+data. No adviser is required. A suggestion never approves a principle.
+
+## Advanced walkthrough for existing projects
 
 1. **Start with a folder you own.** Write a purpose, choose a short lowercase
    ID and preview setup. Keep starter documents or enter existing relative

@@ -149,14 +149,16 @@ def pdf_page(raw):
     return None
 
 
-def preview(item, render=True):
+def preview(item, render=True, expected=None):
     name = item["name"]
     require(allowed(name), "Unsupported or excluded source.")
     raw = contents(item)
     require(0 < len(raw) <= LIMIT, "Choose a nonempty file up to 6 MiB.")
+    fingerprint = digest(raw)
+    require(expected is None or expected == fingerprint, "Source changed. Review a replacement before using it.")
     suffix = Path(name).suffix.lower()
     category, match = classify(name)
-    result = dict(name=name, size=len(raw), hash=digest(raw), mode=item["mode"], category=category, match=match)
+    result = dict(name=name, size=len(raw), hash=fingerprint, mode=item["mode"], category=category, match=match)
     if suffix == ".pdf":
         require(re.match(rb"%PDF-[12]\.\d", raw) and b"%%EOF" in raw[-2048:], "Incomplete PDF.")
         result["pdf"] = raw[:8].decode()
@@ -218,9 +220,7 @@ def dispatch(state, q):
             return preview(q)
         item = next((i for i in items if i["id"] == q["id"]), None)
         require(item, "Source no longer available.")
-        result = preview(item)
-        require(item["hash"] == result["hash"], "Source changed. Review a replacement before using it.")
-        return result
+        return preview(item, render=not q.get("excerpt"), expected=item["hash"])
     require(q.get("ack") is True and q["stamp"] == stamp(state), "Review the current source list first.")
     if action == "edit-source":
         item = next((i for i in items if i["id"] == q["id"]), None)
@@ -304,7 +304,9 @@ def classify_selection(q):
 
 def context(state, selection):
     """Bind one optional question to current, explicitly selected material."""
-    ids = json.loads(selection)
+    chosen = json.loads(selection)
+    require(isinstance(chosen, dict) and chosen.get("stamp") == stamp(state), "Sources changed. Refresh and review again.")
+    ids = chosen.get("ids")
     require(isinstance(ids, list) and 1 <= len(ids) <= 5, "Select one to five sources.")
     by_id = {s["id"]: s for s in state.get("sources", [])}
     for key in ids:

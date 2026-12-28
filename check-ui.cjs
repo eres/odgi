@@ -43,6 +43,35 @@ async function foundation(browser){
   let server=await session(project);
   await page.goto(server.url);
   await page.getByRole("heading",{name:"What would you like to do?"}).waitFor();
+  async function proof(label){
+    const frame=await page.screenshot({type:"jpeg",quality:75,fullPage:true});
+    for(const part of frame.toString("base64").match(/.{1,4000}/g))console.log("VIEW-"+label+" "+part);
+  }
+  await proof("before");
+  const baseline=await page.locator('link').getAttribute('href');
+  const css=await (await page.request.get(new URL(baseline,server.url).href)).text();
+  const common=`
+    :root{--paper:#fcfbf9;--ink:#262522;--accent:#31302e;--dim:#63625e;--line:#deddd8;--pale:#eeede9}
+    .quiet header {padding:26px 5%}.quiet .brand{font:600 17px system-ui;letter-spacing:.08em}
+    .brand svg{width:24px}.quiet .bar,.paper details{display:none}
+    .paper .kicker {font:500 12px system-ui;letter-spacing:.08em;color:var(--dim)}
+    .paper .entry b {font:500 21px system-ui;letter-spacing:-.035em}
+    .paper .entry small {font:400 15px/1.5 system-ui}
+    .paper .entry:after{content:"→";position:absolute;right:12px;top:40%;font-size:22px}
+    .paper .entry{position:relative;padding:20px 40px 20px 4px}
+    .paper .link{font-size:14px;margin-top:14px}
+  `;
+  let variation="";
+  await page.route("**/style.css",r=>r.fulfill({contentType:"text/css",body:css+common+variation}));
+  for(const [key,rules] of Object.entries({
+    index:`.quiet main{max-width:1120px;padding-top:11vh}.paper{display:grid;grid-template-columns:41% 59%;align-items:start}.paper .heading{grid-row:1/5;margin:14px 45px 0 0}.paper h1{font:normal 62px/1.04 Georgia;letter-spacing:-.055em}.paper .entry{grid-column:2;display:grid;grid-template-columns:150px 1fr;align-items:center;padding-block:26px}.entry small{grid-column:2}.paper .link{grid-column:2;justify-self:start}`,
+    essay:`.quiet main{max-width:830px;padding-top:5vh}.paper h1{font-size:52px}.paper .entry{padding-block:18px}.paper .entry b{font:normal 26px Georgia}.paper .entry .kicker{float:right;margin:14px 20px}`,
+    chooser:`.quiet main{max-width:1050px;padding-top:7vh}.paper{display:grid;grid-template-columns:1fr 1fr;gap:14px}.paper .heading{grid-column:1/-1;justify-content:center;margin-bottom:40px}.paper h1{font:500 42px system-ui;letter-spacing:-.05em}.paper .entry{border:1px solid #d0cfc9;border-radius:14px;padding:28px;min-height:184px}.paper .entry b{margin:24px 0 8px}.paper .entry:after{top:20px;right:28px}.paper .link{grid-column:1/-1;justify-self:center}`
+  })){
+    variation=rules;
+    await page.reload();await page.locator(".paper").waitFor();await proof(key);
+  }
+  await page.unroute("**/style.css");await page.reload();await page.locator(".paper").waitFor();
   await shots("routes");
   const start=page.getByRole("button",{name:/Start with an idea/});
   await start.focus();await page.keyboard.press("Enter");

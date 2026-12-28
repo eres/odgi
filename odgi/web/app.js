@@ -259,8 +259,8 @@ async function cancel(){
 }
 async function act(action,id){
   if(dialog.open && !["cancel","reject","redirect"].includes(action)) close();
-  if(Object.hasOwn(titles,action)||action==="document"||action==="decision") return show(action,id);
   if(action==="practice"){startRoute="";stage="desk";}
+  if(Object.hasOwn(titles,action)||action==="document"||action==="decision") return show(action,id);
   if(action.startsWith("flow-"))return flowAction(action.slice(5),id);
   if(action==="new"||action==="revise") return proposal(action==="revise",id);
   if(["resolve","renew","commit"].includes(action)) return review(action);

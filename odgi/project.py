@@ -98,7 +98,7 @@ def held(state):
 
 
 def renewal_enabled(state):
-    return state["version"] == 2
+    return state["version"] in (2, 4)
 
 
 def basis(view):
@@ -308,7 +308,7 @@ def run(a):
         if a.cmd == "review-policy":
             if a.require_renewal and not renewal_enabled(state):
                 # Previous applications must refuse the new policy instead of bypassing it.
-                state["version"] = 2
+                state["version"] = 4 if state["version"] == 3 else 2
                 state.pop("turn", None)
                 state["events"].append(dict(id=state["name"], action="require-renewal"))
                 save(state)

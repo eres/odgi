@@ -128,7 +128,7 @@ def load():
     checksum, _, data = path.read_bytes().partition(b"\n")
     require(checksum == digest(data).encode(), RECOVER)
     state = json.loads(data)
-    require(state["version"] in (1, 2) and state["binding"] == binding(), RECOVER)
+    require(state["version"] in (1, 2, 3, 4) and state["binding"] == binding(), RECOVER)
     return state
 
 

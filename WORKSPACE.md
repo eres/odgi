@@ -121,3 +121,11 @@ Reproduce with `python3 -B test_foundation.py` and `node check-ui.cjs`.
 An additional simulation, `node check-foundation.cjs`, needs jsdom 29 and unzip.
 Only the optional public PR browser job installs a test dependency. No live
 provider or participant is needed. The exercise has no human validation.
+
+**Compatibility.** Use a disposable project for this trial. Creating the first
+Foundation proposal requires an explicit project upgrade. Custody versions
+3 and 4 preserve standard and renewed-review policies respectively. Older
+commands cannot enforce dependent approvals and will refuse upgraded projects.
+Opening an existing project or saving notes alone leaves its version unchanged.
+Back up both project and private custody before opting in. Use the candidate
+executable for CLI work in the upgraded folder. Core exchange stays at 0.4.

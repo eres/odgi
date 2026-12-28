@@ -37,12 +37,6 @@ async function foundation(browser){
     for(const width of [390,1280]){
       await page.setViewportSize({width,height:900});
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-      if(capture && process.env.GITHUB_ACTIONS){
-        const frame=await page.screenshot({type:"jpeg",quality:72,fullPage:true});
-        console.log("::group::Visual review "+label+" "+width);
-        frame.toString("base64").match(/.{1,4000}/g).forEach(part=>console.log("FRAME-"+label+"-"+width+" "+part));
-        console.log("::endgroup::");
-      }
       if(capture)await page.screenshot({path:path.join(capture,"foundation-"+label+"-"+width+".png"),fullPage:true});
     }
   }

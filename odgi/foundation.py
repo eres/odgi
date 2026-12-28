@@ -95,6 +95,11 @@ def propose(state, q):
     if q["action"] == "outline":
         return dict(path=path, body=body, proof=proof)
     require(q["proof"] == proof and q["ack"] is True, "Review the file preview again.")
+    # Older clients cannot enforce source and parent checks. Preserve the
+    # existing renewal policy while refusing mixed-version writes.
+    if state["version"] in (1, 2):
+        require(q.get("upgrade") is True, "Confirm Foundation custody compatibility.")
+        state["version"] += 2
     file.parent.mkdir(parents=True, exist_ok=True)
     store.atomic(file, raw)
     book["records"].append(dict(id=name, kind=kind, notes=notes, parent=parent, hash=digest(raw)))

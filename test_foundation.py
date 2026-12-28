@@ -39,7 +39,10 @@ class Foundation(Installed):
         out = self.api("outline", **args)
         self.assertFalse((self.cwd / out["path"]).exists())
         self.api("propose", **args, proof=out["proof"], ack=False, refuse=True)
-        return self.api("propose", **args, proof=out["proof"], ack=True)
+        if kind == "principle":
+            self.api("propose", **args, proof=out["proof"], ack=True, refuse=True)
+            self.assertFalse((self.cwd / out["path"]).exists())
+        return self.api("propose", **args, proof=out["proof"], ack=True, upgrade=True)
 
     def test_library(self):
         plan = dict(name="tools", paths="", templates=False)
@@ -63,6 +66,7 @@ class Foundation(Installed):
         old = folder / "principle-1.md"
         old.write_text("Preserve")
         d = self.propose()
+        self.assertFalse(self.api("state")["strict"])
         self.assertEqual(old.read_text(), "Preserve")
         self.assertEqual(d["id"], "principle-2")
         self.api("configure", provider="ollama", model="fiction-only")
@@ -105,11 +109,14 @@ class Foundation(Installed):
         self.assertIn(d["choice"], self.api("journal"))
         self.assertIn("Training missing", self.api("journal"))
         old = self.api("fork", id=d["id"], stamp=self.book()["stamp"], ack=True, step="review")
+        self.call("review-policy", "--require-renewal")
+        self.assertTrue(self.api("state")["strict"])
         self.assertEqual(old["notes"]["text"], "Keep tools discoverable")
         self.assertEqual(old["log"][-1]["notes"]["text"], "Hide unavailable items")
 
     def test_transit(self):
         self.call("create", "nightbus")
+        self.call("review-policy", "--require-renewal")
         for key, value in dict(text="Keep a safe return visible", scope="Night routes",
                                reason="Avoid stranding riders", test="What if the final bus is cancelled?").items():
             self.note(key, value)
@@ -118,6 +125,7 @@ class Foundation(Installed):
         self.note("scope", "Night routes after 10pm")
         self.api("propose", **args, proof=plan["proof"], ack=True, refuse=True)
         d = self.propose()
+        self.assertTrue(self.api("state")["strict"])
         (self.cwd / d["principle"]).write_text("External edit")
         self.api("commit", id=d["id"], at=d["revision"], ack=True, refuse=True)
         self.assertNotEqual(self.book()["records"][0]["hash"],

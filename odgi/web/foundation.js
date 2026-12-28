@@ -193,13 +193,13 @@ function portable(){
 async function outline(kind){
   const args={kind,parent:parentId,stamp:data.foundation.stamp};
   const out=await api("outline",args);
-  preview={...args,proof:out.proof};
+  preview={...args,proof:out.proof,upgrade:true};
   const n=data.foundation.notes;
   modal("Review proposed "+kind,line("Text",kind==="principle"?n.text:n.guide)+line("Scope",n.scope)+
     line("Reason",n.reason)+line("Evaluation question",n.test)+
     '<p>Creates a new file in the governance folder with your notes and an open decision. Approval is separate.</p>'+
     detail("Advanced · exact path and Markdown","<pre>"+esc(data.root+"/"+out.path+"\n"+out.body)+"</pre>")+
-    form("flow-propose",ack("These notes are safe to save in this project."),"Create proposal"));
+    form("flow-propose",ack(data.foundation.records.length?"These notes are safe to save in this project.":"These notes are safe to save. I agree to upgrade this project for Foundation. Older ODGI versions will no longer open it."),"Create proposal"));
 }
 async function saveNote(value,later){
   const keys=Object.keys(prompts), next=keys[keys.indexOf(step)+1];

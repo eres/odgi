@@ -8,9 +8,10 @@ if (location.hash) {
   if(key)sessionStorage.setItem("session", key);
   history.replaceState(null, "", "/");
 }
-const titles = {home:"Overview", decisions:"Decisions", docs:"Governance", history:"Evidence & history",
+const titles = {practice:"Start or resume",home:"Overview", decisions:"Decisions", docs:"Governance", history:"Evidence & history",
                 advice:"Advisers", exchange:"Exchange", settings:"Settings"};
 const glyphs = {
+  practice:"M4 19l1-5L17 2l4 4L9 18z M3 22h18",
   home:"M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
   decisions:"M5 3h14v18H5z M9 8h6 M9 12h6 M9 16h3",
   docs:"M12 6Q6 3 2 5v14q4-2 10 1 6-3 10-1V5q-4-2-10 1v14",
@@ -123,7 +124,8 @@ function timeline(events){
 }
 function decision(){
   const d=lookup(current);
-  return link("← All decisions","decisions")+'<p class="kicker">'+esc(d.id)+' · '+status(d)+'</p>'+heading(d.choice)+reason(d)+warning()+
+  if(isFoundation(d) && stage!=="advancedDecision")return reviewPage(d);
+  return foundationContext(d)+link("← All decisions","decisions")+'<p class="kicker">'+esc(d.id)+' · '+status(d)+'</p>'+heading(d.choice)+reason(d)+warning()+
     '<div class="columns"><div><section><h2>Human review</h2>'+d.holds.map(h=>'<p class="warning">'+esc(h)+'</p>').join("")+
     '<div class="actions">'+btn("Raise objection","challenge","","danger")+btn("Revise proposal","revise")+
     (d.holds.length?btn("Record disposition","resolve"):d.renewal_required?btn("Record renewed review","renew"):"")+
@@ -168,7 +170,7 @@ function advisers(){
   }
   return heading("Advisers")+'<p class="lead">Write your own question. Only the text you choose goes to the adviser. Suggestions cannot change a decision.</p>'+warning()+
     '<div class="columns"><section><h2>Second opinion</h2>'+
-    (data.advice_paused?"<p>Resolve the objections before requesting advice.</p>":cfg&&choices.length?form("prepare",select("Open proposal","id",choices.map(d=>[d.id,d.choice]),selected)+area("Question","question"),"Preview request"):
+    (data.advice_paused?"<p>Resolve the objections before requesting advice.</p>":cfg&&choices.length?form("prepare",select("Open proposal","id",choices.map(d=>[d.id,d.choice]),selected)+area("Question","question")+link("Request an objection","flow-prompt","What is the strongest objection to this idea? ")+link("Request an alternative","flow-prompt","What alternative would protect the same outcome? "),"Preview request"):
     '<p>'+(cfg?"Open a proposal first.":"Advice is off. You can make every decision without it.")+'</p>')+
     '<p>Last exposure · '+esc(a.last_exposure)+'<br>Turn · '+esc(a.turn||"none")+'</p>'+
     (a.turn?btn("Cancel active request","cancel"):"")+'</section><aside><section><h2>Provider</h2>'+
@@ -202,14 +204,15 @@ function setup(){
     area("Purpose for the starter files","purpose","",true)+
     area("Existing Markdown paths, one per line","paths","",true)+'<p>Use paths within this project. Existing files keep their contents. Nothing is committed or sent.</p>',"Preview setup")+'</div>';
 }
-const views={home,decisions:()=>heading("Decisions",newIdea)+warning()+decisions(data.decisions),
+const views={practice,home,decisions:()=>heading("Decisions",newIdea)+warning()+decisions(data.decisions),
   docs,history:historyView,advice:advisers,exchange,settings,document:editor,decision};
 async function show(next=route,id=current,message=""){
-  if(dirty&&!confirm("Discard the unsaved document draft?")) return;
+  if(dirty&&!confirm("Discard the unsaved draft?")) return;
   const ticket=++serial;
   const state=await api("state");
   const file=next==="document"?await api("open",{path:id}):null;
   if(ticket!==serial)return;
+  if(ticket===1 && state.foundation && (state.foundation.original!==null || Object.keys(state.foundation.notes).length)) next="practice";
   data=state; route=next; current=id; doc=file;dirty=false;
   $("#project").textContent=data.name||"New project";
   const active=route==="document"?"docs":route==="decision"?"decisions":route;
@@ -217,7 +220,9 @@ async function show(next=route,id=current,message=""){
   $("#nav [data-act="+active+"]")?.setAttribute("aria-current","page");
   $("#nav").classList.remove("shown");
   $("#menu").setAttribute("aria-expanded","false");
-  page.innerHTML=data.setup?setup():views[route]();
+  const quiet=route==="practice" || !!data.setup || (route==="decision" && isFoundation(lookup(current)) && stage!=="advancedDecision");
+  document.body.classList.toggle("quiet",quiet);
+  page.innerHTML=data.setup?(data.setup==="resume"?setup():begin()):views[route]();
   document.title=(titles[active]||"Workspace")+" · ODGI";
   if(file)$(".editor").value=file.text;
   if($('[name="direct"]'))$('[name="direct"]').checked=!!data.adviser.configured?.direct;
@@ -225,20 +230,21 @@ async function show(next=route,id=current,message=""){
   window.scrollTo(0,0);
   feedback(message);
 }
-function proposal(revising){
+function proposal(revising,source){
   if(!data.documents.length) return modal("Start with a principle","<p>Create or map a Markdown document before proposing a change.</p>"+btn("Add document","addDoc"));
   const d=revising?lookup(current):null;
   modal(revising?"Revise proposal":"New proposal",form(revising?"revise":"add",
     area("What would you change?","choice",d?.choice)+area("Why? Include alternatives you considered.","reason",d?.reason)+
     (d?"<p>Revising reopens the decision and keeps every objection.</p>":
-    select("Governing document","principle",data.documents.map(p=>[p,p]),data.documents.find(p=>/principle/i.test(p)))+
-    field("Short ID","id","","Use a unique lowercase name without spaces.")),revising?"Reopen with changes":"Save proposal"));
+    detail("Advanced · document and ID",select("Governing document","principle",data.documents.map(p=>[p,p]),source||data.documents.find(p=>/principle/i.test(p)))+
+    field("Short ID","id",suggestId(),"Use a unique lowercase name without spaces."))),revising?"Reopen with changes":"Save proposal"));
 }
 function review(action){
   const d=lookup(current), commit=action==="commit";
   if(commit && data.paused)return modal("Confirmation paused",warning()+"<p>Open the listed decision to inspect the objection or the required review.</p>");
+  if(commit && isFoundation(d) && !eligible(isFoundation(d)))return modal("Review changes",foundationContext(d)+"<p>Restore the original proposal and its confirmed parent, or start a new draft.</p>");
   modal(commit?"Confirm this decision?":"Record independent review",warning()+
-    '<h3>'+esc(d.choice)+'</h3>'+reason(d)+files(d)+
+    foundationContext(d)+'<h3>'+esc(d.choice)+'</h3>'+reason(d)+(isFoundation(d)?detail("Advanced · files and evidence",files(d)):files(d))+
     '<p>Product check · '+esc(d.product.finding)+'</p>'+detail("Observation and fingerprint",pretty(d.product))+
     d.holds.map(h=>'<p class="warning">'+esc(h)+'</p>').join("")+
     form(action,commit?ack("I have authority, reviewed the evidence or value basis and alternatives, and take responsibility for this decision."):
@@ -254,7 +260,8 @@ async function cancel(){
 async function act(action,id){
   if(dialog.open && !["cancel","reject","redirect"].includes(action)) close();
   if(Object.hasOwn(titles,action)||action==="document"||action==="decision") return show(action,id);
-  if(action==="new"||action==="revise") return proposal(action==="revise");
+  if(action.startsWith("flow-"))return flowAction(action.slice(5),id);
+  if(action==="new"||action==="revise") return proposal(action==="revise",id);
   if(["resolve","renew","commit"].includes(action)) return review(action);
   if(action==="inspect"){
     const [decision,path,hash]=JSON.parse(id);
@@ -280,13 +287,14 @@ async function submit(f){
   const a=f.dataset.form, args=Object.fromEntries(new FormData(f));
   for(const box of f.querySelectorAll('[type="checkbox"]'))args[box.name]=box.checked;
   if(f.elements.ack)f.elements.ack.checked=false;
+  if(a.startsWith("flow-"))return flowSubmit(a.slice(5),args);
   if(a==="plan"){
     const result=await api(a,args);
     preview={...args,proof:result.proof};
     return modal("Review setup",planSummary(result.report)+form("apply",ack("Create missing files and private custody in these locations."),"Apply setup"));
   }
   if(a==="apply"){
-    await api(a,{...preview,...args});close();return show("home","","Workspace ready.");
+    await api(a,{...preview,...args});close();return show(startRoute?"practice":"home","","Workspace ready.");
   }
   if(a==="save"){
     await api(a,{...args,path:doc.path,hash:doc.hash}); dirty=false;return show(route,current,"Document saved.");
@@ -362,7 +370,7 @@ async function dismiss(){
 $("#close").onclick=dismiss;
 dialog.oncancel=e=>{e.preventDefault();dismiss();};
 document.addEventListener("input",e=>{
-  if(e.target.matches(".editor")) dirty=true;
+  if(e.target.matches(".editor, .note")) dirty=true;
   const form=e.target.form;
   if(form?.elements.ack && e.target.name!=="ack")form.elements.ack.checked=false;
   if(e.target.name==="operation")form.querySelector("button").textContent=e.target.selectedOptions[0].textContent;

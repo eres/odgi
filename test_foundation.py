@@ -1,0 +1,108 @@
+"""Fictional exercises through the installed dispatch boundary, without a listening socket."""
+import json
+import subprocess
+import sys
+import unittest
+
+from test_project import Installed
+
+DISPATCH = """
+import json, sys, os
+os.umask(0o077)
+sys.path.insert(0,sys.argv[1])
+from odgi import ui, store
+try:
+    output = ui.dispatch(json.load(sys.stdin), lambda x: print(json.dumps(x)))
+    if output is not None: print(json.dumps(output))
+except store.Refusal as e:
+    print(json.dumps({"refusal":str(e)}))
+"""
+
+
+class Foundation(Installed):
+    def api(self, action, refuse=False, **args):
+        p = subprocess.run([sys.executable, "-IB", "-c", DISPATCH, self.app], cwd=self.cwd,
+                           env=self.env, input=json.dumps(dict(action=action, **args)),
+                           text=True, capture_output=True, check=True)
+        out = json.loads(p.stdout)
+        self.assertEqual("refusal" in out, refuse, out)
+        return out
+
+    def book(self):
+        return self.api("state")["foundation"]
+
+    def note(self, key, value):
+        return self.api("note", stamp=self.book()["stamp"], field=key, value=value, step="review")
+
+    def propose(self, kind="principle", parent=""):
+        args = dict(stamp=self.book()["stamp"], kind=kind, parent=parent)
+        out = self.api("outline", **args)
+        self.assertFalse((self.cwd / out["path"]).exists())
+        self.api("propose", **args, proof=out["proof"], ack=False, refuse=True)
+        return self.api("propose", **args, proof=out["proof"], ack=True)
+
+    def test_library(self):
+        plan = dict(name="tools", paths="", templates=False)
+        preview = self.api("plan", **plan)
+        self.assertEqual(list(self.cwd.iterdir()), [])
+        self.api("apply", **plan, proof=preview["proof"], ack=True)
+        original = "  Find a ladder.\nEven on loan.  "
+        first = self.note("intent", original)
+        self.note("intent", "Find any tool")
+        self.assertEqual(self.book()["original"], original)
+        self.api("note", stamp=first["stamp"], field="intent", value="lost", step="text", refuse=True)
+        for key, value in dict(text="Keep loans discoverable", scope="Active inventory",
+                               reason="Planning matters", test="Can I find a borrowed ladder?",
+                               first="Show a due date", second="Keep a directory").items():
+            self.note(key, value)
+        self.api("outcome", stamp=self.book()["stamp"], outcome="Deferred", why="Check training", step="review")
+        self.note("text", "Keep tools discoverable")
+        self.assertEqual(self.book()["log"][0]["notes"]["text"], "Keep loans discoverable")
+        folder = self.cwd / "governance"
+        folder.mkdir()
+        old = folder / "principle-1.md"
+        old.write_text("Preserve")
+        d = self.propose()
+        self.assertEqual(old.read_text(), "Preserve")
+        self.assertEqual(d["id"], "principle-2")
+        self.call("decision", "challenge", d["id"], "Training missing")
+        held = self.api("state")["decisions"][0]
+        self.api("commit", id=d["id"], at=held["revision"], ack=True, refuse=True)
+        self.api("resolve", id=d["id"], at=held["revision"], disposition="Simulated outside review", ack=True)
+        current = self.result("decision", "show", d["id"])
+        self.assertEqual(current["standing"], "open")
+        self.call("decision", "commit", d["id"], "--at", current["revision"], "--confirm")
+        self.note("guide", "Show loan status")
+        g = self.propose("guideline", d["id"])
+        self.assertEqual(g["standing"], "open")
+        self.api("commit", id=g["id"], at=g["revision"], ack=True)
+        self.note("text", "Hide unavailable items")
+        self.assertEqual(self.book()["records"][0]["notes"]["text"], d["choice"])
+        self.assertIn(d["choice"], self.api("journal"))
+        self.assertIn("Training missing", self.api("journal"))
+
+    def test_transit(self):
+        self.call("create", "nightbus")
+        for key, value in dict(text="Keep a safe return visible", scope="Night routes",
+                               reason="Avoid stranding riders", test="What if the final bus is cancelled?").items():
+            self.note(key, value)
+        args = dict(stamp=self.book()["stamp"], kind="principle")
+        plan = self.api("outline", **args)
+        self.note("scope", "Night routes after 10pm")
+        self.api("propose", **args, proof=plan["proof"], ack=True, refuse=True)
+        d = self.propose()
+        (self.cwd / d["principle"]).write_text("External edit")
+        self.api("commit", id=d["id"], at=d["revision"], ack=True, refuse=True)
+        self.assertNotEqual(self.book()["records"][0]["hash"],
+                            self.api("state")["decisions"][0]["current"][d["principle"]])
+        self.cwd = self.base / "second"
+        self.cwd.mkdir()
+        self.call("create", "other")
+        self.assertFalse(self.book()["notes"])
+        self.assertFalse(self.book()["records"])
+        for name in ("authority-and-scope", "design-principles", "design-intelligence"):
+            self.assertIn("Discussion draft", self.api("guide", name=name)["text"])
+
+
+if __name__ == "__main__":
+    unittest.main()

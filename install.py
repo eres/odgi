@@ -5,8 +5,8 @@ from zipfile import ZipFile
 
 from package import verified
 
-MODULES = ("__init__", "exchange", "store", "project", "starter", "advice", "ui")
-ASSETS = ["odgi/web/" + name for name in ("index.html", "app.js", "style.css")]
+MODULES = ("__init__", "exchange", "store", "project", "starter", "advice", "foundation", "ui")
+ASSETS = ["odgi/web/" + name for name in ("index.html", "app.js", "foundation.js", "style.css")]
 
 
 def install(path):
@@ -16,6 +16,9 @@ def install(path):
         with ZipFile(out, "w") as app:
             for name in [f"odgi/{module}.py" for module in MODULES] + ASSETS + ["NOTICE", "LICENSE"]:
                 app.writestr(name, files[name])
+            for name in files:
+                if name.startswith("docs/practice/"):
+                    app.writestr("odgi/" + name, files[name])
             app.writestr("__main__.py", "from odgi.project import main\nmain()\n")
     path.chmod(0o755)
 

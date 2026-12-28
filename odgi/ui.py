@@ -8,11 +8,12 @@ import secrets
 from types import SimpleNamespace
 import webbrowser
 
-from . import advice, project, starter, store
+from . import advice, foundation, project, starter, store
 from .store import Refusal, digest, encode, locked, require
 
 OLLAMA = "http://127.0.0.1:11434/api/generate"
 ASSETS = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
+          "/foundation.js": ("foundation.js", "text/javascript"),
           "/style.css": ("style.css", "text/css")}
 
 
@@ -120,7 +121,7 @@ def view():
                     advice_paused=project.held(state), root=root, custody=str(location), name=state["name"], purpose=purpose,
                     documents=docs, product=project.product(state), events=state["events"],
                     strict=project.renewal_enabled(state),
-                    decisions=decisions,
+                    decisions=decisions, foundation=foundation.notebook(state),
                     adviser=advice.manage(state, SimpleNamespace(op="list")))
 
 
@@ -129,8 +130,20 @@ def dispatch(q, present):
     require(isinstance(action, str) and all(type(v) in (str, bool) for v in q.values()), "Invalid request.")
     if action in ("apply", "save", "commit", "resolve", "renew", "send", "release", "import", "read", "withdraw"):
         require(q.get("ack") is True, "Explicit confirmation required.")
+    if action == "guide":
+        name = q["name"]
+        require(name in ("authority-and-scope", "design-intelligence", "design-principles"), "Unknown guide.")
+        guide = resources.files("odgi").joinpath("docs").joinpath("practice").joinpath(name + ".md")
+        if not guide.is_file():
+            guide = Path(__file__).resolve().parent.parent / "docs" / "practice" / (name + ".md")
+        return dict(text=guide.read_text(encoding="utf-8"))
     if action == "state":
         return view()
+    if action in ("note", "outcome", "outline", "propose"):
+        with locked() as state:
+            if action in ("note", "outcome"):
+                return foundation.write(state, q)
+            return foundation.propose(state, q)
     if action in ("plan", "apply"):
         return setup(q)
     if action in ("create", "map", "open", "save"):

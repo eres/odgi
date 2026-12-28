@@ -76,3 +76,48 @@ Set CAPTURE_DIR to an existing private output folder to capture the original
 fictional lettering workshop. The script installs the zipapp in a temporary
 home. No model, package manager, service credential or study data is needed.
 [Case study and accessibility notes](SELF-GOVERNANCE.md)
+
+## Foundation candidate · three minutes on a Mac
+
+In a trusted checkout of the candidate, with Python 3.9 or later, paste these
+lines in Terminal. They install a separate copy, leaving your usual command
+and projects untouched.
+
+```sh
+trial="$(mktemp -d)" && python3 -B install.py "$trial/odgi" &&
+mkdir "$trial/tools" && cd "$trial/tools" && "$trial/odgi" ui
+```
+
+1. Choose **Start with an idea**. Preview the local record, create the project
+   and write “Neighbors should find a ladder even on loan.” Save for later or
+   skip prompts. Returning to an earlier question lets you edit its note.
+2. Try “Keep active tools discoverable” for the promise, “Catalog” for scope,
+   “People plan repairs ahead” for the reason and “Can I find the last ladder
+   when borrowed?” for the check. Review the file preview. Creating a proposal
+   keeps it open. Use **Review & confirm** only if authorized. A guideline
+   such as “Label borrowed tools” needs its own decision.
+3. Stop with Control+C and run `"$trial/odgi" ui` in the same folder and shell.
+   Try **Evaluate a change**. Compare hiding a borrowed ladder with the
+   confirmed principle. Inspect the evidence and raise a concern if needed.
+
+For lasting work use a persistent folder you own. Each folder has its own
+practice. Open another with the same executable from that folder. The full
+workspace and original setup are available via Menu and Advanced setup.
+Discovery, Inheritance and Evaluation offer manual guide exercises and links
+to real tools. There is no automated audit or inheritance.
+
+Notes save on explicit save or continue. Skip leaves an existing answer alone.
+Deferring or rejecting records the working draft only. Proposals create new
+Markdown files, including the notes shown in their previews. Keep sensitive
+content out of them. Interrupted writes can leave an unlinked proposal file.
+Inspect it before retrying. A fresh proposal uses a new path. Earlier decisions
+remain separate, with no automatic revocation or conflict resolution. A CLI
+revision reopens its decision. Restore changed sources before relying on them.
+The private reading copy includes original intent, draft, status, evidence
+fingerprints and journal. It stays readable without ODGI. Treat it as a dated,
+sensitive snapshot and verify current authority separately.
+
+Reproduce with `python3 -B test_foundation.py` and `node check-ui.cjs`.
+An additional simulation, `node check-foundation.cjs`, needs jsdom 29 and unzip.
+Only the optional public PR browser job installs a test dependency. No live
+provider or participant is needed. The exercise has no human validation.

@@ -99,3 +99,22 @@ textarea.editor {min-height:21rem; font:1.05rem/1.65 ui-monospace,Menlo,monospac
   .lead {font-size:1.22rem; margin-bottom:1.8rem}
 }
 @media(prefers-reduced-motion:reduce) {* {transition:none!important; animation:none!important;scroll-behavior:auto!important}}
+
+/* A single reading column. Full project tools remain one menu away. */
+body.quiet {display:block}
+.quiet header {position:static; height:auto; flex-direction:row; flex-wrap:wrap; justify-content:space-between; align-items:center; padding:1rem 5%; border:0; background:transparent}
+.quiet :is(.full,.local),.quiet nav:not(.shown),.quiet header:has(nav:empty) #menu {display:none}
+.quiet #menu {display:block}
+.quiet nav {width:100%}
+.quiet nav button {width:auto}
+.quiet main {max-width:54rem}
+.quiet .bar {margin-bottom:clamp(1.5rem,5vw,4rem)}
+.paper .entry {padding:1.2rem .6rem}
+.paper .entry b {font-size:clamp(1.4rem,3vw,1.8rem)}
+.paper .entry span,.thought p {display:block; white-space:pre-wrap}
+.paper .entry small {font-size:1rem}
+.paper .note {min-height:10rem; font:1.25rem/1.55 var(--serif); padding:1rem}
+.paper .heading {margin:1rem 0 1.7rem}
+.paper .actions {margin-bottom:2rem}
+.paper h2,.reading h3 {margin-top:1.6rem}
+.reading {font:1.15rem/1.6 var(--serif)}

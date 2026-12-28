@@ -32,6 +32,7 @@ jobs:
           python3 -B cli.py transcript
           python3 -B cli.py exchange | python3 -B reader.py seed.b
           python3 -B test_foundation.py -v
+          python3 -B test_sources.py -v
   browser:
     if: github.event.repository.private == false && github.event_name == 'pull_request'
     runs-on: ubuntu-latest

@@ -1,10 +1,10 @@
 "use strict";
 // Keep the notebook independent of provider settings, chat and browser storage.
 const paths = {
-  Foundation:["Start with an idea","Turn a rough note into a promise you can test."],
-  Discovery:["Investigate existing designs","Compare a pattern with a counterexample."],
-  Inheritance:["Examine shared commitments","Find out which promises apply here."],
-  Evaluation:["Evaluate a change","Check a specific design against a promise."]
+  Foundation:["Start with an idea","Write a promise you can test."],
+  Discovery:["Investigate existing designs","See what the evidence supports."],
+  Inheritance:["Examine shared commitments","Decide which promises apply."],
+  Evaluation:["Evaluate a change","Test a design against a promise."]
 };
 const prompts = {
   intent:["What’s your idea?","Write it as you would tell a colleague. Your first saved wording stays with the project."],
@@ -121,20 +121,20 @@ function desk(){
   const canGuide=same && exact(r) && !data.paused;
   const objections=data.decisions.flatMap(d=>d.holds);
   const next=data.paused?"Review the pause":pending.length?"Review your proposal":r?"Test a change":"Continue your note";
-  return pane(back()+heading("Foundation")+warning()+summary()+
-    '<h2>Next · '+next+'</h2><div class="actions">'+
+  return pane(back()+(r?'<h1 class="kicker">Foundation</h1>':heading("Foundation"))+warning()+summary()+
+    (r&&!pending.length&&!data.paused?'':'<h2>Next · '+next+'</h2>')+'<div class="actions">'+
     (pending.length?btn("Review proposal","decision",pending.at(-1).id,"primary"):
       r?flow("Evaluate a change","choose","Evaluation","primary"):"")+
     (canGuide?flow("Draft a guideline","guideline",r.id):"")+
     (b.step!=="review"?flow("Resume note","step",b.step):"")+flow("Review notes","step","review")+
-    (r?link("Inspect or object","decision",r.id):"")+'</div>'+
+    '</div>'+
     b.records.filter(x=>x!==r).reverse().map(x=>{
       const d=lookup(x.id);
       return '<div class="event"><span class="state">'+x.kind+' · '+status(d)+(eligible(x)?"":" · check source or parent")+'</span>'+
         line("Decision",d.choice)+link("Inspect or object","decision",d.id)+
         (d.standing==="open"&&!data.advice_paused?link("Optional second opinion","ask",d.id):"")+'</div>';
     }).join("")+
-    '<h2>Evidence & dissent</h2>'+line("Product check",({unconfigured:"No check set up yet.",indeterminate:"Observation unavailable.",pass:"Check passed.",fail:"Check failed."})[data.product.finding])+
+    '<h2>Evidence & dissent</h2>'+(r?link("Inspect or object","decision",r.id):"")+line("Product check",({unconfigured:"No check set up yet.",indeterminate:"Observation unavailable.",pass:"Check passed.",fail:"Check failed."})[data.product.finding])+
     data.decisions.map(d=>Object.keys(d.evidence).map(k=>line(d.choice,d.evidence[k]===d.current[k]?"Attachment matches":"Changed or missing")).join("")).join("")+
     (objections.length?objections.map(o=>line("Objection",o)).join(""):"<p>No open objections.</p>")+
     link("Inspect evidence and history","history")+detail("Original intent and earlier drafts",line("Original",b.original)+
@@ -175,7 +175,7 @@ function portable(){
   const block=(label,value)=>value?"\n## "+label+"\n\n    "+value.replaceAll("\n","\n    ")+"\n":"";
   return "# Private project snapshot · "+data.name+"\n\n"+new Date().toISOString()+
     "\n\n"+(data.paused?"Paused. Review outstanding objections or renewals.":"Check current authority before use.")+
-    block("Original intent",b.original)+sourceNotes()+
+    block("Original intent",b.original)+
     Object.entries(prompts).map(([k,[label]])=>block("Working note · "+label,b.notes[k])).join("")+
     b.log.map(l=>block(l.outcome,JSON.stringify(l.notes))+block("Why",l.why)).join("")+
     b.records.map(r=>{
@@ -223,7 +223,7 @@ async function flowAction(action,id){
     const state=await api("state");
     if(state.foundation.stamp!==data.foundation.stamp)throw Error("Project changed. Refresh first.");
     data=state;
-    return modal("Private reading copy","<p>Includes drafts, objections and the full journal. Keep the download private. This dated snapshot cannot transfer authority.</p>"+
+    return modal("Private reading copy","<p>Includes drafts, objections and the full journal. The separate source inventory is excluded. Keep the download private. This dated snapshot cannot transfer authority.</p>"+
       form("flow-download",ack("Save this private copy in my browser downloads."),"Download copy"));
   }
   if(action==="fork"){

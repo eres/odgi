@@ -135,7 +135,7 @@ def dispatch(q, present):
         return sources.choose_project()
     if action == "classify":
         return sources.classify_selection(q)
-    if action in ("browse", "inspect-source", "save-sources"):
+    if action in ("browse", "inspect-source", "save-sources", "edit-source"):
         with locked() as state:
             return sources.dispatch(state, q)
     if action == "guide":

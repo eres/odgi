@@ -200,3 +200,19 @@ dialog section {margin-bottom:1.1rem}
   #drop {padding:1.5rem .5rem}
   #switcher,.quiet #menu {font-size:.87rem;padding:.38rem}
 }
+.paper button.link {text-decoration:underline;text-decoration-color:#94928c;text-underline-offset:.28em}
+.paper button.link:hover {text-decoration-color:currentColor}
+.paper .entry.source-entry b {font:550 1.1rem/1.45 system-ui;letter-spacing:-.02em}
+.paper .source-entry .row {display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
+.paper .source-entry small {font-size:.92rem}
+.paper .source-entry > span:last-child:not(.row) {margin-top:.45rem}
+.paper:not(:has(.index)) h1.kicker {font:600 .83rem/1.5 system-ui;letter-spacing:.08em;margin:1.2rem 0 .7rem}
+.paper .promise {font-size:clamp(1.85rem,3.5vw,2.7rem);line-height:1.15;letter-spacing:-.032em;text-wrap:pretty}
+@media(max-width:620px) {
+  .paper .index h1 {text-wrap:balance}
+  .paper .actions {gap:.35rem;align-items:center}
+  .paper .actions .primary {width:100%;justify-content:center}
+  .paper .actions button {font-size:.94rem}
+  .paper .actions:has(.primary) {justify-content:space-between}
+  .paper .index .entry small {text-wrap:pretty}
+}

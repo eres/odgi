@@ -9,6 +9,8 @@ import secrets
 import stat
 import subprocess
 import sys
+import select
+import webbrowser
 import unicodedata
 
 from .store import Refusal, digest, encode, require, save
@@ -25,7 +27,7 @@ SENSITIVE = re.compile(r"(^|[-_. /])(private|personal|secrets?|passwords?|passwd
                        r"config|settings|secreto|privado|backup)([-_. /]|$)", re.I)
 RULES = [
     ("Principles", r"princip|guideline|commitment|values|pautas"),
-    ("Decisions", r"decision|adr[-/]|rationale|tradeoff"),
+    ("Decisions", r"decisi[oó]n|adr[-/]|rationale|tradeoff"),
     ("Evidence", r"eviden|observ|audit|test[-_ ]result|screenshot|captura"),
     ("Research", r"research|investig|interview|study|usability"),
     ("Product", r"product|roadmap|brief|mvp|readme|vision|editorial|experience|requirements"),
@@ -53,25 +55,28 @@ def classify(name):
 def catalog():
     """Names only. Work is bounded even on a large checkout."""
     files, skipped, remaining = [], 0, 12000
-    queue = [(Path.cwd(), "")]
-    while queue and remaining > 0 and len(files) < 500:
-        directory, prefix = queue.pop(0)
-        try:
-            if directory.resolve() != directory:
-                continue
-            with os.scandir(directory) as entries:
-                for entry in entries:
-                    remaining -= 1
-                    if remaining <= 0 or len(files) >= 500:
-                        break
-                    name = prefix + entry.name
+    def visit(fd, prefix, depth):
+        nonlocal remaining, skipped
+        with os.scandir(fd) as entries:
+            for entry in entries:
+                remaining -= 1
+                if remaining <= 0 or len(files) >= 500:
+                    return
+                name = prefix + entry.name
+                try:
                     if (entry.name.startswith(".") or entry.name.casefold() in EXCLUDED
                             or SENSITIVE.search(name) or entry.is_symlink()):
                         skipped += 1
                         continue
                     if entry.is_dir(follow_symlinks=False):
-                        if name.count("/") < 9:
-                            queue.append((Path(entry.path), name + "/"))
+                        if depth >= 9:
+                            skipped += 1
+                            continue
+                        child = os.open(entry.name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fd)
+                        try:
+                            visit(child, name + "/", depth + 1)
+                        finally:
+                            os.close(child)
                     elif allowed(name):
                         info = entry.stat(follow_symlinks=False)
                         if usable(info):
@@ -79,8 +84,13 @@ def catalog():
                             files.append(dict(name=name, category=category, match=match, size=info.st_size))
                         else:
                             skipped += 1
-        except (OSError, RuntimeError):
-            skipped += 1
+                except OSError:
+                    skipped += 1
+    root = os.open(".", os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        visit(root, "", 0)
+    finally:
+        os.close(root)
     return dict(files=sorted(files, key=lambda f: (f["category"] == "Other", f["name"].casefold())),
                 skipped=skipped, limited=remaining <= 0 or len(files) >= 500)
 
@@ -122,7 +132,24 @@ def contents(item):
         raise Refusal("Unreadable copy.") from None
 
 
-def preview(item):
+def pdf_page(raw):
+    """Optional local first-page raster. Never embed an active PDF in the UI."""
+    for tool in ("/usr/bin/pdftoppm", "/opt/homebrew/bin/pdftoppm", "/usr/local/bin/pdftoppm"):
+        if not os.access(tool, os.X_OK):
+            continue
+        try:
+            result = subprocess.run([tool, "-singlefile", "-f", "1", "-l", "1", "-scale-to", "900",
+                                     "-png", "-"], input=raw, stdout=subprocess.PIPE, cwd="/",
+                                    stderr=subprocess.DEVNULL, timeout=5, env={"PATH": "/usr/bin:/bin"})
+            if result.returncode == 0 and result.stdout.startswith(b"\x89PNG"):
+                return "data:image/png;base64," + base64.b64encode(result.stdout).decode()
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+        break
+    return None
+
+
+def preview(item, render=True):
     name = item["name"]
     require(allowed(name), "Unsupported or excluded source.")
     raw = contents(item)
@@ -131,12 +158,20 @@ def preview(item):
     category, match = classify(name)
     result = dict(name=name, size=len(raw), hash=digest(raw), mode=item["mode"], category=category, match=match)
     if suffix == ".pdf":
-        require(re.match(rb"%PDF-[12]\.\d", raw), "Invalid PDF header.")
+        require(re.match(rb"%PDF-[12]\.\d", raw) and b"%%EOF" in raw[-2048:], "Incomplete PDF.")
         result["pdf"] = raw[:8].decode()
+        if render:
+            result["page"] = pdf_page(raw)
         result["pages"] = len(re.findall(rb"/Type\s*/Page\b", raw))
     elif suffix in (".jpg", ".jpeg", ".png"):
         png = suffix == ".png"
         require(raw.startswith(b"\x89PNG\r\n\x1a\n" if png else b"\xff\xd8\xff"), "Invalid image header.")
+        if png:
+            require(raw[12:16] == b"IHDR" and b"IEND" in raw[-16:] and
+                    0 < int.from_bytes(raw[16:20], "big") * int.from_bytes(raw[20:24], "big") <= 24000000,
+                    "Choose a complete PNG up to 24 megapixels.")
+        else:
+            require(len(raw) > 32 and raw.endswith(b"\xff\xd9"), "Incomplete JPEG.")
         result["image"] = ("data:image/png;base64," if png else "data:image/jpeg;base64,") + base64.b64encode(raw).decode()
     else:
         try:
@@ -146,6 +181,9 @@ def preview(item):
         require("\x00" not in text, "Binary text is unsupported.")
         require(not re.search(r"-----BEGIN [A-Z ]*PRIVATE KEY-----|(?:ghp_|github_pat_|sk-)[\w-]{16,}|"
                               r"(?i:[\"']?(?:api[_-]?key|password|access[_-]?token|client[_-]?secret)[\"']?\s*[:=]\s*\S+)", text),
+                "Possible credentials. Use a cleared excerpt instead.")
+        require(not re.search(r"(?i)\b(?:authorization\s*:\s*(?:basic|bearer)|(?:refresh[_-]?)?token[\"']?\s*[:=]|"
+                              r"(?:password|api[_-]?key|secret|token|access[_-]?token)[\"']?\s*[,;])", text),
                 "Possible credentials. Use a cleared excerpt instead.")
         result.update(text=text[:12000], truncated=len(text) > 12000)
     return result
@@ -184,6 +222,15 @@ def dispatch(state, q):
         require(item["hash"] == result["hash"], "Source changed. Review a replacement before using it.")
         return result
     require(q.get("ack") is True and q["stamp"] == stamp(state), "Review the current source list first.")
+    if action == "edit-source":
+        item = next((i for i in items if i["id"] == q["id"]), None)
+        require(item and q["category"] in CATEGORIES and q["kind"] in KINDS and
+                isinstance(q["note"], str) and len(q["note"]) <= 3000, "Check the source and note.")
+        item.update(category=q["category"], kind=q["kind"], note=q["note"])
+        state["source_version"] += 1
+        state.pop("turn", None)
+        save(state)
+        return inventory(state)
     target = q.get("target")
     retained = [i for i in items if i["id"] != target]
     require(not target or len(retained) < len(items), "Unknown source.")
@@ -192,7 +239,7 @@ def dispatch(state, q):
             "Choose up to 30 sources. Replace one at a time.")
     for row in rows:
         require(isinstance(row, dict) and all(isinstance(v, str) for v in row.values()), "Invalid source.")
-        checked = preview(row)
+        checked = preview(row, render=False)
         require(checked["hash"] == row["hash"], "Source changed. Review the new content first.")
         require(row["category"] in CATEGORIES and row["kind"] in KINDS and len(row["note"]) <= 3000,
                 "Check the category and note (up to 3000 characters).")
@@ -226,8 +273,22 @@ def choose_project():
     require(path.is_absolute() and path.is_dir() and path.resolve() != Path.home().resolve(), "Select a project folder.")
     app = Path(sys.argv[0]).resolve()
     require(app.is_file() and app.read_bytes().startswith(b"#!/bin/sh"), "Open the installed app first.")
-    subprocess.Popen([sys.executable, "-IB", str(app), "ui"], cwd=path, stdin=subprocess.DEVNULL)
-    return dict(opened=True)
+    child = subprocess.Popen([sys.executable, "-IB", str(app), "ui", "--no-open"], cwd=path,
+                             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE)
+    try:
+        with child.stdout as stream:
+            require(select.select([stream], [], [], 10)[0], "Project startup timed out.")
+            stream.readline()
+            url = stream.readline().decode().strip()
+            require(re.fullmatch(r"http://127[.]0[.]0[.]1:[0-9]+/#[0-9a-f]{64}", url),
+                    "Cannot open this folder. Check access and the project backup.")
+        require(webbrowser.open_new_tab(url), "No browser available. Use the launcher directly.")
+        return dict(opened=True)
+    except Exception:
+        if child.poll() is None:
+            child.terminate()
+        child.wait(timeout=5)
+        raise
 
 
 def classify_selection(q):

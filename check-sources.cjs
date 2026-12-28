@@ -47,6 +47,7 @@ async function research(browser,session,home,cli){
   await dialog.locator("textarea").fill("Do readers need a larger text option?");
   await dialog.locator("select").last().selectOption("Open question");
   await confirm("Add sources");
+  await p.getByText("Add sources",{exact:true}).click();
   await choose("Choose files",[path.join(folder,"Research.csv")]);
   await p.keyboard.press("Escape");await dialog.waitFor({state:"hidden"});
   assert.equal(await p.locator(".paper .entry").count(),1);
@@ -59,6 +60,7 @@ async function research(browser,session,home,cli){
   await p.setViewportSize({width:390,height:844});
   await capturePage(p,"sources-390");
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await p.getByText("Add sources",{exact:true}).click();
   await p.locator("#drop").evaluate(el=>{
     const dt=new DataTransfer();
     dt.items.add(new File(["sample"],"Sample.txt",{type:"text/plain"}));

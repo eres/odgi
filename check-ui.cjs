@@ -75,6 +75,12 @@ async function foundation(browser){
   await page.getByText("principle · Confirmed",{exact:true}).waitFor();
   await page.reload();await page.getByText("Draft a guideline",{exact:true}).waitFor();
   await shots("return");
+  await click("Save a readable copy");
+  const saved=page.waitForEvent("download");
+  await confirm("Download copy");
+  const snapshot=fs.readFileSync(await (await saved).path(),"utf8");
+  assert(snapshot.includes("Keep active tools discoverable even on loan.") && snapshot.includes("People plan repairs in advance."));
+  assert(snapshot.includes("Can someone find a borrowed ladder?") && snapshot.includes("Share tools."));
   await click("Draft a guideline");assert.equal(await note.inputValue(),"Label borrowed tools");
   await click("Save & preview guideline");await confirm("Create proposal");
   await click("Review & confirm");await confirm("Confirm decision");

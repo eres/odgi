@@ -124,7 +124,7 @@ function timeline(events){
 }
 function decision(){
   const d=lookup(current);
-  if(isFoundation(d) && stage!=="advancedDecision")return reviewPage(d);
+  if(isFoundation(d))return reviewPage(d);
   return foundationContext(d)+link("← All decisions","decisions")+'<p class="kicker">'+esc(d.id)+' · '+status(d)+'</p>'+heading(d.choice)+reason(d)+warning()+
     '<div class="columns"><div><section><h2>Human review</h2>'+d.holds.map(h=>'<p class="warning">'+esc(h)+'</p>').join("")+
     '<div class="actions">'+btn("Raise objection","challenge","","danger")+btn("Revise proposal","revise")+
@@ -214,13 +214,13 @@ async function show(next=route,id=current,message=""){
   if(ticket!==serial)return;
   if(ticket===1 && state.foundation && (state.foundation.original!==null || Object.keys(state.foundation.notes).length)) next="practice";
   data=state; route=next; current=id; doc=file;dirty=false;
-  $("#project").textContent=data.name||"New project";
+  $("#project").textContent=data.setup?"New project":route==="practice"?data.root.split("/").pop():data.name;
   const active=route==="document"?"docs":route==="decision"?"decisions":route;
   $("#nav").innerHTML=data.setup?"":Object.entries(titles).map(([k,v])=>btn(icon(k)+v,k)).join("");
   $("#nav [data-act="+active+"]")?.setAttribute("aria-current","page");
   $("#nav").classList.remove("shown");
   $("#menu").setAttribute("aria-expanded","false");
-  const quiet=route==="practice" || !!data.setup || (route==="decision" && isFoundation(lookup(current)) && stage!=="advancedDecision");
+  const quiet=route==="practice" || !!data.setup || (route==="decision" && isFoundation(lookup(current)));
   document.body.classList.toggle("quiet",quiet);
   page.innerHTML=data.setup?(data.setup==="resume"?setup():begin()):views[route]();
   document.title=(titles[active]||"Workspace")+" · ODGI";
@@ -260,6 +260,7 @@ async function cancel(){
 async function act(action,id){
   if(dialog.open && !["cancel","reject","redirect"].includes(action)) close();
   if(Object.hasOwn(titles,action)||action==="document"||action==="decision") return show(action,id);
+  if(action==="practice"){startRoute="";stage="desk";}
   if(action.startsWith("flow-"))return flowAction(action.slice(5),id);
   if(action==="new"||action==="revise") return proposal(action==="revise",id);
   if(["resolve","renew","commit"].includes(action)) return review(action);

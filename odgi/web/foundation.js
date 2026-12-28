@@ -110,8 +110,8 @@ function summary(){
   const r=latest();
   if(!r)return "<p>No confirmed Foundation principle yet.</p>";
   const d=lookup(r.id);
-  return '<p class="kicker">Last confirmed principle · decision '+(lastCommit(r)+1)+'</p>'+
-    line("Exact text",d.choice)+line("Reason",d.reason)+(exact(r)?line("Scope",r.notes.scope)+line("Evaluation question",r.notes.test):
+  return '<p class="kicker">Last confirmed principle · version '+data.events.slice(0,lastCommit(r)+1).filter(e=>e.action==="commit" && isFoundation(lookup(e.id))?.kind==="principle").length+'</p>'+
+    '<p class="promise">'+esc(d.choice)+'</p>'+line("Reason",d.reason)+(exact(r)?line("Scope",r.notes.scope)+line("Evaluation question",r.notes.test):
     '<p class="warning">Source changed. Verify the approved revision in history before applying it.</p>')+
     (data.paused?"<p>Application paused. Review the outstanding concerns.</p>":"");
 }
@@ -126,14 +126,15 @@ function desk(){
     (pending.length?btn("Review proposal","decision",pending.at(-1).id,"primary"):
       r?flow("Evaluate a change","choose","Evaluation","primary"):"")+
     (canGuide?flow("Draft a guideline","guideline",r.id):"")+
-    flow("Resume note","step",b.step)+flow("Review notes","step","review")+'</div>'+
-    b.records.slice().reverse().map(x=>{
+    (b.step!=="review"?flow("Resume note","step",b.step):"")+flow("Review notes","step","review")+
+    (r?link("Inspect or object","decision",r.id):"")+'</div>'+
+    b.records.filter(x=>x!==r).reverse().map(x=>{
       const d=lookup(x.id);
       return '<div class="event"><span class="state">'+x.kind+' · '+status(d)+(eligible(x)?"":" · check source or parent")+'</span>'+
         line("Decision",d.choice)+link("Inspect or object","decision",d.id)+
         (d.standing==="open"&&!data.advice_paused?link("Optional second opinion","ask",d.id):"")+'</div>';
     }).join("")+
-    '<h2>Evidence & dissent</h2>'+line("Product check",data.product.finding)+
+    '<h2>Evidence & dissent</h2>'+line("Product check",({unconfigured:"No check set up yet.",indeterminate:"Observation unavailable.",pass:"Check passed.",fail:"Check failed."})[data.product.finding])+
     data.decisions.map(d=>Object.keys(d.evidence).map(k=>line(d.choice,d.evidence[k]===d.current[k]?"Attachment matches":"Changed or missing")).join("")).join("")+
     (objections.length?objections.map(o=>line("Objection",o)).join(""):"<p>No open objections.</p>")+
     link("Inspect evidence and history","history")+detail("Original intent and earlier drafts",line("Original",b.original)+
@@ -181,7 +182,7 @@ function portable(){
       const d=lookup(r.id);
       return "\n# "+r.id+" · "+status(d)+(latest()?.id===r.id?" · last confirmed principle":"")+
         (r.parent?" · for "+r.parent:"")+"\n"+block("Decision text",d.choice)+block("Reason",d.reason)+
-        (exact(r)?"":"\nSource changed. Verify against the journal.\n")+
+        (eligible(r)?"":"\nSource or parent changed. Verify against the journal.\n")+
         block("Original scope",r.notes.scope)+block("Original evaluation question",r.notes.test)+
         block("Open objections",d.holds.join("\n"))+block("Evidence",JSON.stringify(d.evidence))+
         block("Current files",JSON.stringify(d.current));
@@ -227,7 +228,7 @@ async function flowAction(action,id){
   }
   if(action==="fork"){
     const r=isFoundation(lookup(id));
-    return modal("Edit this version?",line("Starting text",lookup(id).choice)+
+    return modal("Edit this version?",line("Starting text",r.kind==="principle"?r.notes.text:r.notes.guide)+
       form("flow-fork",'<input type="hidden" name="id" value="'+esc(id)+'">'+
       ack("Keep the working notes in history and open this saved proposal as a new draft."),"Open draft"));
   }

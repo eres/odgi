@@ -108,7 +108,9 @@ body.quiet {display:block}
 .quiet nav {width:100%}
 .quiet nav button {width:auto}
 .quiet main {max-width:54rem}
-.quiet .bar {margin-bottom:clamp(1.5rem,5vw,4rem)}
+.quiet .bar {margin-bottom:clamp(1rem,3vw,2rem)}
+.paper .promise {font:1.65rem/1.35 var(--serif); white-space:pre-wrap}
+.paper h1 {text-wrap:balance}
 .paper .entry {padding:1.2rem .6rem}
 .paper .entry b {font-size:clamp(1.4rem,3vw,1.8rem)}
 .paper .entry span,.thought p {display:block; white-space:pre-wrap}

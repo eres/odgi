@@ -344,6 +344,9 @@ def run(a):
 
 def main():
     os.umask(0o077)
+    if sys.argv[1:2] == ["agents"]:
+        from . import agents
+        return agents.main(sys.argv[2:])
     a = commands().parse_args()
     try:
         result = run(a)

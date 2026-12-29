@@ -25,6 +25,20 @@ A studio needs no universal product philosophy to run several projects. Introduc
 - Reviewers compare the intended outcome with evidence. An adviser can suggest a candidate. Neither role acquires decision authority by contributing evidence.
 - One person can hold several responsibilities. Where independent resolution is required, leave the issue open until an eligible person can review it. A second label on the same person supplies no independence.
 
+### Who can change a principle?
+
+Use this practice when a team separates the person raising a challenge from the person deciding it. Name the human accountable for each scope before considering a change. A junior designer can challenge the principle, bring evidence and draft a replacement. Only the person with the relevant mandate can approve that revision. If the lead raises the challenge, route the decision to another authorized person. If nobody else has that mandate, leave the proposal open until the team resolves who can decide.
+
+Working alone, record the objection first. An AI adviser can test assumptions or argue the strongest case against the proposal. Then explicitly switch to the decision role and explain your judgment. Keep both entries under your own identity and attribute any agent input separately. This is self-review. It cannot satisfy a requirement for independent human review or clear a protected hold.
+
+Keep a short history for each proposal. Capture the following once and reuse it across reviews.
+
+- **Proposal.** Link the principle, scope, current and proposed revisions, who raised the question, who drafted the change, the reasons and any available evidence.
+- **Decision.** Record the accountable human, their mandate, date and time with time zone, rationale and one outcome. **Approve** identifies the exact revision and effective date. **Reject** closes this proposal. **Defer** names a trigger for reconsideration. **Investigate** names the open question and who will follow up.
+- **Follow-up.** Append later decisions and link the resulting change. Preserve earlier outcomes. Only approval can authorize the proposed revision, subject to applicable mandates and holds.
+
+These are practice notes. They do not add Core states or enforce access permissions.
+
 ## Three ways a shared source can matter
 
 1. **Reference.** A team studies a source for inspiration. It has no binding effect. Importing history, copying a file or linking a task establishes only a reference.

@@ -134,6 +134,9 @@ class Agents(unittest.TestCase):
         params = dict(_meta=meta)
         msg = dict(jsonrpc="2.0", method="server/discover", id=1, params=params)
         self.assertEqual(server.respond(encode(msg))["result"]["supportedVersions"], ["2026-07-28"])
+        for method in ("server/discover", "tools/list"):
+            result = server.respond(encode(dict(msg, method=method)))["result"]
+            self.assertEqual((result["ttlMs"], result["cacheScope"]), (0, "private"))
         msg.update(method="tools/call", id=2)
         params.update(name="context")
         result = server.respond(encode(msg))["result"]

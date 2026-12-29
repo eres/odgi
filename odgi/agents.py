@@ -244,6 +244,8 @@ class Stdio:
         else:
             return error(-32601, "Method not found")
         if modern:
+            if method in ("tools/list", "server/discover"):
+                result.update(ttlMs=0, cacheScope="private")
             result.update(resultType="complete", _meta={META + "serverInfo": INFO})
         return dict(jsonrpc="2.0", id=identifier, result=result)
 

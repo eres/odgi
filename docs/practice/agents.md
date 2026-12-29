@@ -164,3 +164,14 @@ review after switching clients when the same snapshot is available. A deleted
 source or stale index could undermine that benefit. Next compare recovery
 after a revision change and ask the reviewer to identify the unresolved choice
 and contrary evidence. No principle, client or workflow has been approved here.
+
+## Local interoperability check
+
+Using an isolated fictional profile on macOS, Codex CLI 0.180.0 app-server
+discovered eleven read tools, retrieved a matching record through
+`mcpServer/tool/call` and returned a tool error for an unauthorized product.
+The first discovery attempt exposed missing cache metadata. Discovery and
+tool listing now specify private scope and zero lifetime. Claude Code 2.1.325
+reported a connected stdio server using its MCP health check. That check
+does not exercise a Claude tool invocation. Neither test used a hosted
+model or established isolation of an agent running as the same user.

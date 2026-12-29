@@ -132,7 +132,7 @@ class Analysis(unittest.TestCase):
         self.connection.connect.side_effect = self.studio.cancel
         with self.assertRaises(Refusal):
             self.send(self.prepare())
-        state = dict(name="museum", binding=["root"], choices={"lights": dict(holds=[])})
+        state = dict(name="museum", binding=["root"], token="original", choices={"lights": dict(holds=[])})
 
         @contextmanager
         def custody():
@@ -141,12 +141,17 @@ class Analysis(unittest.TestCase):
         with patch("odgi.intelligence.locked", custody):
             with self.assertRaises(Refusal):
                 self.studio.prepare("museum", "Question", [dict(ROW, kind="dgf", root_id="wrong")])
-            native = dict(ROW, kind="decision", root_id=digest(encode(state["binding"])),
+            native = dict(ROW, kind="decision", root_id=digest(encode([state["binding"], state["token"]])),
                           fields=dict(principle="private/principle.md", choice="Try shade."))
             view = self.studio.prepare("museum", "Question", [native])
             self.assertEqual(view["facts"][0]["fields"], native["fields"])
             self.assertIn("Try shade.", view["request"]["prompt"])
             self.assertNotIn("private/principle.md", view["request"]["prompt"])
+            state["token"] = "reinitialized"
+            with self.assertRaises(Refusal):
+                self.send(view)
+            state["token"] = "original"
+            view = self.studio.prepare("museum", "Question", [native])
             self.connection.connect.side_effect = lambda: state["choices"]["lights"]["holds"].append("glare")
             with self.assertRaises(Refusal):
                 self.send(view)

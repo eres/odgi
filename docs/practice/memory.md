@@ -83,3 +83,16 @@ explicit collections is to show provenance with the match. A broad query with
 many similar results could undermine that approach. Compare time to verify the
 right source with and without the revision label. Presentation, retention and any
 change to a principle await human review.
+
+## Language boundary and cache upgrade
+
+The same five exact-set cases run with SQLite FTS5 and with a simulated
+missing module at table creation. Accent folding lets `indice` match
+`índice`. The English term `navigation` matches two benchmark records,
+while `navegación` matches neither. Search each source language separately
+and compare record IDs. Neither fallback translates or estimates meaning.
+
+Native bindings include the project marker as well as the directory identity.
+After upgrading a pre-merge native cache, build a fresh private index from
+authorized sources. Preserve the original projects and any pending sessions.
+Standalone Markdown snapshots still use the explicit product and source map.

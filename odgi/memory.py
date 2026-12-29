@@ -113,7 +113,7 @@ def records(product, sources, native):
     if native:
         with locked() as state:
             require(state["name"] == product, "Choose the current project.")
-            root_id = digest(encode(state["binding"]))
+            root_id = digest(encode([state["binding"], state["token"]]))
             rows.extend(dict(r, root_id=root_id) for r in native_rows(state))
     dependents = defaultdict(set)
     for row in rows:

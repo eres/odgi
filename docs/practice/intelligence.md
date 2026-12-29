@@ -97,3 +97,8 @@ including whether people catch a false citation. No approved UX follows.
 For local Ollama the request supplies a [structured output schema](https://docs.ollama.com/capabilities/structured-outputs)
 and temperature zero. Validation still applies to the reply. Unsupported settings
 can fail. No automatic downgrade occurs.
+
+Changes to a native project's custody marker invalidate native analysis even
+when its directory and name stay unchanged. Re-index the intended project in
+a fresh private cache after reinitialization and inspect a new preview.
+Standalone Markdown remains subject to host authorization.

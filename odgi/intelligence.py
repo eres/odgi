@@ -86,7 +86,7 @@ def custody(snapshot):
         yield
     else:
         with locked() as state:
-            binding = digest(encode(state["binding"]))
+            binding = digest(encode([state["binding"], state["token"]]))
             require(state["name"] == snapshot["product"] and not held(state)
                     and all(r.get("root_id") == binding for r in snapshot["facts"] if r["kind"] != "markdown"),
                     "Wrong project or active hold.")

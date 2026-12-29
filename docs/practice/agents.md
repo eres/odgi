@@ -175,3 +175,7 @@ tool listing now specify private scope and zero lifetime. Claude Code 2.1.325
 reported a connected stdio server using its MCP health check. That check
 does not exercise a Claude tool invocation. Neither test used a hosted
 model or established isolation of an agent running as the same user.
+
+Literal text queries accept at most 1,024 characters and 64 terms in both
+interfaces. Search source languages separately. Empty arguments select the
+current snapshot within the authorized profile.

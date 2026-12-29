@@ -55,6 +55,13 @@ class Agents(unittest.TestCase):
         with self.assertRaises(Refusal):
             service.call("sessions", {})
 
+    def test_query_contract(self):
+        schema = self.service.tools["search"]["inputSchema"]
+        self.assertEqual(schema["properties"]["query"]["maxLength"], 1024)
+        for query in ("x" * 1025, "word " * 65):
+            with self.assertRaises(Refusal):
+                self.service.call("search", dict(query=query))
+
     def test_no_implicit_access(self):
         self.assertEqual(self.service.call("products", {})["result"], ["gallery"])
         self.assertEqual(self.service.call("evidence", dict(id=self.row["id"]))["result"], [self.row])

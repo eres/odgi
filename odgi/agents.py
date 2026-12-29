@@ -35,6 +35,8 @@ STR = dict(type="string", minLength=1, maxLength=8192)
 
 def schema(required="", optional=""):
     fields = {name: STR for name in (required + " " + optional).split()}
+    if "query" in fields:
+        fields["query"] = dict(STR, maxLength=1024, description="Literal search, up to 64 terms.")
     if "references" in fields:
         fields["references"] = dict(type="array", items=schema("id revision"), minItems=1, maxItems=12)
     return dict(type="object", properties=fields, required=required.split(), additionalProperties=False)

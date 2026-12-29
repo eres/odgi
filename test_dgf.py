@@ -54,6 +54,39 @@ class Practice(unittest.TestCase):
         self.project("separate")
         self.assertFalse(any(self.cli("dgf", "list")["layers"].values()))
 
+    def test_reopen_and_missing_evidence(self):
+        self.cli("dgf", "init", "product", "First")
+        self.assertFalse(any(self.cli("dgf", "list")["layers"].values()))
+        source = self.root / "source"
+        source.write_text("one")
+        item = dict(id="rule", layer="principles", files=["source"],
+                    fields=dict(intent="Find", affected="Readers", tradeoff="Space"))
+        first = self.cli("dgf", "put", data=item)
+        self.cli("dgf", "put", data=dict(item, id="related", links=["rule"], files=[]))
+        self.cli("dgf", "init", "product", "Second", "--rename")
+        self.assertEqual(self.cli("dgf", "list")["name"], "Second")
+        source.unlink()
+        self.assertEqual(self.cli("dgf", "check")["review"],
+                         {"rule": ["evidence_changed"], "related": ["review_dependencies"]})
+        source.write_text("two")
+        item["previous"] = first["revision"]
+        second = self.cli("dgf", "put", data=item)
+        self.cli("dgf", "put", data=item, fail=True)
+        self.assertEqual(self.cli("dgf", "history", "rule"), [first, second])
+        self.assertEqual(self.cli("dgf", "check")["review"], {"related": ["review_revision:rule"]})
+
+    def test_changed_before_link(self):
+        purpose = self.root / "purpose"
+        purpose.write_text("original")
+        result = self.cli("decision", "add", "link", "purpose", "Keep", "Reviewed")
+        self.cli("decision", "commit", "link", "--confirm", "--at", result["revision"])
+        journal = self.cli("history")
+        purpose.write_text("revised")
+        self.cli("dgf", "put", data=dict(id="rule", layer="principles", decision="link",
+                    fields=dict(intent="Find", affected="Readers", tradeoff="Space")))
+        self.assertEqual(self.cli("dgf", "check")["review"], {"rule": ["decision_changed"]})
+        self.assertEqual(self.cli("history"), journal)
+
     def test_scope(self):
         self.cli("dgf", "init", "global", "Studio")
         fields = dict(intent="Trace", affected="Team", tradeoff="Effort")

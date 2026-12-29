@@ -4,7 +4,9 @@ Our goal is for independent designers and small teams to build their own design 
 
 Ernesto Espinoza (ERES) founded ODGI to help people shape what they build with AI. The initiative starts from his conviction that creativity is a common good. People should be able to bring their judgment, experience and imagination to the products they make together. [Founder’s manifesto](MANIFESTO.md)
 
-The [Base DGF](docs/practice/base-dgf.md) gives senior designers, leads and agents eight local collections for design work, from principles and component usage to case memory and conditional learning. Run `odgi dgf schema` to inspect the practice.
+ODGI is an open protocol and a local toolkit for governing design decisions. Experienced designers, design leads and people responsible for design quality can build a **Design Governance Framework (DGF)** around their own products. No account, AI service or network connection is required for local work.
+
+[Base DGF v0.1](docs/practice/base-dgf.md) supplies a method and eight empty collections. Name a Global DGF for criteria you want to share across products. Give each product its own Product DGF for local choices, evidence and lessons. Start with `odgi dgf schema` in an initialized project. [Use the CLI with an agent](docs/practice/base-dgf.md#agent-workflow).
 
 ## What changes when development speeds up
 

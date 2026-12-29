@@ -19,7 +19,9 @@ jobs:
         run: |
           if [ -f bicycle/conformance.py ]; then cd bicycle; fi
           python3 --version
-          python3 -B package.py
+          python3 -B package.py "$RUNNER_TEMP/odgi.zip"
+          python3 -B install.py "$RUNNER_TEMP/odgi"
+          sha256sum "$RUNNER_TEMP/odgi"
           python3 -B test_exchange.py -v
           python3 -B test_project.py -v
           python3 -B test_starter.py -v
@@ -33,6 +35,7 @@ jobs:
           python3 -B cli.py exchange | python3 -B reader.py seed.b
           python3 -B test_foundation.py -v
           python3 -B test_sources.py -v
+          python3 -B test_dgf.py -v
   browser:
     if: github.event.repository.private == false && github.event_name == 'pull_request'
     runs-on: ubuntu-latest

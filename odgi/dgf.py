@@ -56,17 +56,25 @@ def incoming():
     return data
 
 
-def inspect(row, state, review):
+def decision_flags(state, key, review, recorded=None):
+    view = review(state, key)
     flags = []
+    if view["standing"] != "decided" or view["holds"] or view["renewal_required"]:
+        flags.append("decision_pending")
+    committed = next((e["files"] for e in reversed(state["events"])
+                      if e["id"] == key and e["action"] == "commit"), None)
+    if ((recorded is not None and recorded != basis(state, key, view))
+            or not view.get("source_current", True)
+            or (view["standing"] == "decided" and committed != view["current"])):
+        flags.append("decision_changed")
+    if view["product"]["finding"] not in ("pass", "unconfigured"):
+        flags.append("product_check")
+    return flags
+
+
+def inspect(row, state, review):
     key = row.get("decision")
-    if key:
-        view = review(state, key)
-        if view["standing"] != "decided" or view["holds"] or view["renewal_required"]:
-            flags.append("decision_pending")
-        if row["basis"] != basis(state, key, view) or not view.get("source_current", True):
-            flags.append("decision_changed")
-        if view["product"]["finding"] not in ("pass", "unconfigured"):
-            flags.append("product_check")
+    flags = decision_flags(state, key, review, row["basis"]) if key else []
     for path, sha in row.get("evidence", {}).items():
         try:
             data = observe(path)
@@ -139,9 +147,9 @@ def run(state, a, review):
         item["references"] = {k: latest[k]["revision"] for k in refs}
         old = latest.get(key)
         if old and set(old.get("conflicts", [])) - set(item.get("conflicts", [])):
-            disposition = state["choices"].get(item.get("decision"))
-            require(disposition and disposition["standing"] == "decided" and not disposition["holds"]
-                    and item["decision"] != old.get("decision"),
+            decision = item.get("decision")
+            require(decision in state["choices"] and decision != old.get("decision")
+                    and not decision_flags(state, decision, review),
                     "Link a separate decided disposition before removing a conflict.")
         if layer == "learning":
             require(any(latest[k]["layer"] == "memory" for k in item.get("links", [])),
@@ -197,9 +205,7 @@ def run(state, a, review):
         require(not any(d["holds"] for d in state["choices"].values())
                 and any(decision["evidence"].get(name) == sha and
                         (observe(name) or b"").strip() == encode(row["fields"])
-                        for name, sha in row["evidence"].items())
-                and next((e["files"] for e in reversed(state["events"]) if e["id"] == row["decision"]
-                          and e["action"] == "commit"), {}) == review(state, row["decision"])["current"],
+                        for name, sha in row["evidence"].items()),
                 "Attach the criterion document to the decision before sharing.")
         return dict(origin=state["name"], target=a.target, choice=decision["choice"],
                     **{k: row[k] for k in ("id", "layer", "revision", "fields")})

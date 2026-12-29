@@ -36,6 +36,7 @@ jobs:
           python3 -B test_foundation.py -v
           python3 -B test_sources.py -v
           python3 -B test_dgf.py -v
+          python3 -B test_interaction.py -v
   browser:
     if: github.event.repository.private == false && github.event_name == 'pull_request'
     runs-on: ubuntu-latest
@@ -50,6 +51,7 @@ jobs:
           mkdir "$RUNNER_TEMP/views"
           export NODE_PATH="$RUNNER_TEMP/browser/node_modules"
           export ODGI_CHROME="$(command -v google-chrome)"
+          node check-dictation.cjs
           CAPTURE_DIR="$RUNNER_TEMP/views" node check-ui.cjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()

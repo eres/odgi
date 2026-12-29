@@ -8,11 +8,13 @@ import secrets
 from types import SimpleNamespace
 import webbrowser
 
-from . import advice, foundation, project, sources, starter, store
+from . import advice, foundation, interaction, project, sources, starter, store
 from .store import Refusal, digest, encode, locked, require
 
 OLLAMA = "http://127.0.0.1:11434/api/generate"
-ASSETS = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
+ASSETS = {"/interaction.js": ("interaction.js", "text/javascript"),
+          "/pcm.js": ("pcm.js", "text/javascript"),
+          "/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
           "/foundation.js": ("foundation.js", "text/javascript"),
           "/sources.js": ("sources.js", "text/javascript"),
           "/style.css": ("style.css", "text/css")}
@@ -131,6 +133,10 @@ def dispatch(q, present):
     require(isinstance(action, str) and all(type(v) in (str, bool) for v in q.values()), "Invalid request.")
     if action in ("apply", "save", "commit", "resolve", "renew", "send", "release", "import", "read", "withdraw"):
         require(q.get("ack") is True, "Explicit confirmation required.")
+    if action == "interaction":
+        return interaction.update(q)
+    if action == "voice":
+        return interaction.voice(q)
     if action == "open-project":
         return sources.choose_project()
     if action == "classify":

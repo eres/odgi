@@ -38,6 +38,7 @@ jobs:
           python3 -B test_dgf.py -v
           python3 -B test_interaction.py -v
           python3 -B test_memory.py -v
+          python3 -B test_intelligence.py -v
   browser:
     if: github.event.repository.private == false && github.event_name == 'pull_request'
     runs-on: ubuntu-latest

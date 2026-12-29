@@ -86,6 +86,13 @@ def settings(a):
     return dict(provider=a.provider, model=a.model, url=a.url, key=a.use_key, timeout=a.timeout, direct=a.direct)
 
 
+def client_for(config):
+    """Construct a direct connection for a destination validated by settings()."""
+    url = urlsplit(config["url"])
+    client = http.client.HTTPSConnection if url.scheme == "https" else http.client.HTTPConnection
+    return client(url.hostname, url.port, timeout=config["timeout"]), url.path
+
+
 def headers(config):
     result = {"Content-Type": "application/json"}
     if config["key"]:
@@ -177,9 +184,7 @@ def turn(a, held, review, present=None, local_only=False, research=False):
             require(approval == a.authorize, "Preview changed. No transmission.")
             request_headers = headers(cfg)
             if cfg["url"]:
-                url = urlsplit(cfg["url"])
-                client = http.client.HTTPSConnection if url.scheme == "https" else http.client.HTTPConnection
-                connection = client(url.hostname, url.port, timeout=cfg["timeout"])
+                connection, path = client_for(cfg)
             current["phase"] = "connecting"
             save(state)
         if connection:
@@ -197,7 +202,7 @@ def turn(a, held, review, present=None, local_only=False, research=False):
             save(state)  # irrevocable single-use boundary before any request
             if connection:
                 invoked = True
-                connection.request("POST", url.path, body=encode(body), headers=request_headers)
+                connection.request("POST", path, body=encode(body), headers=request_headers)
         answer = receive(connection, adapter, cfg["model"])
         if cfg["key"]:
             require(request_headers["Authorization"][7:] not in answer, "Credential echo.")

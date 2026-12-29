@@ -19,7 +19,9 @@ jobs:
         run: |
           if [ -f bicycle/conformance.py ]; then cd bicycle; fi
           python3 --version
-          python3 -B package.py
+          python3 -B package.py "$RUNNER_TEMP/odgi.zip"
+          python3 -B install.py "$RUNNER_TEMP/odgi"
+          sha256sum "$RUNNER_TEMP/odgi"
           python3 -B test_exchange.py -v
           python3 -B test_project.py -v
           python3 -B test_starter.py -v
@@ -31,3 +33,27 @@ jobs:
           python3 -B test_bicycle.py -v
           python3 -B cli.py transcript
           python3 -B cli.py exchange | python3 -B reader.py seed.b
+          python3 -B test_foundation.py -v
+          python3 -B test_sources.py -v
+          python3 -B test_dgf.py -v
+  browser:
+    if: github.event.repository.private == false && github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Check the installed workspace with the runner's Chrome
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          mkdir "$RUNNER_TEMP/views"
+          export NODE_PATH="$RUNNER_TEMP/browser/node_modules"
+          export ODGI_CHROME="$(command -v google-chrome)"
+          CAPTURE_DIR="$RUNNER_TEMP/views" node check-ui.cjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: fictional-foundation
+          path: ${{ runner.temp }}/views/foundation-*.png
+          retention-days: 5

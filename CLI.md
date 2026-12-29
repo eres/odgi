@@ -1,5 +1,7 @@
 # ODGI CLI · local handbook
 
+For named frameworks, revision history, evidence and selective adoption, see the [Base DGF v0.1 guide](docs/practice/base-dgf.md). Run `odgi --json dgf schema` from an initialized project to discover the fields.
+
 From a trusted download of eres/odgi, extract the ZIP first. Use Python 3.9+
 on macOS or Linux with a local filesystem. Install once, including offline.
 

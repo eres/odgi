@@ -1,5 +1,6 @@
+const {capturePage,research}=require("./check-sources.cjs");
 /* Optional developer walkthrough with installed Playwright and Chromium. Fictional only. */
-const {chromium}=require("playwright");
+const {chromium}=require(process.env.ODGI_CHROME?"playwright-core":"playwright");
 const assert=require("node:assert/strict");
 const fs=require("node:fs"), os=require("node:os"), path=require("node:path");
 const {spawn,execFileSync}=require("node:child_process");
@@ -18,6 +19,70 @@ async function session(cwd){
     if(line.startsWith("http://127.0.0.1:"))return {proc,url:line};
   }
   throw Error("Could not open session");
+}
+async function foundation(browser){
+  const project=path.join(home,"tool-library");
+  fs.mkdirSync(project);
+  const page=await browser.newPage({viewport:{width:1280,height:900}});
+  const errors=[];
+  page.on("pageerror",e=>errors.push(e.message));
+  page.on("request",req=>{if(!req.url().startsWith("http://127.0.0.1:"))errors.push("unexpected origin");});
+  page.setDefaultTimeout(6000);
+  const click=name=>page.getByRole("button",{name,exact:true}).click();
+  const confirm=async name=>{
+    await page.locator("dialog [name=ack]").check();
+    await click(name);
+    await page.locator("dialog").waitFor({state:"hidden"});
+  };
+  async function shots(label){
+    for(const width of [390,1280]){
+      await page.setViewportSize({width,height:900});
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      if(capture)await capturePage(page,label+"-"+width);
+    }
+  }
+  let server=await session(project);
+  await page.goto(server.url);
+  await page.getByRole("heading",{name:"What would you like to do?"}).waitFor();
+  await shots("routes");
+  const start=page.getByRole("button",{name:/Start with an idea/});
+  await start.focus();await page.keyboard.press("Enter");
+  await click("Preview project");await confirm("Create project");
+  const note=page.locator(".note");
+  for(const text of ["Share tools.","Residents planning repairs","Find borrowed tools","The last ladder is on loan",
+    "A longer list","Label borrowed tools","Keep a directory","Loans affect timing, not discovery.",
+    "Keep active tools discoverable even on loan.","All active tools","People plan repairs in advance.",
+    "Can someone find a borrowed ladder?"]){
+    await note.fill(text);
+    if(text==="Residents planning repairs"){
+      await click("Save for later");
+      await page.getByText("Resume note",{exact:true}).waitFor();
+      server.proc.kill();server=await session(project);await page.goto(server.url);
+      await click("Resume note");assert.equal(await note.inputValue(),text);
+      await shots("note");
+    }
+    const previous=await page.locator("h1").innerText();
+    await click("Save & continue");
+    await page.waitForFunction(old=>document.querySelector("h1")?.innerText!==old,previous);
+  }
+  await click("Preview principle");await confirm("Create proposal");
+  await click("Review & confirm");await confirm("Confirm decision");
+  await page.getByText("principle · Confirmed",{exact:true}).waitFor();
+  await page.reload();await page.getByText("Draft a guideline",{exact:true}).waitFor();
+  await shots("return");
+  await click("Save a readable copy");
+  const saved=page.waitForEvent("download");
+  await confirm("Download copy");
+  const snapshot=fs.readFileSync(await (await saved).path(),"utf8");
+  assert(snapshot.includes("Keep active tools discoverable even on loan.") && snapshot.includes("People plan repairs in advance."));
+  assert(snapshot.includes("Can someone find a borrowed ladder?") && snapshot.includes("Share tools."));
+  await click("Draft a guideline");assert.equal(await note.inputValue(),"Label borrowed tools");
+  await click("Save & preview guideline");await confirm("Create proposal");
+  await click("Review & confirm");await confirm("Confirm decision");
+  await page.getByText("guideline · Confirmed",{exact:true}).waitFor();
+  assert.deepEqual(errors,[]);
+  await page.close();server.proc.kill();
+  console.log("PASS Foundation, keyboard entry, separate adoption, restart, 390 and 1280");
 }
 async function walk(browser){
   const p=await browser.newPage({viewport:{width:1280,height:900},reducedMotion:"reduce"});
@@ -49,10 +114,11 @@ async function walk(browser){
   try{
     let s=await session(dir);
     await p.goto(s.url);
-    await seen("Create your workspace");
+    await seen("What would you like to do?");
     await p.keyboard.press("Tab");
     assert.equal(await by(":focus").innerText(),"Skip to workspace");
-    await p.keyboard.press("Enter");await p.reload();await seen("Create your workspace");
+    await p.keyboard.press("Enter");await p.reload();await seen("What would you like to do?");
+    await click("Advanced setup");
     await type("name","letterpress");
     await type("purpose","Give letterers a private space to compare drafts before sharing their work with the print workshop.");
     await click("Preview setup");await seen("Review setup");
@@ -64,7 +130,7 @@ async function walk(browser){
     await p.keyboard.press("Enter");
     await type("choice","Keep the first sketch private");
     await type("reason","Letterers need room to experiment before inviting a critique. A shared canvas could make unfinished work public.");
-    await type("id","sketch");
+    await by('dialog summary').click();await type("id","sketch");
     await click("Save proposal");await seen("Recorded in the local journal.");
     assert.equal(JSON.parse(cli(dir,"decision","show","sketch")).standing,"open");
     const principle="governance/Principles.md";
@@ -124,7 +190,7 @@ async function walk(browser){
     fs.writeFileSync(path.join(other,"Practice.md"),"\n# Studio pledge\r\nKeep an original draft.\r\n");
     execFileSync("git",["init","-q"],{cwd:other,env});
     const original=fs.readFileSync(path.join(other,"Practice.md"));
-    s=await session(other);await p.goto(s.url);await seen("Create your workspace");
+    s=await session(other);await p.goto(s.url);await seen("What would you like to do?");await click("Advanced setup");
     await type("name","studio");await by('[name="templates"]').uncheck();await type("paths","Practice.md");
     await click("Preview setup");await ack();await click("Apply setup");await seen("Workspace ready.");
     assert.deepEqual(original,fs.readFileSync(path.join(other,"Practice.md")));
@@ -149,7 +215,9 @@ async function walk(browser){
   let browser;
   try{
     execFileSync("python3",["-B",path.join(__dirname,"install.py"),app]);
-    browser=await chromium.launch({headless:true});
+    browser=await chromium.launch({headless:true,executablePath:process.env.ODGI_CHROME});
+    await foundation(browser);
+    await research(browser,session,home,cli);
     await walk(browser);
   }finally{
     if(browser)await browser.close();

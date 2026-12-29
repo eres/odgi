@@ -1,0 +1,92 @@
+/* Fictional browser acceptance. No material or service from a real project. */
+const fs=require("node:fs"), path=require("node:path"), assert=require("node:assert/strict");
+async function capturePage(page,name){
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  assert.equal(await page.getByRole("heading",{level:1}).count(),1);
+  if(!process.env.CAPTURE_DIR)return;
+  await page.screenshot({fullPage:true,path:path.join(process.env.CAPTURE_DIR,"foundation-"+name+".png")});
+}
+async function research(browser,session,home,cli){
+  const root=path.join(home,"reading-room"),folder=path.join(home,"Notebook");
+  fs.mkdirSync(root);fs.mkdirSync(folder);
+  const projectFile=path.join(root,"Product brief.md");
+  fs.writeFileSync(projectFile,"A quiet reading room.");
+  fs.writeFileSync(path.join(root,"credentials.txt"),"Excluded");
+  fs.writeFileSync(path.join(folder,"Decisión.md"),"Keep the original spacing.");
+  fs.writeFileSync(path.join(folder,"Research.csv"),"state,revision\nopen,3");
+  fs.writeFileSync(path.join(folder,"private.txt"),"Excluded");
+  const p=await browser.newPage({viewport:{width:1280,height:920}});
+  p.setDefaultTimeout(8000);
+  const errors=[];
+  p.on("pageerror",e=>errors.push(e.message));
+  p.on("request",req=>{if(!req.url().startsWith("http://127.0.0.1:"))errors.push("unexpected origin");});
+  const click=label=>p.getByRole("button",{name:label,exact:true}).click();
+  const dialog=p.locator("dialog");
+  const confirm=async label=>{
+    await dialog.locator("[name=ack]").check();
+    await dialog.getByRole("button",{name:label,exact:true}).click();
+    await dialog.waitFor({state:"hidden"});
+  };
+  const choose=async(label,files)=>{
+    const picker=p.waitForEvent("filechooser");
+    await click(label);
+    await (await picker).setFiles(files);
+    await dialog.locator(".file-row").first().waitFor();
+  };
+  let server=await session(root);
+  await p.goto(server.url);
+  await p.getByRole("button",{name:/Investigate existing designs/}).click();
+  await click("Preview project");await confirm("Create project");
+  await click("Browse project files");
+  await dialog.locator(".file-row").waitFor();
+  assert.equal(await dialog.locator(".file-row").count(),1);
+  await dialog.getByRole("checkbox").press("Space");await click("Review selection");
+  await dialog.locator("summary").last().click();
+  await dialog.locator("textarea").fill("Do readers need a larger text option?");
+  await dialog.locator("select").last().selectOption("Open question");
+  await confirm("Add sources");
+  await p.getByText("Add sources",{exact:true}).click();
+  await choose("Choose files",[path.join(folder,"Research.csv")]);
+  await p.keyboard.press("Escape");await dialog.waitFor({state:"hidden"});
+  assert.equal(await p.locator(".paper .entry").count(),1);
+  await choose("Open folder",folder);
+  assert.equal(await dialog.locator(".file-row").count(),2);
+  for(const box of await dialog.getByRole("checkbox").all())await box.check();
+  await click("Review selection");await confirm("Add sources");
+  await p.getByText("In this project · 3",{exact:true}).waitFor();
+  await capturePage(p,"sources-1280");
+  await p.setViewportSize({width:390,height:844});
+  await capturePage(p,"sources-390");
+  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await p.getByText("Add sources",{exact:true}).click();
+  await p.locator("#drop").evaluate(el=>{
+    const dt=new DataTransfer();
+    dt.items.add(new File(["sample"],"Sample.txt",{type:"text/plain"}));
+    el.dispatchEvent(new DragEvent("drop",{dataTransfer:dt,bubbles:true,cancelable:true}));
+  });
+  await click("Review selection");await confirm("Add sources");
+  await p.getByRole("button",{name:/Sample.txt/}).click();await click("Replace source");
+  const picker=p.waitForEvent("filechooser");
+  await dialog.getByRole("button",{name:"Choose files"}).click();
+  await (await picker).setFiles({name:"Changed.txt",mimeType:"text/plain",buffer:Buffer.from("After editing")});
+  await click("Review selection");await confirm("Replace source");
+  await p.getByRole("button",{name:/Changed.txt/}).click();await click("Remove source");await confirm("Remove source");
+  server.proc.kill();server=await session(root);
+  fs.writeFileSync(projectFile,"Changed externally.");
+  cli(root,"adviser","configure","fiction");
+  await p.goto(server.url);
+  await p.getByText("Changed",{exact:true}).waitFor();
+  assert.equal(await p.locator(".paper .entry").count(),3);
+  await click("Ask about sources");
+  await dialog.getByRole("checkbox",{name:"Decisión.md"}).check();
+  await click("Review excerpts");
+  const prompt=await dialog.locator("textarea").inputValue();
+  assert(prompt.includes("original spacing")&&!prompt.includes("state,revision"));
+  await click("Preview request");await click("Cancel request");
+  await dialog.waitFor({state:"hidden"});
+  assert.equal(JSON.parse(cli(root,"adviser","list")).turn,null);
+  assert.deepEqual(errors,[]);
+  await p.close();server.proc.kill();
+  console.log("PASS inventory, file and folder chooser, cancel, drop, replace, remove, Unicode, changes, advice");
+}
+module.exports={capturePage,research};

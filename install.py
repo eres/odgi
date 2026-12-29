@@ -1,12 +1,12 @@
 """Build one self-contained offline executable in a new file."""
 from pathlib import Path
 import sys
-from zipfile import ZipFile
+from zipfile import ZipFile, ZipInfo
 
 from package import verified
 
-MODULES = ("__init__", "exchange", "store", "project", "starter", "advice", "ui")
-ASSETS = ["odgi/web/" + name for name in ("index.html", "app.js", "style.css")]
+MODULES = ("__init__", "exchange", "store", "project", "starter", "advice", "foundation", "sources", "dgf", "ui")
+ASSETS = ["odgi/web/" + name for name in ("index.html", "app.js", "foundation.js", "sources.js", "style.css")]
 
 
 def install(path):
@@ -14,9 +14,18 @@ def install(path):
     with path.open("xb") as out:
         out.write(b'#!/bin/sh\nexec python3 -I -B "$0" "$@"\n')
         with ZipFile(out, "w") as app:
+            def write(name, data):
+                entry = ZipInfo(name)
+                entry.create_system = 3
+                entry.external_attr = 0o100644 << 16
+                app.writestr(entry, data)
+
             for name in [f"odgi/{module}.py" for module in MODULES] + ASSETS + ["NOTICE", "LICENSE"]:
-                app.writestr(name, files[name])
-            app.writestr("__main__.py", "from odgi.project import main\nmain()\n")
+                write(name, files[name])
+            for name in files:
+                if name.startswith("docs/practice/"):
+                    write("odgi/" + name, files[name])
+            write("__main__.py", "from odgi.project import main\nmain()\n")
     path.chmod(0o755)
 
 

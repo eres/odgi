@@ -8,11 +8,13 @@ import secrets
 from types import SimpleNamespace
 import webbrowser
 
-from . import advice, project, starter, store
+from . import advice, foundation, project, sources, starter, store
 from .store import Refusal, digest, encode, locked, require
 
 OLLAMA = "http://127.0.0.1:11434/api/generate"
 ASSETS = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
+          "/foundation.js": ("foundation.js", "text/javascript"),
+          "/sources.js": ("sources.js", "text/javascript"),
           "/style.css": ("style.css", "text/css")}
 
 
@@ -120,7 +122,7 @@ def view():
                     advice_paused=project.held(state), root=root, custody=str(location), name=state["name"], purpose=purpose,
                     documents=docs, product=project.product(state), events=state["events"],
                     strict=project.renewal_enabled(state),
-                    decisions=decisions,
+                    decisions=decisions, sources=sources.inventory(state), foundation=foundation.notebook(state),
                     adviser=advice.manage(state, SimpleNamespace(op="list")))
 
 
@@ -129,8 +131,27 @@ def dispatch(q, present):
     require(isinstance(action, str) and all(type(v) in (str, bool) for v in q.values()), "Invalid request.")
     if action in ("apply", "save", "commit", "resolve", "renew", "send", "release", "import", "read", "withdraw"):
         require(q.get("ack") is True, "Explicit confirmation required.")
+    if action == "open-project":
+        return sources.choose_project()
+    if action == "classify":
+        return sources.classify_selection(q)
+    if action in ("browse", "inspect-source", "save-sources", "edit-source"):
+        with locked() as state:
+            return sources.dispatch(state, q)
+    if action == "guide":
+        name = q["name"]
+        require(name in ("authority-and-scope", "design-intelligence", "design-principles"), "Unknown guide.")
+        guide = resources.files("odgi").joinpath("docs").joinpath("practice").joinpath(name + ".md")
+        if not guide.is_file():
+            guide = Path(__file__).resolve().parent.parent / "docs" / "practice" / (name + ".md")
+        return dict(text=guide.read_text(encoding="utf-8"))
     if action == "state":
         return view()
+    if action in ("note", "outcome", "outline", "propose", "fork"):
+        with locked() as state:
+            if action in ("note", "outcome", "fork"):
+                return foundation.write(state, q)
+            return foundation.propose(state, q)
     if action in ("plan", "apply"):
         return setup(q)
     if action in ("create", "map", "open", "save"):
@@ -175,6 +196,9 @@ def dispatch(q, present):
                            direct=local and q.get("direct") is True, url=OLLAMA if local else None))
     if action in ("prepare", "send", "cancel"):
         a = SimpleNamespace(op=action, id=q.get("id"), question=q.get("question"), authorize=q.get("authorize"))
+        if q.get("selection") and action != "cancel":
+            a.id = q["selection"]
+            return advice.turn(a, project.held, sources.context, present=present, local_only=True, research=True)
         return advice.turn(a, project.held, project.review, present=present, local_only=True)
     if action in ("preview", "release"):
         auth = q["authorize"] if action == "release" else None
@@ -201,7 +225,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'self'; script-src 'self'; "
-                         "connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
+                         "img-src data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
         self.send_header("Content-Length", str(len(raw)))
         self.end_headers()
         self.wfile.write(raw)
@@ -222,9 +246,11 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply({}, code=403)
         try:
             length, = self.headers.get_all("Content-Length", [])
-            require(0 < int(length) <= 1048576, "Choose a smaller file.")
+            require(0 < int(length) <= 18 * 1024 * 1024, "Choose a smaller file.")
             q = json.loads(self.rfile.read(int(length)).decode(), object_pairs_hook=starter.unique)
             require(isinstance(q, dict), "Expected an action.")
+            if q.get("action") not in ("inspect-source", "save-sources"):
+                require(int(length) <= 1048576, "Choose a smaller file.")
             result = dispatch(q, self.reply)
             if result is not None:
                 self.reply(result)

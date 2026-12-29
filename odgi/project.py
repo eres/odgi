@@ -64,6 +64,8 @@ def commands():
         p.add_argument("--authorize", metavar="SHA256", required=True)
     from .advice import register
     register(top, sub)
+    from . import dgf
+    dgf.commands(sub, top)
     return parser
 
 
@@ -98,7 +100,7 @@ def held(state):
 
 
 def renewal_enabled(state):
-    return state["version"] == 2
+    return state["version"] in (2, 4)
 
 
 def basis(view):
@@ -106,10 +108,31 @@ def basis(view):
     return digest(encode({name: view[name] for name in fields}))
 
 
+def foundation_basis(state, key, files):
+    """Bind amendments and dependent guidelines to the exact reviewed source."""
+    records = state.get("foundation", {}).get("records", [])
+    record = next((r for r in records if r["id"] == key), None)
+    if record is None:
+        return {}
+    choice = state["choices"][key]
+    notes = record["notes"]
+    valid = (choice["choice"] == notes["text" if record["kind"] == "principle" else "guide"]
+             and choice["reason"] == notes["reason"]
+             and files[choice["principle"]] == record["hash"])
+    if record["parent"]:
+        parent = state["choices"][record["parent"]]
+        path = parent["principle"]
+        files[path] = file_hash(path)
+        valid = (valid and parent["standing"] == "decided" and
+                 foundation_basis(state, record["parent"], files)["source_current"])
+    return dict(source_current=valid)
+
+
 def review(state, key):
     d = state["choices"][key]
     files = {path: file_hash(path) for path in [d["principle"], *d["evidence"]]}
-    view = dict(d, project=state["name"], id=key, current=files,
+    source = foundation_basis(state, key, files)
+    view = dict(d, **source, project=state["name"], id=key, current=files,
                 product=product(state), sequence=len(state["events"]))
     last = next((e for e in reversed(state["events"])
                  if e["id"] == key and e["action"] in ("resolve", "renew")), None)
@@ -189,6 +212,7 @@ def decide(state, a):
             event.update(disposition=a.disposition, resolved=list(d["holds"]))
             d["holds"].clear()
         else:
+            require(current.get("source_current", True), "Restore the proposal and confirmed parent or make a new draft.")
             require(not held(state) and d["standing"] == "open", "Held or already decided.")
             require(not pending_renewal(state, current), "Changed basis. Inspect status and record independent renewal.")
             require(all(current["current"].values()) and all(current["current"][p] == sha
@@ -208,8 +232,10 @@ def disclose(state, a, received=None):
         require(a.purpose.strip(), "Describe the disclosure purpose.")
         d = state["choices"].get(a.id)
         require(d and not held(state) and d["standing"] == "decided", "Withheld.")
+        current = review(state, a.id)
+        require(current.get("source_current", True), "Withheld. Check the proposal and parent.")
         if renewal_enabled(state):
-            require(not pending_renewal(state, review(state, a.id)), "Withheld pending renewed review.")
+            require(not pending_renewal(state, current), "Withheld pending renewed review.")
         scope = digest(encode([state["token"], a.id, a.audience, a.purpose]))
         issued = state["outgoing"].get(state["name"] + "/" + scope, {}).get("items", {})
         parents = {x["parent"] for x in issued.values()}
@@ -278,13 +304,16 @@ def run(a):
         from .advice import turn
         return turn(a, held, review)
     with locked() as state:
+        if a.cmd == "dgf":
+            from . import dgf
+            return dgf.run(state, a, review)
         if a.cmd == "adviser":
             from .advice import manage
             return manage(state, a)
         if a.cmd == "review-policy":
             if a.require_renewal and not renewal_enabled(state):
                 # Previous applications must refuse the new policy instead of bypassing it.
-                state["version"] = 2
+                state["version"] = 4 if state["version"] == 3 else 2
                 state.pop("turn", None)
                 state["events"].append(dict(id=state["name"], action="require-renewal"))
                 save(state)

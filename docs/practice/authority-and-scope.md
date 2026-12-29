@@ -81,4 +81,15 @@ On adoption, record the actual decision, authority, date and rationale. Link any
 
 Use a tracker for assignments and scheduling. Link to the exact design record where permitted. Closing a ticket, merging a change or receiving an agent report cannot by itself establish design acceptance. Remove the board and the team should still be able to reconstruct what applies, why, who can change it and what remains contested.
 
+## Optional example — pull requests as design milestones
+
+Teams can use [the workspace design model](workspace-design.md) without a repository host. For products built in code, preserve continuity across design tools by anchoring review to a repository revision. The applicable DGF records intended behavior. The code and the experience observed when running it show how that intent was implemented.
+
+1. **Explore freely.** A conversation, annotated screenshot, hand sketch, visual editor or inspector can express intent. Keep a reference where permitted. Editing a sketch alone creates no new implementation revision.
+2. **Make the proposal reviewable.** Capture the change on a branch. A pull request, including a draft, brings the proposal and its review together. Record the base and head commits so the comparison remains reproducible as the branch evolves.
+3. **Compare intent with behavior.** Link the relevant DGF revision and criteria. Distinguish what the diff shows, what someone observed in a running preview and what remains unverified. Surface discrepancies for human review. A discrepancy can prompt a correction or a separate challenge to the criterion.
+4. **Preserve the decision.** Link the [human decision](#who-can-change-a-principle) to the exact revision reviewed. Revisit affected findings when the code changes. If merged, link the resulting commit separately. Neither a draft nor a merge grants design approval.
+
+This example applies when a team already uses pull requests. A local revision and a recorded human decision are sufficient for the workspace practice. It requires no particular design editor or hosting service and adds no automated checks to Core.
+
 See [Design principles](design-principles.md) and [Design intelligence](design-intelligence.md).

@@ -36,6 +36,7 @@ jobs:
           python3 -B test_foundation.py -v
           python3 -B test_sources.py -v
           python3 -B test_dgf.py -v
+          python3 -B test_interaction.py -v
   browser:
     if: github.event.repository.private == false && github.event_name == 'pull_request'
     runs-on: ubuntu-latest

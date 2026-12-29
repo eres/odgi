@@ -215,10 +215,11 @@ async function walk(browser){
   let browser;
   try{
     execFileSync("python3",["-B",path.join(__dirname,"install.py"),app]);
-    browser=await chromium.launch({headless:true,executablePath:process.env.ODGI_CHROME});
+    browser=await chromium.launch({args:["--use-fake-device-for-media-stream"],headless:true,executablePath:process.env.ODGI_CHROME});
     await foundation(browser);
     await research(browser,session,home,cli);
     await walk(browser);
+    await require("./check-interaction.cjs")(browser,session,home,cli);
   }finally{
     if(browser)await browser.close();
     for(const server of servers)server.kill();

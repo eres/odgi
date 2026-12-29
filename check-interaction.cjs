@@ -5,15 +5,9 @@ module.exports = async function interaction(browser, session, home, cli) {
   require("node:fs").mkdirSync(root);
   cli(root,"create","fiction");
   const page = await browser.newPage({permissions:["microphone"]});
-  const {url} = await session(root);
-  await page.route("**/api", route => {
-    const data = route.request().postDataJSON();
-    if(data.action==="voice" && data.op==="segment"){
-      assert(data.audio.length>0);
-      return route.fulfill({json:{text:"idea"}});
-    }
-    return route.continue();
-  });
+  const recognizer = require("node:path").join(home,"worklet-recognizer");
+  require("node:fs").writeFileSync(recognizer,"#!/bin/sh\necho idea\n",{mode:0o700});
+  const {url} = await session(root,{ODGI_WHISPER_BIN:recognizer,ODGI_WHISPER_MODEL:recognizer});
   await page.goto(url);
   await page.evaluate(async()=>{
     const state = await DGF.change(await DGF.read(),"preferences",{shortcut:"J"});

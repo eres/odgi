@@ -144,7 +144,11 @@ class Interaction(unittest.TestCase):
         ui.voice(dict(op="end", **start))
         self.assertFalse(ui.voice(dict(op="list"))["items"])
         self.change(ui.update({}), "identity", useDefault=True, name="book")
-        self.assertEqual(ui.voice(dict(op="list"))["items"][0]["text"], "original scope")
+        item, = ui.voice(dict(op="list"))["items"]
+        self.assertEqual(item["text"], "original scope")
+        self.assertEqual(item["scope"], start["scope"])
+        claim = ui.voice(dict(op="claim", **item))
+        ui.voice(dict(op="discard", **item, **claim))
 
     def test_clean_success_and_silence(self):
         files = []

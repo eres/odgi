@@ -180,7 +180,7 @@ def checkpoint(folder, product, instance, op, q):
     if exists:
         owned(path)
     if op == "append":
-        item = json.loads(path.read_bytes()) if exists else dict(id=key, scope=scope, text="", complete=False)
+        item = json.loads(path.read_bytes()) if exists else dict(id=key, scope=expected, text="", complete=False)
         item.update(text=(item["text"] + " " if item["text"] else "") + q["text"], updated=time.time())
         atomic(path, encode(item), replace=exists)
         require(scope == expected, "Return to the original instance to recover this segment.")

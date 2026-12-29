@@ -4,6 +4,8 @@ Our goal is for independent designers and small teams to build their own design 
 
 Ernesto Espinoza (ERES) founded ODGI to help people shape what they build with AI. The initiative starts from his conviction that creativity is a common good. People should be able to bring their judgment, experience and imagination to the products they make together. [Founder’s manifesto](MANIFESTO.md)
 
+The [Base DGF](docs/practice/base-dgf.md) gives senior designers, leads and agents eight local collections for design work, from principles and component usage to case memory and conditional learning. Run `odgi dgf schema` to inspect the practice.
+
 ## What changes when development speeds up
 
 AI can help a team implement an idea quickly. A small change can also break a promise to someone using the product before the team notices. And a plausible AI suggestion can become the default before anyone has had time to frame the problem, offer a different direction or raise an objection.

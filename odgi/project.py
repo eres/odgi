@@ -64,6 +64,8 @@ def commands():
         p.add_argument("--authorize", metavar="SHA256", required=True)
     from .advice import register
     register(top, sub)
+    from . import dgf
+    dgf.commands(sub, top)
     return parser
 
 
@@ -302,6 +304,9 @@ def run(a):
         from .advice import turn
         return turn(a, held, review)
     with locked() as state:
+        if a.cmd == "dgf":
+            from . import dgf
+            return dgf.run(state, a, review)
         if a.cmd == "adviser":
             from .advice import manage
             return manage(state, a)

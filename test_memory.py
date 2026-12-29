@@ -54,6 +54,22 @@ class Retrieval(unittest.TestCase):
         result = benchmark(self.home)
         self.assertEqual(result["correct"], result["total"])
 
+    def test_without_fts5_and_literal_language_boundary(self):
+        class NoFTS(sqlite3.Connection):
+            def execute(self, sql, *args):
+                if sql.startswith("CREATE VIRTUAL TABLE"):
+                    raise sqlite3.OperationalError("no such module: fts5")
+                return super().execute(sql, *args)
+
+        connect = sqlite3.connect
+        with patch("sqlite3.connect", side_effect=lambda *a, **kw: connect(*a, factory=NoFTS, **kw)):
+            result = benchmark(self.home)
+        self.assertFalse(result["fts5"])
+        self.assertEqual(result["correct"], 5)
+        with Memory(self.home / "benchmark.db", readonly=True) as reader:
+            self.assertEqual(len(reader.search("gallery", "navigation")), 2)
+            self.assertFalse(reader.search("gallery", "navegación"))
+
     def test_incremental_and_scoped(self):
         spec = dict(path=self.source, layer="principles", scope="global", date="2026-12-02")
         self.m.sync("one", [spec])
@@ -149,6 +165,10 @@ class Retrieval(unittest.TestCase):
             self.assertEqual(current["dependents"], ["lesson"])
             self.assertIn("evidence_changed", current["review"])
             self.assertIn("decision_pending", current["review"])
+            # Include the marker so reuse of a path and inode cannot alias a new project.
+            with locked() as state:
+                from odgi.store import encode
+                self.assertEqual(decision["root_id"], digest(encode([state["binding"], state["token"]])))
             second = self.home / "second"
             second.mkdir()
             os.chdir(second)

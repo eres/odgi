@@ -62,7 +62,7 @@ function warning(){
   return items.length?'<div class="warning"><strong>Confirmation and export paused across this project</strong><br>'+items.map(d=>link(esc(d.id)+" · "+status(d),"decision",d.id)).join(" ")+'</div>':"";
 }
 async function api(action, args={}){
-  const res=await fetch("/api",{method:"POST",headers:{"Content-Type":"application/json","X-Session":key||""},body:JSON.stringify({...args,action})});
+  const res=await fetch("/api",{method:"POST",keepalive:action==="voice" && args.op==="end",headers:{"Content-Type":"application/json","X-Session":key||""},body:JSON.stringify({...args,action})});
   const result=await res.json();
   if(!res.ok) throw Error(result.error||"This private session has ended. Reopen ODGI from your project.");
   return result;

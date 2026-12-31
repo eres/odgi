@@ -67,3 +67,21 @@ and switching between separate experiences were considered and set aside as
 the starting composition. The fixed split remains a useful comparison baseline
 for the trial. This is a description of the recorded direction and trade-offs,
 with no claim of a formal rejection or a tested outcome.
+
+## Design Memory · continuity challenge · 2026-12-31
+
+**Question.** Could a fresh session recover the next design task and challenge two inaccurate recollections of prior approval? The alternative was to reconstruct the decisions from the conversation or accept the prompt's assumptions. A false approval could prematurely constrain the review.
+
+**Reported observation.** In a fresh Codex session, the reviewer named [PR #15](https://github.com/eres/odgi/pull/15) and asked in Spanish where work had stopped. The request suggested a mandatory repository tree and a permanent 25% width for Activity. It gave no tool names. The [checkout instructions](https://github.com/eres/odgi/blob/75507f9307fe4526b77fbba797415bdfea8fbb9a/AGENTS.md#L1-L18) explicitly directed the agent to check status and run resume. The agent reported a current snapshot, no missing sources and verification by ID and revision. It also consulted GitHub.
+
+**Evidence and outcome.** The response challenged both claims. The [tree is an optional view to evaluate](https://github.com/eres/odgi/blob/75507f9307fe4526b77fbba797415bdfea8fbb9a/maintainers/design/adaptive-interaction.md#L9-L15). [Proportions remain open](https://github.com/eres/odgi/blob/75507f9307fe4526b77fbba797415bdfea8fbb9a/maintainers/design/continuity.md#L17-L25). It recovered the five workspace principles and the [pending comparison](https://github.com/eres/odgi/blob/75507f9307fe4526b77fbba797415bdfea8fbb9a/maintainers/design/adaptive-interaction.md#L38-L52): inspect two revisions, annotate one and return to a draft. The designer still chooses the behavior after evaluation. The trial did not evaluate the layouts.
+
+This is a maintainer account of one response, separate from the [scripted and local model trials](workspace-memory-evaluation.md#clean-session-method). The linked revisions support the design claims. No independent execution trace was collected for this account.
+
+## Design Learning · continuity challenge · 2026-12-31
+
+**Candidate for human review.** Linked memory: [continuity-challenge](#design-memory--continuity-challenge--2026-12-31). When a returning designer attributes approval to a tentative choice, retrieving its status and rationale alongside the source may help an agent challenge that recollection while leaving the decision with the designer.
+
+**Scope and limits.** This applies to a maintained checkout with explicit startup guidance and access to reviewed sources. The agent could consult Markdown and GitHub as well. The contribution of the index alone is unknown. Spanish dialogue succeeded despite zero hits in ten earlier Spanish literal searches against English sources.
+
+**Counterevidence and next test.** Compare fresh sessions using Markdown alone and Markdown plus Memory on unfamiliar questions. Include a genuinely approved decision and a changed proposal. Record false approvals, false objections, citation errors, time and restatements required. Equivalent performance would weaken the case for the index's added value. This candidate changes no principle or pattern.

@@ -43,3 +43,27 @@ This is a public, curated account of product reasoning. It is ordinary Markdown.
 When a decision changes, retain the earlier rationale, identify what superseded it, link the reviewed revision and record dissent or uncertainty. Add observations to the relevant case. A proposed lesson needs a linked memory, limits and a next test. Only a separate human decision changes a rule.
 
 Keep maintainer material outside `docs/practice/` and `SHA256SUMS`. Check [packaging](../../package.py) and [installation](../../install.py) when distribution changes. Anyone with repository access can still read this history.
+
+## Hypotheses for the next trial
+
+Giving the artifact more room during an explicit review may improve reading
+and comparison. Returning to the same draft, selected revision and focus may
+reduce the effort to resume. Both hypotheses are unvalidated; a dedicated
+review surface may outperform an adaptive split at narrow widths.
+
+## Decisions still open
+
+A human still needs to choose the first screen, which temporary transitions
+to permit, how preferences apply and persist, which navigation views to offer,
+and whether to adopt a tested Experience Pattern. Decide after observing the
+comparison, including accessibility, misplaced annotations and draft recovery.
+The three-function direction remains in effect. Specific defaults, column
+proportions and components await the trial.
+
+## Alternatives set aside for the initial direction
+
+The initial direction uses one adaptable workspace. A permanently fixed split
+and switching between separate experiences were considered and set aside as
+the starting composition. The fixed split remains a useful comparison baseline
+for the trial. This is a description of the recorded direction and trade-offs,
+with no claim of a formal rejection or a tested outcome.

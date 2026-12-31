@@ -141,7 +141,7 @@
     "authority": "maintainer source",
     "excerpt": [
       "## Alternatives set aside",
-      null
+      "## Design Memory · continuity challenge"
     ]
   },
   {
@@ -196,6 +196,30 @@
     "authority": "maintainer source",
     "excerpt": [
       "## First evaluation",
+      null
+    ]
+  },
+  {
+    "id": "continuity-challenge",
+    "source": "maintainers/design/continuity.md",
+    "status": "reported-observation",
+    "layer": "memory",
+    "authority": "maintainer report",
+    "date": "2026-12-31",
+    "excerpt": [
+      "## Design Memory · continuity challenge",
+      "## Design Learning · continuity challenge"
+    ]
+  },
+  {
+    "id": "continuity-lesson",
+    "source": "maintainers/design/continuity.md",
+    "status": "candidate",
+    "layer": "learning",
+    "authority": "pending human review",
+    "date": "2026-12-31",
+    "excerpt": [
+      "## Design Learning · continuity challenge",
       null
     ]
   }

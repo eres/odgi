@@ -1,0 +1,9 @@
+#!/bin/sh
+# Optional CLI bridge for a preinstalled Python Whisper and local weights.
+exec "$ODGI_WHISPER_PYTHON" -B -c '
+import sys, whisper
+def arg(name):
+    return sys.argv[sys.argv.index(name)+1]
+model = whisper.load_model(arg("-m"), device="cpu")
+print(model.transcribe(arg("-f"), language=arg("-l"), fp16=False)["text"])
+' "$@"

@@ -1,0 +1,202 @@
+[
+  {
+    "id": "workspace-scope",
+    "source": "docs/practice/workspace-design.md",
+    "status": "scope",
+    "layer": "memory",
+    "authority": "maintainer source",
+    "excerpt": [
+      "Design direction agreed",
+      "## Five principles"
+    ]
+  },
+  {
+    "id": "workspace-principles",
+    "source": "docs/practice/workspace-design.md",
+    "status": "agreed-principles",
+    "layer": "principles",
+    "authority": "recorded human agreement",
+    "excerpt": [
+      "## Five principles",
+      "## Establish governance"
+    ],
+    "reviewed": "bf2d78dce95d14f1538911c8a61c0ed08213577bc196cea10b25088fd5fa1626"
+  },
+  {
+    "id": "dgf-scopes",
+    "source": "docs/practice/base-dgf.md",
+    "status": "reference",
+    "layer": "memory",
+    "authority": "maintainer source",
+    "excerpt": [
+      "## Build your own Design Governance Framework",
+      "## Model an interaction before building it"
+    ]
+  },
+  {
+    "id": "pending-question",
+    "source": "maintainers/design/continuity.md",
+    "status": "open-question",
+    "layer": "memory",
+    "authority": "maintainer source",
+    "excerpt": [
+      "## Resume here",
+      "## What governs this work"
+    ]
+  },
+  {
+    "id": "workspace-composition",
+    "source": "maintainers/design/continuity.md",
+    "status": "human-direction",
+    "layer": "memory",
+    "authority": "recorded human direction",
+    "excerpt": [
+      "**Human direction.**",
+      "**Rationale.**"
+    ],
+    "reviewed": "46f6682e054edce8ac2ef0c523d825fa8b8518ea5a3f2aecc9500154adc40e63"
+  },
+  {
+    "id": "composition-rationale",
+    "source": "maintainers/design/continuity.md",
+    "status": "rationale",
+    "layer": "memory",
+    "authority": "maintainer source",
+    "excerpt": [
+      "**Rationale.**",
+      "**Outcome.**"
+    ]
+  },
+  {
+    "id": "composition-alternatives",
+    "source": "maintainers/design/continuity.md",
+    "status": "considered",
+    "layer": "memory",
+    "authority": "maintainer source",
+    "excerpt": [
+      "**Alternatives considered.**",
+      "**Human direction.**"
+    ]
+  },
+  {
+    "id": "composition-outcome",
+    "source": "maintainers/design/continuity.md",
+    "status": "outcome-unknown",
+    "layer": "memory",
+    "authority": "maintainer source",
+    "excerpt": [
+      "**Outcome.**",
+      "## What exists"
+    ]
+  },
+  {
+    "id": "implementation-evidence",
+    "source": "maintainers/design/continuity.md",
+    "status": "observed-implementation",
+    "layer": "evaluation",
+    "authority": "maintainer source",
+    "excerpt": [
+      "## What exists",
+      "## Candidate experiences"
+    ]
+  },
+  {
+    "id": "experience-inventory",
+    "source": "maintainers/design/continuity.md",
+    "status": "candidate",
+    "layer": "memory",
+    "authority": "maintainer source",
+    "excerpt": [
+      "## Candidate experiences",
+      "## Keep continuity without transferring private memory"
+    ]
+  },
+  {
+    "id": "trial-hypotheses",
+    "source": "maintainers/design/continuity.md",
+    "status": "hypothesis",
+    "layer": "memory",
+    "authority": "maintainer source",
+    "excerpt": [
+      "## Hypotheses for the next trial",
+      "## Decisions still open"
+    ]
+  },
+  {
+    "id": "human-decisions-open",
+    "source": "maintainers/design/continuity.md",
+    "status": "open-decision",
+    "layer": "memory",
+    "authority": "maintainer source",
+    "excerpt": [
+      "## Decisions still open",
+      "## Alternatives set aside"
+    ]
+  },
+  {
+    "id": "composition-set-aside",
+    "source": "maintainers/design/continuity.md",
+    "status": "set-aside",
+    "layer": "memory",
+    "authority": "maintainer source",
+    "excerpt": [
+      "## Alternatives set aside",
+      null
+    ]
+  },
+  {
+    "id": "adaptive-proposal",
+    "source": "maintainers/design/adaptive-interaction.md",
+    "status": "proposal",
+    "layer": "memory",
+    "authority": "maintainer source",
+    "excerpt": [
+      "## Candidate pattern",
+      "## Personalization to investigate"
+    ]
+  },
+  {
+    "id": "navigation-tree",
+    "source": "maintainers/design/adaptive-interaction.md",
+    "status": "proposal",
+    "layer": "memory",
+    "authority": "maintainer source",
+    "excerpt": [
+      "The same artifact can appear",
+      "## Candidate pattern"
+    ]
+  },
+  {
+    "id": "personalization-proposals",
+    "source": "maintainers/design/adaptive-interaction.md",
+    "status": "proposal",
+    "layer": "memory",
+    "authority": "maintainer source",
+    "excerpt": [
+      "Start with a usable composition.",
+      "Open questions include"
+    ]
+  },
+  {
+    "id": "personalization-open",
+    "source": "maintainers/design/adaptive-interaction.md",
+    "status": "open-question",
+    "layer": "memory",
+    "authority": "maintainer source",
+    "excerpt": [
+      "Open questions include",
+      "## First evaluation"
+    ]
+  },
+  {
+    "id": "first-evaluation",
+    "source": "maintainers/design/adaptive-interaction.md",
+    "status": "evaluation-proposal",
+    "layer": "evaluation",
+    "authority": "maintainer source",
+    "excerpt": [
+      "## First evaluation",
+      null
+    ]
+  }
+]

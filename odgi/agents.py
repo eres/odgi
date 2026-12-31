@@ -66,9 +66,10 @@ def tools(permissions):
     add("products", "List explicitly allowed product labels.", optional="")
     add("context", "Show active product and permissions.", optional="")
     add("sessions", "Read recent untrusted pending drafts or one by session id.", optional="product id")
-    add("search", "Search the indexed snapshot by text or exact filters.", optional="product query id layer scope status")
+    add("search", "Search the indexed snapshot by text or exact filters.", optional="product query id layer scope status source revision")
     add("decision", "Read a decision by its indexed decision: ID.", "id")
-    add("evidence", "Read a record with its evidence references. No file access.", "id")
+    add("evidence", "Read a current record with its evidence references. No file access.",
+        "id", "product revision")
     add("conflicts", "Find declared conflicts and open objections.")
     for name, layers in LAYERS_BY_TOOL.items():
         add(name, "Find candidates in " + ", ".join(layers) + ". Verify scope, status and authority.",
@@ -129,8 +130,11 @@ class Service:
                 with Memory(path, readonly=True) as memory:
                     # Pin one SQLite snapshot across criteria and multi-reference drafts.
                     memory.db.execute("BEGIN")
-                    result = run(memory, product, name, args, folder, metadata)
+                    result = self.read_snapshot(memory, product, name, args, folder, metadata)
         return dict(version=1, product=product, result=result, **metadata)
+
+    def read_snapshot(self, memory, product, name, args, folder, metadata):
+        return run(memory, product, name, args, folder, metadata)
 
 
 def sessions(folder, key, product):
@@ -252,11 +256,11 @@ class Stdio:
         return dict(jsonrpc="2.0", id=identifier, result=result)
 
 
-def main(argv=None):
+def main(argv=None, *, service_factory=Service):
     argv = sys.argv[1:] if argv is None else argv
     try:
         require(len(argv) >= 2, "Missing agent options.")
-        service = Service(argv[0])
+        service = service_factory(argv[0])
         if argv[1:] == ["stdio"]:
             server = Stdio(service)
             while True:

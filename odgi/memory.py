@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import re
 import sqlite3
+import stat
 from types import SimpleNamespace
 import unicodedata
 
@@ -37,9 +38,51 @@ def day(value):
     return value
 
 
-def markdown(spec):
+def markdown_bytes(source):
+    require(source.suffix.lower() in (".md", ".markdown") and source.resolve() == source
+            and not {".odgi", ".git"}.intersection(p.lower() for p in source.parts),
+            "Choose an ordinary Markdown file outside metadata folders.")
+    try:
+        fd = os.open(source, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    except FileNotFoundError:
+        return None
+    with os.fdopen(fd, "rb") as stream:
+        info = os.fstat(stream.fileno())
+        require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1, "Choose a regular unlinked file.")
+        raw = stream.read(4194305)
+    require(len(raw) <= 4194304, "Markdown source exceeds 4 MiB.")
+    return raw
+
+
+def excerpt(raw, spec):
+    text = raw.decode("utf-8")
+    if "excerpt" not in spec:
+        return dict(text=text)
+    bounds = spec["excerpt"]
+    require(isinstance(bounds, (tuple, list)) and len(bounds) == 2 and dgf.valid_text(bounds[0])
+            and (bounds[1] is None or dgf.valid_text(bounds[1])), "Use exact literal line prefixes.")
+    start, stop = bounds
+    lines = text.splitlines(keepends=True)
+
+    def anchor(prefix):
+        matches = [n for n, line in enumerate(lines) if line.startswith(prefix)]
+        require(prefix and len(matches) == 1, "Missing or ambiguous Markdown excerpt anchor.")
+        return matches[0]
+
+    first = anchor(start)
+    end = anchor(stop) if stop is not None else len(lines)
+    require(end > first, "Markdown excerpt is empty or reversed.")
+    selected = "".join(lines[first:end])
+    if "reviewed" in spec:
+        require(digest(selected.encode("utf-8")) == spec["reviewed"], "Markdown excerpt needs human review.")
+    return dict(text=selected, lines=[first + 1, end])
+
+
+def markdown(spec, snapshots=None):
     spec = spec if isinstance(spec, dict) else dict(path=spec)
-    require(set(spec) <= {"path", "layer", "scope", "date", "id", "history", "authority", "status"},
+    require(set(spec) <= {"path", "layer", "scope", "date", "id", "history", "authority", "status",
+                          "excerpt", "source", "reviewed"}
+            and ("reviewed" not in spec or "excerpt" in spec),
             "Unknown source metadata.")
     path = Path(spec["path"]).absolute()
     key = spec.get("id", path.stem)
@@ -47,21 +90,20 @@ def markdown(spec):
     require(layer in dgf.LAYERS and scope in ("product", "global") and dgf.valid_text(key)
             and not key.startswith("decision:"), "Check source id, scope and collection.")
     require(isinstance(spec.get("history", []), list), "Expected a list of prior snapshots.")
+    snapshots = {} if snapshots is None else snapshots
+    if "source" in spec:
+        require(dgf.valid_text(spec["source"]), "Check source label.")
     for current, filename in [(True, path)] + [(False, p) for p in spec.get("history", [])]:
         source = Path(filename).absolute()
-        require(source.suffix.lower() in (".md", ".markdown") and source.resolve() == source
-                and not {".odgi", ".git"}.intersection(p.lower() for p in source.parts),
-                "Choose an ordinary Markdown file outside metadata folders.")
-        if not source.exists():
+        if source not in snapshots:
+            snapshots[source] = markdown_bytes(source)
+        raw = snapshots[source]
+        if raw is None:
             if current:
                 return
             continue
-        require(source.is_file() and source.stat().st_nlink == 1, "Choose a regular unlinked file.")
-        with source.open("rb") as stream:
-            raw = stream.read(4194305)
-        require(len(raw) <= 4194304, "Markdown source exceeds 4 MiB.")
-        yield dict(id=key, layer=layer, scope=scope, source=source.name, revision=digest(raw),
-                   current=current, kind="markdown", fields=dict(text=raw.decode("utf-8")),
+        yield dict(id=key, layer=layer, scope=scope, source=spec.get("source", source.name),
+                   revision=digest(raw), current=current, kind="markdown", fields=excerpt(raw, spec),
                    date=day(spec["date"]) if current and "date" in spec else None,
                    status=spec.get("status", "reference") if current else "historical",
                    authority=spec.get("authority", "unverified") if current else "unverified")
@@ -108,7 +150,8 @@ def native_rows(state):
 
 
 def records(product, sources, native):
-    rows = [row for s in sources for row in markdown(s)]
+    snapshots = {}
+    rows = [row for spec in sources for row in markdown(spec, snapshots)]
     root_id = None
     if native:
         with locked() as state:
@@ -216,7 +259,7 @@ class Memory:
 
     def search(self, product, query="", *, id=None, layer=None, scope=None, status=None,
                since=None, until=None, history=False, conflicts=False, objections=False, limit=50,
-               max_bytes=None):
+               max_bytes=None, source=None, revision=None):
         require(dgf.valid_text(product) and isinstance(query, str) and len(query) <= 1024
                 and type(limit) is int and 1 <= limit <= 1000, "Check product, query and result limit.")
         for value in (since, until):
@@ -233,7 +276,7 @@ class Memory:
         if self.fts and tokens:
             sql += " AND rowid IN (SELECT rowid FROM terms WHERE terms MATCH ?)"
             args.append(" AND ".join('"' + t + '"' for t in tokens))
-        filters = dict(layer=layer, scope=scope, status=status)
+        filters = dict(layer=layer, scope=scope, status=status, source=source, revision=revision)
         results = []
         size = 0
         for data, checksum in self.db.execute(sql + " ORDER BY name,position", args):

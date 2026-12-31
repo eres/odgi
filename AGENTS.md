@@ -1,11 +1,23 @@
 # Working on the ODGI workspace
 
-For workspace design, interaction, UX evaluation or related implementation, read
-[design continuity](maintainers/design/continuity.md) and the
-[adaptive interaction draft](maintainers/design/adaptive-interaction.md) before
-proposing changes. Check [workspace scope](docs/practice/workspace-design.md)
-and the relevant implementation at the current revision. If working from a
-distribution without maintainer notes, consult the source repository.
+For workspace design, interaction, UX evaluation or related implementation,
+recover the current question from the source checkout. Use the explicitly
+authorized Workspace profile and run:
+
+```sh
+python3 -B -m maintainers.design.workspace_memory status "$PROFILE"
+printf '%s\n' '{}' | python3 -B -m maintainers.design.workspace_memory agents "$PROFILE" call resume
+```
+
+The command checks freshness and retrieves selected passages only when invoked.
+There is no automatic session recovery or indexing. If the profile or index
+is missing or the snapshot is stale, use the [maintainer setup and refresh
+commands](maintainers/design/workspace-memory.md) when authorized. If retrieval
+fails or reports missing context, read [Resume here](maintainers/design/continuity.md#resume-here),
+the relevant section of the [adaptive draft](maintainers/design/adaptive-interaction.md)
+and [workspace scope](docs/practice/workspace-design.md) directly. Report missing
+evidence and check the implementation at the current revision. If working from
+a distribution, consult the source repository for the maintainer notes.
 
 Resume the recorded question. Distinguish human decisions, proposals and observed
 behavior. Ask only for missing information that affects the work. Preserve

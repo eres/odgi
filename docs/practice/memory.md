@@ -30,6 +30,13 @@ with Memory(private / "memory.sqlite") as index:
   of exact bytes. Supply approved Git snapshots explicitly. No checkout, discovery,
   credential filtering or automatic access to linked files. Review the entire contents
   before indexing. Use ordinary UTF-8 .md or .markdown files up to 4 MiB each.
+- To separate a mixed-status source, give each selected passage its own ID and
+  reviewed metadata. Set `excerpt=[start, stop]` to unique literal line prefixes
+  in the UTF-8 file. The start is included, and the stop is excluded. Use null
+  (Python `None`) to end at EOF. A `source` label can name a stable relative path.
+  Results include the passage's inclusive line numbers and the full file's
+  SHA-256 revision. An optional `reviewed` SHA-256 of the exact UTF-8 passage
+  makes sync refuse an edited passage until it is re-reviewed.
 - Set `native=True` only from an authorized ODGI project root with its exact project
   name. A native label remains bound to its original project root in the cache,
   even after a rebuild. Use a fresh cache if the project moves. This additionally reads the locked project decisions, proposal notes, events,
@@ -58,7 +65,7 @@ whole words, all required, ignoring case and combining accents. It searches IDs,
 source labels, fields, decisions, objections and review flags. SQLite FTS5 accelerates
 lookups where available at creation. Otherwise the same tokens are scanned in Python.
 Results sort by ID, latest first within each ID. Set `history=True` for prior versions.
-Filter by exact `id`, `layer`, `scope`, `status`, inclusive `since` and `until` (YYYY-MM-DD),
+Filter by exact `id`, `layer`, `scope`, `status`, `source`, `revision`, inclusive `since` and `until` (YYYY-MM-DD),
 `conflicts=True` for declared differences or `objections=True` for held decisions.
 Undated native records and prior Markdown snapshots are excluded by date filters.
 No timestamps are inferred from filesystem metadata. Limit defaults to 50, maximum

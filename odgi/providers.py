@@ -5,16 +5,13 @@ import re
 import subprocess
 import sys
 
-from . import advice, store
+from . import advice, catalog, store
 from .intelligence import check_key
 
 HOSTS = {"ollama": "http://127.0.0.1:11434", "openai": "https://api.openai.com",
          "vercel": "https://ai-gateway.vercel.sh"}
 SERVER_KEYS = {}
 KEYS = {"openai": "OPENAI_API_KEY", "vercel": "AI_GATEWAY_API_KEY"}
-# Compatibility table, intersected with the provider catalog. Standard USD / million tokens.
-RATES = {"gpt-5.4-mini": (0.75, 4.5), "gpt-5.4": (2.5, 15), "gpt-5.5": (5, 30)}
-EFFORTS = ["none", "low", "medium", "high", "xhigh"]
 
 
 class Failure(Exception):
@@ -89,7 +86,7 @@ def local_model(tag):
                 vision="vision" in caps, tier=1, rates=[0, 0])
 
 
-def discover(provider, key=None, allowed=()):
+def discover(provider, key=None, allowed=(), excluded=None):
     if provider == "ollama":
         models = []
         for tag in request(provider, "/api/tags")["models"]:
@@ -101,17 +98,13 @@ def discover(provider, key=None, allowed=()):
                 if model:
                     models.append(model)
         return models
-    prefix = ""
     if provider == "vercel":
         # Public model listings cannot authenticate a Gateway key.
         balance = float(request(provider, "/v1/credits", key=key)["balance"])
         if not balance > 0:
             raise Failure("budget")
-        prefix = "openai/"
-    ids = {m["id"] for m in request(provider, "/v1/models", key=key)["data"]}
-    return [dict(provider=provider, id=prefix + name, efforts=EFFORTS, vision=True,
-                 tier=2 if name.endswith("-mini") else 3, rates=list(rates))
-            for name, rates in RATES.items() if prefix + name in ids]
+    rows = request(provider, "/v1/models", key=key)["data"]
+    return catalog.resolve(provider, rows, catalog.load(), {} if excluded is None else excluded)
 
 
 def usage(raw, a, b):

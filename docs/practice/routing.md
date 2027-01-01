@@ -91,15 +91,47 @@ current conversation. Save the desired default separately for each scope.
 Select compatible models in the verified provider dialog. Choices persist at
 Workspace level. Catalog verification is separate from a successful generation,
 which is reported per model for the current session. Reverify after restarting.
-The compatibility table intersects discovery with documented
-[GPT-5.4 mini](https://developers.openai.com/api/docs/models/gpt-5.4-mini),
-[GPT-5.4](https://developers.openai.com/api/docs/models/gpt-5.4) and
-[GPT-5.5](https://developers.openai.com/api/docs/models/gpt-5.5) text
-models. The same subset with an openai/ prefix applies to Gateway. Local generation costs zero API fees. For routine text, prefer the
-lowest compatible tariff. For critique, governance, research and code, prefer
-at least mini, and for complex reasoning prefer the full model. These tiers
-are heuristics. A limited local reading can still help when an external tier
-is unavailable. No retry or substitution follows a failed send.
+
+## Reviewed Responses registry
+
+The v1 registry in `odgi/models.json` separates text Responses compatibility,
+effort profiles, standard prices and preference order. To override it, use a
+reviewed copy with owner-only permissions and set `ODGI_MODEL_REGISTRY` to
+its absolute path before starting the server. Reverify after changes. The file
+is a complete replacement. An invalid file blocks external discovery. It cannot
+add destinations, keys or permissions. New IDs need documented Responses
+support, limits, a reviewed effort profile and a known price. Add them to the
+desired ordered policy lists for automatic selection. Omit them from those
+lists for manual use only. This is a trusted operator action.
+
+| Direct model | Context | Max output | USD per million input / output | Responses effort |
+| --- | ---: | ---: | --- | --- |
+| [gpt-6-luna](https://developers.openai.com/api/docs/models/gpt-6-luna) | 1,050,000 | 128,000 | 0.10 / 0.50 | none through max |
+| [gpt-6.1-terra](https://developers.openai.com/api/docs/models/gpt-6.1-terra) | 1,050,000 | 128,000 | 1 / 5 | none through max |
+| [gpt-6.2-sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol) | 1,050,000 | 128,000 | 2 / 10 | low through max |
+| [gpt-6.3-astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) | 1,050,000 | 128,000 | 8 / 40 | low through max |
+| [gpt-5.4-mini](https://developers.openai.com/api/docs/models/gpt-5.4-mini) | 400,000 | 128,000 | 0.75 / 4.50 | none through xhigh |
+| [gpt-5.4](https://developers.openai.com/api/docs/models/gpt-5.4) | 1,050,000 | 128,000 | 2.50 / 15 | none through xhigh |
+| [gpt-5.5](https://developers.openai.com/api/docs/models/gpt-5.5) | 1,050,000 | 128,000 | 5 / 30 | none through xhigh |
+
+Efforts in order are none, low, medium, high, xhigh and max. All listed models
+accept text and images and generate text. Workspace sends text only, including
+explicitly selected descriptions for visual analysis. Workspace input and output
+limits remain much smaller than model limits. Rates cover short standard inputs.
+
+Direct discovery uses account IDs. Gateway checks its own catalog for exact
+`openai/` IDs, applies its published token prices when present and narrows
+the allowed values to [Gateway reasoning options](https://vercel.com/docs/ai-gateway/models-and-providers/reasoning/openai)
+when supplied. Only approved providers and selected models are eligible.
+Unknown, unavailable and unpriced entries remain outside both selectors.
+
+Simple automatic requests prefer local generation. Economy prefers Luna,
+editorial work and described visuals prefer Terra, daily critique and governance
+prefer Sol, and advanced or complex work prefers Astra. These priorities are
+heuristics. Within one preference rank the lower tariff wins. The verified
+provider dialog lets the operator restrict eligible models. If no eligible
+external match exists, local assistance can still help. No retry or substitution
+follows a failed send.
 
 Expand a reply to inspect the route and reported input and output tokens.
 Direct OpenAI estimates apply published standard rates to reported counts,

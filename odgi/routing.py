@@ -67,22 +67,32 @@ def native(context, task):
 
 
 def choose(models, task, mode, manual):
+    if task == "visual_analysis":
+        models = [m for m in models if m.get("vision")]
     if mode == "manual":
         chosen = next((m for m in models if [m["provider"], m["id"]] == manual), None)
         require(chosen, "Modelo desactivado, sin verificar o fuera de los límites de este contexto.")
         return chosen, "Selección manual"
-    if mode == "advanced":
-        tier = 3
-    elif mode == "economy":
-        tier = 1
-        models = [m for m in models if m["tier"] <= 2]
+    local = next((m for m in models if m["provider"] == "ollama"), None)
+    if mode in ("economy", "advanced"):
+        profile = mode
+    elif task == "complex_reasoning":
+        profile = "complex"
+    elif task in ("editorial_writing", "visual_analysis"):
+        profile = "editorial"
+    elif task in classification.DIFFICULT:
+        profile = "daily"
     else:
-        tier = 3 if task == "complex_reasoning" else 2 if task in classification.DIFFICULT else 1
-    sufficient = [m for m in models if m["tier"] >= tier]
-    if sufficient:
-        return min(sufficient, key=lambda m: (m["rates"], m["provider"], m["id"])), "Menor tarifa compatible"
-    # Do not cross a new boundary or silently substitute another external tier.
-    return next((m for m in models if m["provider"] == "ollama"), None), "Alternativa local limitada"
+        if local:
+            return local, "Tarea sencilla en el equipo"
+        profile = "daily"
+    candidates = [m for m in models if profile in m.get("rank", {}) and m.get("rates")]
+    if candidates:
+        best = min(candidates, key=lambda m: (m["rank"][profile], m["rates"], m["provider"]))
+        return best, {"economy":"Tarifa económica", "editorial":"Redacción y análisis visual",
+                      "daily":"Trabajo cotidiano", "complex":"Razonamiento complejo",
+                      "advanced":"Prioridad a la capacidad de razonamiento"}[profile]
+    return local, "Alternativa local limitada"
 
 
 def reasoning(model, task, mode):
@@ -116,7 +126,8 @@ class Router:
         try:
             key = None if provider == "ollama" else providers.credential(provider)
             if verify:
-                models = providers.discover(provider, key, self.allowed)
+                entry["excluded"] = {}
+                models = providers.discover(provider, key, self.allowed, entry["excluded"])
                 if not models:
                     raise providers.Failure()
                 entry.update(status="verified", models=models, generated=[])
@@ -242,7 +253,7 @@ class Router:
             return builtin(answer, "Consulta del contexto activo", view)
         if mode == "native":
             return dict(note=True)
-        if task == "visual_analysis":
+        if task == "visual_analysis" and not context["items"]:
             return builtin("Describe la imagen o pega su texto. Esta conversación admite mensajes de texto.",
                            "Los archivos permanecen en el equipo")
         require(len(text) <= 6000, "Mensaje guardado. Para generar, usa hasta 6000 caracteres.")
@@ -289,8 +300,10 @@ class Router:
         if mode == "manual" and q.get("effort"):
             require(q["effort"] in model["efforts"], "Intensidad incompatible.")
             effort = q["effort"]
-        limit = min(policy["tokens"], 512 if mode == "economy" else 8192)
+        limit = min(policy["tokens"], model.get("output", 8192), 512 if mode == "economy" else 8192)
         meta = dict(provider=provider, id=model["id"], effort=effort, reason=reason, task=task, limit=limit)
+        if provider != "ollama":
+            meta["rates"] = model["rates"]
         if preview:
             require(preview["meta"] == meta, "Cambió el destino. Revisa el mensaje.")
         if provider != "ollama":

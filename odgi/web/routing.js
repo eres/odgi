@@ -165,10 +165,21 @@ function providerSetup(id) {
   modal(
     engines[id],
     heading(states[e.status]) +
+      (Object.keys(e.excluded || {}).length
+        ? "<details><summary>Modelos no habilitados · " +
+          Object.keys(e.excluded).length +
+          "</summary>" +
+          paragraph(
+            Object.entries(e.excluded)
+              .map(([name, reason]) => name + " · " + reason)
+              .join("\n"),
+          ) +
+          "</details>"
+        : "") +
       (e.status === "verified"
         ? paragraph(
             (local ? "Servicio local" : "Autenticación") +
-              " y catálogo compatibles verificados. Generación verificada en esta sesión solo para los modelos indicados.",
+              " y catálogo verificados. Generación verificada en esta sesión solo para los modelos indicados.",
           ) +
           e.models
             .map(
@@ -179,6 +190,16 @@ function providerSetup(id) {
                 (!intelligence.selected[id] || intelligence.selected[id].includes(m.id) ? "checked" : "") +
                 ">" +
                 esc(m.id) +
+                (m.context
+                  ? esc(
+                      " · contexto " +
+                        m.context +
+                        " · salida " +
+                        m.output +
+                        " · USD por millón (entrada / salida) " +
+                        m.rates.join(" / "),
+                    )
+                  : "") +
                 (e.generated.includes(m.id) ? " · generación verificada" : " · generación pendiente") +
                 "</label>",
             )
@@ -335,10 +356,12 @@ async function routeAnswer(request) {
       heading(engines[p.provider] + " · " + p.id) +
         paragraph(
           "Razonamiento · " +
-            p.effort +
+            (p.effort || "predeterminado") +
             " · hasta " +
             p.limit +
-            " tokens de salida. Costo final desconocido. Revisa el contenido y los permisos de divulgación.",
+            " tokens de salida · USD por millón de tokens (entrada / salida) " +
+            p.rates.join(" / ") +
+            ". Costo final desconocido. Revisa el contenido y los permisos de divulgación.",
         ) +
         "<pre>" +
         esc(p.text) +

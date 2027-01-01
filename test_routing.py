@@ -109,8 +109,8 @@ class Routing(unittest.TestCase):
     def catalog(self, provider, *args):
         if provider == "ollama":
             return [LOCAL]
-        return [dict(id=name, provider=provider, efforts=p.EFFORTS, rates=list(rate), tier=i+2)
-                for i, (name, rate) in enumerate(p.RATES.items())]
+        return p.catalog.resolve(provider, [{"id": name} for name in ("gpt-5.4-mini", "gpt-5.4", "gpt-5.5")],
+                                 p.catalog.load(), {})
 
     def call(self, action="info", **args):
         result = self.router.call(dict(at=self.at, action=action, revision=self.rev, **args))
@@ -327,6 +327,82 @@ class Routing(unittest.TestCase):
         self.question("Which of those works better?")
         self.assertEqual(self.send.call_args.args[0], LOCAL)
         self.assertEqual(self.call()["remaining"], 2)
+
+
+
+class Catalog(unittest.TestCase):
+    def setUp(self):
+        self.registry = p.catalog.load()
+        self.rows = [{"id": name} for name in self.registry["responses"]]
+        self.models = p.catalog.resolve("openai", self.rows, self.registry, {})
+
+    def test_profiles_with_full_catalog(self):
+        cases = [
+            ("Resume el informe", "economy", "gpt-6-luna"),
+            ("Redacta una introducción", "auto", "gpt-6.1-terra"),
+            ("Critique this layout", "auto", "gpt-6.2-sol"),
+            ("Evalúa la gobernanza", "auto", "gpt-6.2-sol"),
+            ("Compare the trade-offs", "auto", "gpt-6.3-astra"),
+            ("Write a draft", "advanced", "gpt-6.3-astra"),
+            ("Write a draft", "manual", "gpt-5.5"),
+            ("Describe la imagen", "auto", "gpt-6.1-terra"),
+        ]
+        for text, mode, expected in cases:
+            with self.subTest(text=text, mode=mode):
+                choice, _ = r.choose([LOCAL, *self.models], c.rules(text), mode, ["openai", "gpt-5.5"])
+                self.assertEqual(choice["id"], expected)
+        self.assertEqual(r.choose([LOCAL, *self.models], "translation", "auto", None)[0], LOCAL)
+
+    def test_catalog_boundaries(self):
+        blocked = {}
+        self.registry["usd_per_million"].pop("gpt-6.1-terra")
+        rows = [dict(id="candidate"), dict(id="gpt-6.3-astra", shutdown_date="2000-01-01"),
+                dict(id="gpt-6.1-terra"), dict(id="gpt-6-luna", status="unavailable"), dict(id="gpt-6.2-sol")]
+        only, = p.catalog.resolve("openai", rows, self.registry, blocked)
+        self.assertEqual(only["id"], "gpt-6.2-sol")
+        self.assertEqual(set(blocked), {row["id"] for row in rows[:-1]})
+        self.assertIsNone(r.choose([only], "summarization", "economy", None)[0])
+        with self.assertRaises(store.Refusal):
+            r.choose([only], "coding", "manual", ["openai", "candidate"])
+
+    def test_separate_gateway(self):
+        blocked = {}
+        rows = [dict(id="openai/gpt-6.2-sol", reasoning_options=[dict(type="effort", values=["none", "low"])]),
+                dict(id="other/gpt-6.3-astra"), dict(id="openai/gpt-6-luna", pricing={"input": "unknown"})]
+        with patch.object(p, "request", side_effect=[dict(balance=2), dict(data=rows)]):
+            model, = p.discover("vercel", FAKE, excluded=blocked)
+        self.assertEqual(model["efforts"], ["low"])
+        self.assertEqual(model["id"], "openai/gpt-6.2-sol")
+        self.assertEqual(len(blocked), 2)
+        self.assertIsNone(r.reasoning(model, "coding", "advanced"))
+        with patch.object(p, "request", return_value=response(model["id"])) as request:
+            p.generate(model, "Test", 512, "none", FAKE)
+            self.assertNotIn("reasoning", request.call_args.args[2])
+            self.assertEqual(request.call_args.args[2]["providerOptions"]["gateway"]["only"], ["openai"])
+
+    def test_effort_matrix(self):
+        for m in self.models:
+            name = m["id"]
+            self.assertEqual("max" in m["efforts"], name.startswith("gpt-6"))
+            self.assertEqual("none" in m["efforts"], name not in ("gpt-6.2-sol", "gpt-6.3-astra"))
+            for effort in ("none", "max", "minimal", "high"):
+                with patch.object(p, "request", return_value=response(name)) as request:
+                    p.generate(m, "Test", 256, effort, FAKE)
+                    body = request.call_args.args[2]
+                    self.assertEqual(body.get("reasoning"), {"effort": effort} if effort in m["efforts"] else None)
+
+    def test_configuration(self):
+        for bad in (dict(version=2), dict(usd_per_million={"gpt-5.5": [-1, 2]}),
+                    dict(policy=dict(self.registry["policy"], daily=["unreviewed"])),
+                    dict(efforts={"legacy": ["impossible"]})):
+            with self.assertRaises(ValueError):
+                p.catalog.validate(dict(self.registry, **bad))
+        self.registry["responses"]["sample"] = self.registry["responses"]["gpt-5.5"]
+        self.registry["policy"]["advanced"].insert(0, "sample")
+        self.registry["usd_per_million"]["sample"] = [1, 2]
+        models = p.catalog.resolve("openai", [*self.rows, dict(id="sample")],
+                                   p.catalog.validate(self.registry), {})
+        self.assertEqual(r.choose(models, "coding", "advanced", None)[0]["id"], "sample")
 
 
 if __name__ == "__main__":

@@ -119,7 +119,7 @@ class Handler(ui.Handler):
             return dict(text=guide.read_text(encoding="utf-8"))
         if action in ("answer", "ask"):
             raise ValueError
-        if action in ("connect", "verify", "disconnect", "preferences", "info", "route", "release", "cancelPreview"):
+        if action in ("connect", "verify", "models", "disconnect", "preferences", "info", "route", "release", "cancelPreview"):
             store.require(type(q["at"]) is list and len(q["at"]) == 2 and all(
                 isinstance(part, str) for part in q["at"]), "Revisa el contexto.")
             if action not in ("route", "release"):

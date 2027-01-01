@@ -23,10 +23,13 @@ const states = {
   verified: "Verificado",
   unavailable: "No disponible",
   auth: "Autenticación necesaria",
-  budget: "Presupuesto agotado",
+  budget: "Saldo o cuota agotados",
   rate: "Límite temporal de solicitudes",
 };
-let intelligence, manual, release;
+let intelligence,
+  manual,
+  release,
+  selectedContext = {};
 function disclosure(m) {
   if (!m) return "";
   const details = [m.reason, m.task];
@@ -66,7 +69,9 @@ function selector() {
 function pickModel() {
   const { providers, effective: p, remaining } = intelligence;
   const models = Object.entries(providers).flatMap(([id, e]) =>
-    id === "ollama" || (p.privacy !== "local" && remaining && p.approved.includes(id)) ? e.models : [],
+    id === "ollama" || (p.privacy !== "local" && remaining && p.approved.includes(id))
+      ? e.models.filter((m) => !intelligence.selected[id] || intelligence.selected[id].includes(m.id))
+      : [],
   );
   if (!models.length) {
     selector();
@@ -105,7 +110,7 @@ function showIntelligence(note = "") {
     (note ? paragraph(note) : "") +
       heading("Inteligencia nativa") +
       paragraph(
-        "ODGI conserva ideas, abre vistas y consulta el Brief y Design Memory en este equipo. Los modelos locales añaden redacción y análisis. Para un seguimiento local pueden recibir los últimos 2000 caracteres de la respuesta anterior. Los externos permiten abordar tareas complejas con autorización.",
+        "ODGI conserva ideas, abre vistas y consulta el Brief y Design Memory en este equipo. Los modelos locales añaden redacción y análisis. Los seguimientos pueden incluir la respuesta anterior. El contexto adicional exige revisión antes de salir del equipo. Los externos permiten abordar tareas complejas con autorización.",
       ) +
       heading("Proveedores del Workspace") +
       Object.entries(providers)
@@ -141,7 +146,7 @@ function showIntelligence(note = "") {
           " · " +
           remaining +
           " envíos externos disponibles hoy (UTC)." +
-          (effective.privacy !== "local" && !remaining ? " Presupuesto agotado." : ""),
+          (effective.privacy !== "local" && !remaining ? " Límite de solicitudes alcanzado." : ""),
       ) +
       row("prefs:product", "Producto · " + data.products[data.at[0]], "settings") +
       (brief() ? row("prefs:initiative", "Iniciativa · " + work.name, "settings") : "") +
@@ -160,6 +165,26 @@ function providerSetup(id) {
   modal(
     engines[id],
     heading(states[e.status]) +
+      (e.status === "verified"
+        ? paragraph(
+            (local ? "Servicio local" : "Autenticación") +
+              " y catálogo compatibles verificados. Generación verificada en esta sesión solo para los modelos indicados.",
+          ) +
+          e.models
+            .map(
+              (m) =>
+                '<label><input type="checkbox" name="modelChoice" value="' +
+                esc(m.id) +
+                '" ' +
+                (!intelligence.selected[id] || intelligence.selected[id].includes(m.id) ? "checked" : "") +
+                ">" +
+                esc(m.id) +
+                (e.generated.includes(m.id) ? " · generación verificada" : " · generación pendiente") +
+                "</label>",
+            )
+            .join("") +
+          btn("models:" + id, "Guardar modelos del Workspace")
+        : "") +
       paragraph(info) +
       (local
         ? ""
@@ -196,7 +221,7 @@ function preferences(scopeKind) {
       options(policies, pref.privacy) +
       "</select></label>" +
       paragraph(
-        "Solo se comparte el mensaje actual, incluido el contexto que insertes. Al permitir envíos automáticos autorizas ese contenido según las condiciones de cada proveedor.",
+        "El contexto añadido y los seguimientos externos requieren una vista previa. Al permitir envíos automáticos autorizas ese contenido según las condiciones de cada proveedor.",
       ) +
       ["openai", "vercel"]
         .map(
@@ -231,6 +256,15 @@ async function intelligenceAction(op, k) {
     return showIntelligence();
   }
   if (op === "provider") return providerSetup(k);
+  if (op === "models") {
+    intelligence = await api("models", {
+      provider: k,
+      revision: intelligence.revision,
+      models: all("input[name=modelChoice]:checked").map((el) => el.value),
+    });
+    selector();
+    return showIntelligence("Modelos guardados.");
+  }
   if (["connect", "verify", "disconnect"].includes(op)) {
     feedback("Comprobando configuración…");
     intelligence = await api(op, { provider: k, revision: intelligence.revision });

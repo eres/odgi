@@ -13,7 +13,7 @@ HOSTS = {"ollama": "http://127.0.0.1:11434", "openai": "https://api.openai.com",
 SERVER_KEYS = {}
 KEYS = {"openai": "OPENAI_API_KEY", "vercel": "AI_GATEWAY_API_KEY"}
 # Compatibility table, intersected with the provider catalog. Standard USD / million tokens.
-RATES = {"gpt-5.4-mini": (0.75, 4.5), "gpt-5.4": (2.5, 15)}
+RATES = {"gpt-5.4-mini": (0.75, 4.5), "gpt-5.4": (2.5, 15), "gpt-5.5": (5, 30)}
 EFFORTS = ["none", "low", "medium", "high", "xhigh"]
 
 

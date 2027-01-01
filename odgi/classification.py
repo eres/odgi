@@ -49,9 +49,21 @@ def rules(text):
 
 
 def private(text):
-    return bool(re.search(r"\b(local|locally|offline|privad[oa]|private|confidencial|confidential|"
-                          r"sin (?:red|nube|salir|enviar|compartir)|no (?:envies|compartas|external|cloud)|"
-                          r"do not (?:send|share)|don't (?:send|share)|on.device)\b", normalize(text)))
+    # Conservative linguistic veto in addition to the mandatory policy intersection.
+    query = re.sub(r"[^a-z0-9]+", " ", normalize(text))
+    if re.search(r"\b(?:nube|cloud|privacidad|privacy|sin conexion|offline|on device|out of this|"
+                 r"no salir|stay here|entre nosotros|keep between us|do not transmit|do not disclose)\b", query):
+        return True
+    if re.search(r"\b(local(?:es)?|localmente|locally|offline|privad[oa]s?|private|confiden\w*|secreto|"
+                 r"on (?:my|this|the) (?:device|machine|computer|mac|laptop)|"
+                 r"(?:mi|este|esta) (?:computadora|ordenador|equipo|dispositivo|mac|portatil)|"
+                 r"(?:queda\w*|quede|guardalo|mantenlo|solo|keep|stay\w*) (?:\w+ ){0,3}(?:aqui|here)|"
+                 r"(?:no|ni|sin|nunca|jamas|evita\w*|don t|dont|not|never|avoid|without|cannot|can t)"
+                 r"(?: \w+){0,12} (?:mand\w*|envi\w*|subir\w*|subas|compart\w*|salg\w*|salir|extern\w*|"
+                 r"nube|internet|red|transmi\w*|send\w*|shar\w*|upload\w*|cloud|leav\w*|online|remote\w*|"
+                 r"disclos\w*|outside|anywhere|openai|vercel))\b", query):
+        return True
+    return False
 
 
 def enum(values):

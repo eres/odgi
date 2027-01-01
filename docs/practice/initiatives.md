@@ -53,7 +53,7 @@ Use the separators with arrows or drag. On small screens the header switches
 between areas. Draft saves are delayed briefly. Check Guardado before closing.
 A stale write requires copying your text before reloading.
 
-**Preparar contexto** adds selected material to the editable message. A source
+**Preparar contexto** selects bounded references for one message. Choose local use or review the assembled external input. A source
 can insert a citation or selected passage. Attachments persist as private text
 up to 200 KB. Open **Ajustes → Inteligencia** for
 [native retrieval, local models and approved external providers](routing.md).

@@ -6,7 +6,7 @@ import re
 import secrets
 import time
 
-from . import classification, providers, store
+from . import classification, providers, store, turn_context
 from .store import require
 
 MODES = ("native", "auto", "local", "economy", "advanced", "manual")
@@ -119,7 +119,7 @@ class Router:
                 models = providers.discover(provider, key, self.allowed)
                 if not models:
                     raise providers.Failure()
-                entry.update(status="verified", models=models)
+                entry.update(status="verified", models=models, generated=[])
                 if key:
                     self.keys[provider] = key
         except providers.ERRORS as e:
@@ -146,6 +146,7 @@ class Router:
             product, initiative = q["at"]
             root, here = [store.digest(store.encode([product, name])) for name in ("product", initiative)]
             self.ids = sorted({root, here})
+            selected = self.db.setdefault("selected", {})
             scopes = self.db["scopes"]
             default = defaults(bool(self.allowed))
             parent = validate(scopes.get(root, default))
@@ -167,7 +168,14 @@ class Router:
                 else:
                     provider = q["provider"]
                     require(provider in providers.HOSTS, "Proveedor desconocido.")
-                    if q["action"] == "disconnect":
+                    if q["action"] == "models":
+                        choices = q["models"]
+                        allowed = [m["id"] for m in self.registry[provider]["models"]]
+                        require(type(choices) is list and choices and all(m in allowed for m in choices),
+                                "Elige al menos un modelo verificado.")
+                        selected[provider] = choices
+                    elif q["action"] == "disconnect":
+                        selected.pop(provider, None)
                         self.keys.pop(provider, None)
                         self.registry.pop(provider, None)
                         self.db["enabled"] = [p for p in self.db["enabled"] if p != provider]
@@ -185,7 +193,7 @@ class Router:
                 self.connect("ollama", True)
             registry = {p: self.registry.get(p, dict(status="connected", models=[]))
                         if p in enabled else dict(status="none", models=[]) for p in providers.HOSTS}
-            return dict(providers=registry, prefs=current, parent=parent, effective=policy,
+            return dict(providers=registry, selected=selected, prefs=current, parent=parent, effective=policy,
                         remaining=self.remaining(), revision=self.db["revision"])
 
     def remaining(self):
@@ -226,8 +234,11 @@ class Router:
                     and preview["at"] == q["at"] and preview["version"] == q["version"]
                     and preview["mode"] == mode and preview["text"] == text
                     and preview["revision"] == self.db["revision"], "Autorización caducada. Revisa el mensaje.")
+        summary = turn_context.status(context)
+        if summary:
+            return builtin(summary, "Estado registrado en este contexto")
         answer, view = native(context, task)
-        if answer:
+        if answer and not (context["items"] and mode != "native" and task == "memory_retrieval"):
             return builtin(answer, "Consulta del contexto activo", view)
         if mode == "native":
             return dict(note=True)
@@ -235,12 +246,20 @@ class Router:
             return builtin("Describe la imagen o pega su texto. Esta conversación admite mensajes de texto.",
                            "Los archivos permanecen en el equipo")
         require(len(text) <= 6000, "Mensaje guardado. Para generar, usa hasta 6000 caracteres.")
-        external = (mode != "local" and policy["privacy"] != "local" and not classification.private(text)
+        prompt, restricted, recipient = turn_context.build(context)
+        if prompt is None:
+            return builtin("Falta contexto o supera el límite. Usa Preparar contexto para elegir mensajes, fuentes o revisiones.",
+                           "Contexto insuficiente")
+        if turn_context.followup(text) and task == "unknown":
+            task = "editorial_writing"
+        external = (not restricted and mode != "local" and policy["privacy"] != "local" and not classification.private(text)
                     and self.remaining() > 0)
         models = [m for p, entry in self.registry.items() if p in self.db["enabled"]
-                  and entry["status"] == "verified" and (p == "ollama" or external and p in policy["approved"])
-                  for m in entry["models"]]
+                  and entry["status"] == "verified" and (p == "ollama" or external and recipient in (None, p) and p in policy["approved"])
+                  for m in entry["models"] if p not in self.db["selected"] or m["id"] in self.db["selected"][p]]
         local = next((m for m in models if m["provider"] == "ollama"), None)
+        if restricted and mode == "manual" and q.get("manual", [None])[0] != "ollama":
+            raise store.Refusal("La privacidad de este mensaje exige procesamiento local. Elige Solo local.")
         if task == "unknown" and mode != "manual":
             # A hint cannot create an external route, even at high confidence.
             models = [m for m in models if m["provider"] == "ollama"]
@@ -259,6 +278,9 @@ class Router:
             if answer:
                 return builtin(answer, "Consulta local", view)
         model, reason = choose(models, task, mode, q.get("manual"))
+        if not model and restricted:
+            return builtin("Este contexto se queda en el equipo. Verifica Ollama o prepara otro contexto.",
+                           "Privacidad local")
         if not model:
             return builtin("Tu mensaje está guardado. Revisa proveedores, privacidad y límites en Ajustes → Inteligencia.",
                            "Sin modelo compatible autorizado")
@@ -272,12 +294,18 @@ class Router:
         if preview:
             require(preview["meta"] == meta, "Cambió el destino. Revisa el mensaje.")
         if provider != "ollama":
+            require(external and provider in policy["approved"] and not restricted
+                    and recipient in (None, provider) and self.remaining() > 0, "Envío externo bloqueado.")
             require(q.get("revision") == self.db["revision"], "Cambió la política. Revisa Ajustes.")
-            if policy["privacy"] == "ask" and not preview:
+            if preview:
+                require(preview["prompt"] == prompt and preview["binding"] == store.digest(store.encode(context)),
+                        "Cambió el contexto.")
+            if (policy["privacy"] == "ask" or prompt != text or "[" in text) and not preview:
                 ticket = secrets.token_urlsafe(24)
                 self.pending = {ticket: dict(at=q["at"], version=q["version"], mode=mode, meta=meta,
-                                             text=text, revision=self.db["revision"], expires=time.monotonic()+300)}
-                return dict(preview=dict(ticket=ticket, text=text, **meta))
+                                             text=text, prompt=prompt, binding=store.digest(store.encode(context)),
+                                             revision=self.db["revision"], expires=time.monotonic()+300)}
+                return dict(preview=dict(ticket=ticket, text=prompt, **meta))
             attempts = self.db["usage"]["attempts"]
             for k in self.ids:
                 attempts[k] = attempts.get(k, 0) + 1
@@ -285,12 +313,6 @@ class Router:
         # Check for another edit, hold or custody change since classification/preview.
         require(read() == context, "Cambió el contexto.")
         try:
-            prompt = text
-            if (provider == "ollama" and context["previous"] and len(text) < 240 and
-                    re.search(r"\b(ahora|anterior|eso|esto|hazlo|dale|mas|it|that|previous|again|shorter)\b",
-                              classification.normalize(text))):
-                prompt = "Respuesta previa como referencia:\n" + context["previous"][-2000:] + "\nSolicitud:\n" + text
-                meta["reason"] += " · seguimiento local con la respuesta anterior"
             answer, counts = providers.generate(model, prompt, limit, effort, self.keys.get(provider))
         except providers.ERRORS as e:
             status = getattr(e, "status", "unavailable")
@@ -298,6 +320,9 @@ class Router:
             self.keys.pop(provider, None)
             self.record(dict(meta, status=status))
             raise store.Refusal("Mensaje guardado. Revisa el estado del proveedor en Ajustes → Inteligencia.") from None
-        meta.update(counts, usd=estimate(model, counts))
+        generated = self.registry[provider]["generated"]
+        if model["id"] not in generated:
+            generated.append(model["id"])
+        meta.update(counts, shareable=provider != "ollama" and not restricted, usd=estimate(model, counts))
         self.record(dict(meta, status="completed"))
         return respond(answer, meta)

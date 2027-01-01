@@ -255,6 +255,67 @@ class Routing(unittest.TestCase):
         self.assertEqual(self.call()["remaining"], 0)
         self.send.assert_called_once()
 
+    def test_no_transport_for_private_requests(self):
+        self.call("verify", provider="openai")
+        self.allow(daily=100)
+        for text in ("No lo mandes a la nube.", "Esto se queda aquí.", "Hazlo en mi computadora.",
+                     "No quiero compartir este documento.", "Usa solamente recursos locales.",
+                     "Keep this on my device.", "Don't send this anywhere.", "Process this offline.",
+                     "No lo compartas con nadie.", "Please don’t upload this.", "Keep it here."):
+            for mode in ("auto", "economy", "advanced", "manual"):
+                try:
+                    self.question(text+" Evalúa la gobernanza del borrador.", mode, manual=["openai", "gpt-5.4"])
+                except store.Refusal:
+                    self.assertEqual(mode, "manual")
+                self.send.assert_not_called()
+
+    def test_followup(self):
+        self.call("verify", provider="openai")
+        self.allow()
+        self.question("Analiza las contradicciones entre estos principios.")
+        result = self.question("Acorta la respuesta anterior.")
+        if "preview" in result:
+            self.call("release", mode="auto", ticket=result["preview"]["ticket"], version=self.version)
+        self.assertIn("Suggestion", self.send.call_args.args[1])
+
+    def test_local_origin_and_native_faq(self):
+        self.call("verify", provider="openai")
+        self.call("verify", provider="ollama")
+        self.allow()
+        self.question("No lo mandes a la nube. Evalúa la gobernanza del borrador.")
+        self.question("Ahora tradúcelo al inglés.", "advanced")
+        self.assertTrue(all(call.args[0] == LOCAL for call in self.send.call_args_list))
+        self.assertIn("Suggestion", self.send.call_args.args[1])
+        for text in ("¿Dónde nos quedamos?", "¿Qué falta por decidir?", "¿Qué aprobamos?",
+                     "¿En qué estoy trabajando?", "¿Cuál es el siguiente paso?", "¿Qué cambios están pendientes?",
+                     "What did we decide?", "Where did we leave off?"):
+            msg = self.question(text)["work"]["messages"][-1]
+            self.assertEqual(msg["author"], "native")
+            self.assertIn("Garden", msg["text"])
+        self.assertEqual(self.send.call_count, 2)
+
+    def test_selection_bound_to_release(self):
+        self.call("verify", provider="openai")
+        self.allow()
+        self.lib.call(dict(action="attach", version=0, name="Notes", text="Chosen excerpt"))
+        key, = self.lib.call(dict(action="options"))
+        self.lib.call(dict(action="draft", version=1, slot="idea", text="Write a note", view=[0, 0, 0, "none"]))
+        self.lib.call(dict(action="send", version=2, context={key:"review"}))
+        preview = self.call("route", version=3, mode="auto")["preview"]
+        self.assertIn("Chosen excerpt", preview["text"])
+        self.send.assert_not_called()
+        self.call("release", version=3, ticket=preview["ticket"], mode="auto")
+        self.assertEqual(self.send.call_args.args[1], preview["text"])
+        self.assertNotIn("Chosen excerpt", self.router.path.read_text())
+
+    def test_model_selection(self):
+        self.call("verify", provider="openai")
+        self.allow()
+        self.call("models", provider="openai", models=["gpt-5.5"])
+        self.question("Write a note")
+        self.assertEqual(self.send.call_args.args[0]["id"], "gpt-5.5")
+        self.assertEqual(self.call()["providers"]["openai"]["generated"], ["gpt-5.5"])
+
     def test_classifier_never_upgrades(self):
         self.call("verify", provider="ollama")
         self.call("verify", provider="openai")

@@ -67,23 +67,35 @@ current conversation. Save the desired default separately for each scope.
   model and optional effort within the same policy. Native lookups remain
   deterministic. Images need a textual description. Research works from
   supplied text with no browsing, tools or automatic attachment transfer.
-- Generation takes the current message, up to 6000 characters, including any
-  context deliberately inserted into it. A short local follow-up can include
-  up to 2000 characters of the preceding model reply in the same thread.
-  External requests receive only the sent message. Use **Preparar contexto**
-  to review and insert excerpts. Local-only phrases add a conservative veto.
-  Use settings to enforce privacy in every language.
-- Asking presents the exact text and destination with a single-use five-minute
-  release. Closing keeps the saved human message. Automatic permission skips
-  that dialog for approved destinations. Recheck rights before sending.
-  Responses uses `store: false`. Verify [provider retention](https://developers.openai.com/api/docs/guides/your-data)
-  independently. The trusted local account and loopback clients control this
-  system. Do not expose the HTTP port.
+- Use **Preparar contexto** to inspect the current selection. Each source,
+  Brief excerpt, artifact revision or draft starts as a reference. Select local
+  use or request review for the selected provider. Prior messages selected
+  explicitly and native governance records stay local. The next send consumes
+  the selection. References are resolved against current scoped digests.
+  A changed selection requires a new review. The current message allows 6000
+  characters, selected excerpts 10000 and the assembled prompt 12000.
+- Follow-ups can include the preceding answer or a numbered point. Prior
+  native, legacy and local replies remain on device. An external answer can
+  return only to the same provider after review. Select a revision explicitly
+  for comparison. Missing context prompts clarification. Local veto phrases
+  are conservative bilingual heuristics. Set local policy for a hard boundary.
+- Additional context, follow-ups and citations require a new preview even
+  with automatic permission. The preview shows the exact input, destination,
+  model and output ceiling. One release expires in five minutes. A new
+  selection, policy or context revision invalidates the previous authorization.
+  Closing keeps the human message. Approved standalone messages can skip
+  the dialog. Responses uses `store: false`. Verify
+  [provider retention](https://developers.openai.com/api/docs/guides/your-data)
+  separately. Keep the port on loopback.
 
+Select compatible models in the verified provider dialog. Choices persist at
+Workspace level. Catalog verification is separate from a successful generation,
+which is reported per model for the current session. Reverify after restarting.
 The compatibility table intersects discovery with documented
-[GPT-5.4 mini](https://developers.openai.com/api/docs/models/gpt-5.4-mini)
-and [GPT-5.4](https://developers.openai.com/api/docs/models/gpt-5.4) text
-models. Local generation costs zero API fees. For routine text, prefer the
+[GPT-5.4 mini](https://developers.openai.com/api/docs/models/gpt-5.4-mini),
+[GPT-5.4](https://developers.openai.com/api/docs/models/gpt-5.4) and
+[GPT-5.5](https://developers.openai.com/api/docs/models/gpt-5.5) text
+models. The same subset with an openai/ prefix applies to Gateway. Local generation costs zero API fees. For routine text, prefer the
 lowest compatible tariff. For critique, governance, research and code, prefer
 at least mini, and for complex reasoning prefer the full model. These tiers
 are heuristics. A limited local reading can still help when an external tier

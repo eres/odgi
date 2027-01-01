@@ -127,8 +127,10 @@ async function run() {
   await see("Readers");
   await click("close");
   await click("context");
+  await p.locator("dialog [data-context]").first().selectOption("local");
   await click("insert");
-  assert.match(await val(), /Connect the paths/);
+  assert.equal(await val(), "");
+  assert.equal(await p.textContent("#contextCount"), "1");
   await p.fill("#idea", "First question");
   await p.press("#idea", "Control+Enter");
   await see("First question");

@@ -224,6 +224,7 @@ async function enter(at) {
     return;
   }
   if (!$("#talk")) return location.reload();
+  selectedContext = {};
   intelligence = await api("info");
   layout = { ...defaults(), ...work.layout };
   if (data.speech) {
@@ -282,6 +283,7 @@ function render() {
     '<div class="composer"><div id="attached"></div><textarea rows="3" id="idea" aria-label="Escribe una idea" placeholder="Escribe una idea o una pregunta…"></textarea><div class="line">' +
     tool("attach", "Adjuntar fuente", "clip") +
     tool("context", "Preparar contexto", "layers") +
+    '<small id="contextCount"></small>' +
     '<select id="model" aria-label="Inteligencia"></select><span class="grow"></span>' +
     (data.speech ? tool("mic", "Dictar o detener", "mic") : "") +
     tool("send", "Enviar", "arrow", "primary") +
@@ -849,6 +851,7 @@ async function act(action) {
       "connect",
       "verify",
       "disconnect",
+      "models",
       "prefs",
       "savePrefs",
       "rememberPref",
@@ -879,7 +882,12 @@ async function act(action) {
       throw Error("Para consultar un modelo, acorta el mensaje a 6000 caracteres o elige Nativo.");
     f.readOnly = true;
     try {
-      await mutate("send", { sources: all("#attached button").map((e) => e.dataset.act.split(":")[1]) });
+      await mutate("send", {
+        context: selectedContext,
+        sources: all("#attached button").map((e) => e.dataset.act.split(":")[1]),
+      });
+      selectedContext = {};
+      $("#contextCount").textContent = "";
       restore(f);
       messages();
       await routeAnswer({ mode, ...(mode === "manual" ? manual : {}) });
@@ -1040,42 +1048,45 @@ async function act(action) {
     return persist(f);
   }
   if (op === "context") {
-    const b = brief(),
-      selected = allArtifacts()
-        .map(
-          ([id, a]) =>
-            '<label class="choice"><input type="checkbox" value="' + id + '">' + esc(a.name) + "</label>",
-        )
-        .join("");
+    const available = await api("options");
     return modal(
       "Preparar contexto",
       paragraph(
-        "Revisa lo que quieres añadir a tu idea. El contenido insertado se comparte según el modo y la privacidad elegidos.",
+        "Elige solo lo necesario para este envío. Las referencias se guardan en el equipo. Para compartir con un proveedor externo revisarás el texto completo y el destino antes de autorizar.",
       ) +
-        (b ? '<label><input type="checkbox" id="purpose" checked> Intención y alcance</label>' : "") +
-        '<label><input type="checkbox" id="thread"> Últimos cuatro mensajes</label><div id="selected">' +
-        selected +
-        "</div>" +
-        btn("insert", "Añadir al borrador", "plus", "primary"),
+        Object.entries(available)
+          .map(
+            ([key, item]) =>
+              "<label>" +
+              esc(item.label) +
+              " · " +
+              item.size +
+              ' caracteres<select data-context="' +
+              key +
+              '">' +
+              options(
+                {
+                  reference: "Guardar como referencia",
+                  local: "Utilizar como contexto local",
+                  ...(item.local ? {} : { review: "Revisar para el proveedor seleccionado" }),
+                },
+                selectedContext[key] || "reference",
+              ) +
+              "</select></label>",
+          )
+          .join("") +
+        btn("insert", "Aplicar al próximo mensaje", "plus", "primary"),
     );
   }
   if (op === "insert") {
-    const b = brief(),
-      pieces = [];
-    if ($("#purpose")?.checked) pieces.push([b.name, b.intent, b.scope].filter(Boolean).join("\n"));
-    if ($("#thread:checked"))
-      pieces.push(...work.messages.slice(-4).map((m) => roles[m.author] + " · " + m.text));
-    for (const check of all("#selected input:checked")) {
-      const a = work.artifacts[check.value],
-        v = a.versions.at(-1);
-      pieces.push(a.name + " · v" + a.versions.length + " · " + roles[v.author] + "\n" + v.text);
-    }
+    selectedContext = Object.fromEntries(
+      all("dialog [data-context]")
+        .filter((el) => el.value !== "reference")
+        .map((el) => [el.dataset.context, el.value]),
+    );
+    $("#contextCount").textContent = Object.keys(selectedContext).length || "";
     dialog.close();
-    const f = $("#idea");
-    f.focus();
-    f.value = [...pieces, f.value].join("\n\n");
-    f.dispatchEvent(new Event("input"));
-    return persist(f);
+    return $("#idea").focus();
   }
   if (op === "attachment") {
     const x = work.sources.find((s) => s.id === k);
@@ -1085,7 +1096,7 @@ async function act(action) {
     return modal(
       "Adjuntar fuente",
       fileInput +
-        paragraph("Se guarda en esta conversación. El modelo no recibe el archivo.") +
+        paragraph("Se guarda como referencia. Para usar su texto, elige Preparar contexto.") +
         btn("upload", "Adjuntar", "", "primary"),
     );
   if (op === "upload") {

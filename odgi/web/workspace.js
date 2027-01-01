@@ -45,7 +45,7 @@ let data,
   pane = "talk",
   timer,
   queue = Promise.resolve(),
-  busy = false;
+  actions = Promise.resolve();
 const dialog = $("dialog"),
   narrow = matchMedia("(max-width: 880px)");
 const scope = () => data.at[1],
@@ -189,7 +189,19 @@ async function mutate(op, q) {
   work = data.work = r.work;
 }
 async function load(at) {
-  DGF.cancel();
+  const main = $("main");
+  main.inert = true;
+  try {
+    await enter(at);
+  } finally {
+    main.inert = false;
+    if (data?.at && $("#product")) {
+      $("#product").value = data.at[0];
+      if (!layout.hideTalk && !dialog.open) $("#idea").focus({ preventScroll: true });
+    }
+  }
+}
+async function enter(at) {
   const result = await api("open", { at });
   data = result;
   work = data.work;
@@ -539,6 +551,11 @@ function showBrief() {
     "Initiative Brief",
     heading(b.name) +
       paragraph(data.products[b.product] + " · " + b.type + " · v" + work.briefs.length) +
+      "<small>" +
+      esc(b.product) +
+      " / " +
+      esc(b.id) +
+      "</small>" +
       Object.entries(labels)
         .map(
           ([k, t]) =>
@@ -608,14 +625,34 @@ function library(kind) {
 function memory() {
   const b = brief(),
     last = work.messages.at(-1);
-  const decisions = data.pins.filter((p) => p.kind === "decision" || p.status.startsWith("Aprobado"));
+  const decisions = data.pins.filter(
+    (p) =>
+      p.scope !== "related" &&
+      (p.kind === "decision" ||
+        p.layer === "principles" ||
+        p.layer === "guidelines" ||
+        p.layer === "contracts" ||
+        p.layer === "system" ||
+        p.scope === "global"),
+  );
+  const nativeCases = data.pins
+    .map((pin, i) => ({ pin, i }))
+    .filter(({ pin }) => pin.kind === "dgf" && ["memory", "learning"].includes(pin.layer));
   modal(
     "Design Memory",
     heading("Objetivo") +
       paragraph(b?.intent || work.name) +
       heading("Dónde nos quedamos") +
       paragraph(work.drafts.idea?.text || last?.text || "Conversación abierta") +
-      (last ? paragraph(roles[last.author] + " · " + date(last.date)) : "") +
+      (work.drafts.idea?.text
+        ? paragraph("Borrador sin enviar")
+        : last
+          ? paragraph(roles[last.author] + " · " + date(last.date))
+          : "") +
+      (nativeCases.length
+        ? heading("Memoria y aprendizaje del producto") +
+          nativeCases.map(({ pin, i }) => row("pin:" + i, pin.id + " · " + pin.status, "memory")).join("")
+        : "") +
       heading("Decisiones y criterios") +
       paragraph(
         decisions.map((p) => p.id + " · " + p.status + (p.review?.length ? " · revisar" : "")).join("\n") ||
@@ -738,7 +775,7 @@ function edit() {
     btn("back", "Volver", "back") +
     btn("save", "Guardar revisión", "check", "primary") +
     "</div>" +
-    heading(a.name) +
+    heading(a.name + " · Edición a partir de v" + a.versions.length) +
     '<textarea id="editor" aria-label="Editar artefacto"></textarea>';
   bind($("#editor"), review.id, work.drafts[review.id] || { text: a.versions.at(-1).text }, true);
 }
@@ -1093,24 +1130,24 @@ async function act(action) {
     return openReview(id, index);
   }
 }
-async function execute(fn) {
-  if (busy) return;
-  busy = true;
-  try {
-    if (work) await flush();
-    await fn();
-  } catch (e) {
-    feedback(e.message);
-  } finally {
-    busy = false;
-  }
+// Serialize explicit actions after draft writes. Never replay one in another context.
+function execute(fn) {
+  const at = data?.at;
+  actions = actions
+    .then(async () => {
+      if (at !== data?.at) return;
+      if (work) await flush();
+      await fn();
+    })
+    .catch((e) => feedback(e.message));
+  return actions;
 }
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button[data-act]");
-  if (b) execute(() => act(b.dataset.act));
+  if (b) execute(() => b.isConnected && act(b.dataset.act));
 });
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && !dialog.open && review) execute(back);
+  if (e.key === "Escape" && !dialog.open && review) execute(() => review && back());
   if (e.target.id === "idea" && e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
     e.preventDefault();
     execute(() => act("send"));
@@ -1119,5 +1156,6 @@ document.addEventListener("keydown", (e) => {
 window.addEventListener("DOMContentLoaded", () => execute(() => load()));
 // Keep the editable target focused when the same control stops a take.
 document.addEventListener("mousedown", (e) => {
-  if (e.target.closest("[data-act=mic]")) e.preventDefault();
+  if (e.target.closest('[data-act=mic],[data-act=annotate],[data-act=citeArt],[data-act^="cite:"]'))
+    e.preventDefault();
 });

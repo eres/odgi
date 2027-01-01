@@ -14,10 +14,24 @@ const env = { HOME: home, PATH: process.env.PATH };
 fs.mkdirSync(folder);
 fs.writeFileSync(path.join(folder, "Guide.md"), "Protect quiet reading.");
 execFileSync("python3", ["-B", "install.py", app]);
+const native = path.join(home, "native");
+fs.mkdirSync(native);
+const cli = (args, input) =>
+  execFileSync(app, args, { cwd: native, env, input, stdio: ["pipe", "pipe", "pipe"] });
+cli(["create", "catalog"]);
+cli(["dgf", "init", "product", "Catalog"]);
+cli(
+  ["dgf", "put"],
+  JSON.stringify({
+    id: "scan",
+    layer: "principles",
+    fields: { intent: "Scan clearly", affected: "Visitors", tradeoff: "Less detail" },
+  }),
+);
 let server, browser, p;
 const errors = [];
 async function launch() {
-  server = spawn(app, ["workspace", "--port", "0", "--allow", folder], {
+  server = spawn(app, ["workspace", "--port", "0", "--allow", folder, "--allow", native], {
     env,
     stdio: ["ignore", "pipe", "inherit"],
   });
@@ -77,9 +91,17 @@ async function run() {
   await click("update:audience");
   await see("Readers");
   await click("close");
+  await click("context");
+  await click("insert");
+  assert.match(await val(), /Connect the paths/);
   await p.fill("#idea", "First question");
   await p.press("#idea", "Control+Enter");
   await see("First question");
+  await click("use:0");
+  await p.selectOption("#destination", "decisions");
+  await click("append");
+  await p.locator("dialog").getByText("First question", { exact: true }).waitFor();
+  await click("close");
   await click("create");
   await p.fill("#name", "Chapter");
   await p.fill("#body", "First edition");
@@ -153,6 +175,16 @@ async function run() {
   await see("First edition");
   await click("back");
   assert.equal(await val(), draft);
+  await p.setViewportSize({ width: 1280, height: 760 });
+  await click("new");
+  await p.fill("#name", "Catalog");
+  await p.selectOption("#folder", "1");
+  await see("Se recuperará el Product DGF local.");
+  await click("add");
+  await p.locator("h1").filter({ hasText: "Catalog" }).waitFor();
+  await click("govern");
+  await click("pin:0");
+  assert.match(await p.innerText("dialog pre"), /Scan clearly/);
   await stop();
   assert.deepEqual(errors, []);
   console.log("Installed Workspace browser checks passed");

@@ -165,7 +165,8 @@ class Library:
             root.mkdir(mode=0o700)
             info = self.pool.submit(native, root, (key, name)).result()
         key = info["id"]
-        require(key not in products, "Este identificador ya está vinculado.")
+        require(key not in products and all(info["name"].casefold() != x["name"].casefold()
+                                            for x in products.values()), "El producto ya está vinculado.")
         products[key] = dict(name=info["name"], root=str(root), identity=info["identity"],
                              folder=str(folder) if folder else None, pins=pins,
                              contexts={"product": context("Conversación del producto")})
@@ -208,12 +209,12 @@ class Library:
         external = p["pins"] + self.links(key, iid)
         require(len({r["id"] for r in external}) == len(external) and
                 not any(r["id"].startswith("native:") for r in external), "Revisa los identificadores.")
+        info = self.pool.submit(native, p["root"]).result()
+        require(info["identity"] == p["identity"], "Verifica la identidad del producto.")
         if op == "source":
             pin = next((r for r in external if r["id"] == q["id"] and r["revision"] == q["revision"]), None)
             require(pin, "Sin acceso a esa fuente.")
             return dict(text=read_pin(pin))
-        info = self.pool.submit(native, p["root"]).result()
-        require(info["identity"] == p["identity"], "Verifica la identidad del producto.")
         if op == "reference":
             require(isinstance(q["packet"], dict), "Revisa el paquete.")
             require(iid == "product" and q.get("confirm") is True, "Confirma la referencia.")

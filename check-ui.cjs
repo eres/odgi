@@ -215,7 +215,7 @@ async function walk(browser){
   let browser;
   try{
     execFileSync("python3",["-B",path.join(__dirname,"install.py"),app]);
-    browser=await chromium.launch({args:["--use-fake-device-for-media-stream"],headless:true,executablePath:process.env.ODGI_CHROME});
+    browser=await chromium.launch({args:["--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream"],headless:true,executablePath:process.env.ODGI_CHROME});
     await require("./check-recovery.cjs")(browser, session, home, cli);
     await foundation(browser);
     await research(browser,session,home,cli);

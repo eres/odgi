@@ -204,6 +204,8 @@ class Library:
         contexts = p["contexts"]
         require(iid in contexts, "Iniciativa desconocida.")
         c = contexts[iid]
+        if op == "scope":
+            return {}
         if op == "draft":
             return self.edit(c, q)
         external = p["pins"] + self.links(key, iid)
@@ -246,7 +248,11 @@ class Library:
         if op == "ask":
             require(not info["held"] and c["messages"] and c["messages"][-1]["author"] == "human"
                     and q["version"] == c["version"], "Revisa la conversación y las objeciones.")
-            return c["messages"][-1]["text"]
+            previous = c["messages"][-2] if len(c["messages"]) > 1 else {}
+            return dict(text=c["messages"][-1]["text"], pins=pins,
+                        previous=previous.get("text", "") if previous.get("author") == "model" else "",
+                        brief=c["briefs"][-1] if c["briefs"] else {},
+                        preference=c.get("preferences", [{}])[-1].get("text", ""))
         return self.edit(c, q, pins)
 
     @staticmethod
@@ -283,8 +289,11 @@ class Library:
                 msg = revision(c["drafts"].pop("idea")["text"], "human")
                 msg["sources"] = refs([s for s in c["sources"] if s["id"] in q.get("sources", [])])
             else:
-                msg = revision(q["reply"], "model")
+                meta = q["meta"]
+                msg = dict(revision(q["reply"], "native" if meta["provider"] == "native" else "model"), route=meta)
             c["messages"].append(msg)
+        elif op == "remember":
+            c.setdefault("preferences", []).append(revision(string(q["text"], 500), "human"))
         elif op == "attach":
             self.attach(c, q)
         elif op == "artifact":

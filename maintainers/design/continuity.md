@@ -4,7 +4,7 @@ Last reviewed 2026-12-30 against [main at 23e0548](https://github.com/eres/odgi/
 
 ## Resume here
 
-Resume the [functional Workspace](../../docs/practice/initiatives.md). The current human request closes visual exploration for this phase. Use one adaptable layout to inspect two real revisions, annotate one and return to an unfinished thought. Verify the product, active initiative and authority of each source. The next question is whether the designer can continue actual work without losing context. Preserve the [previous study](adaptive/README.md) as historical evidence. [Pattern candidates](workspace-patterns.md) still need human review.
+Resume the [functional Workspace](../../docs/practice/initiatives.md). The current human request closes visual exploration for this phase. Use one adaptable layout to inspect two real revisions, annotate one and return to an unfinished thought. Verify the product, active initiative and authority of each source. The current question is whether an ordinary conversation can use native retrieval, local generation and authorized external reasoning without routine model administration. Keep external transfers opt-in. Review [routing candidates and classification evidence](routing-review.md) before adopting any new pattern. Preserve the [previous study](adaptive/README.md) as historical evidence. [Pattern candidates](workspace-patterns.md) still need human review.
 
 ## What governs this work
 

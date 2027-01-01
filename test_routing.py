@@ -1,0 +1,272 @@
+"""Synthetic workspace accounts and transports only."""
+import json
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch, Mock
+
+from odgi import classification as c, providers as p, routing as r, store
+from odgi.initiatives import Library
+
+LOCAL = dict(provider="ollama", id="garden:1", digest="local", efforts=["off", "on"],
+             tier=1, vision=False, rates=[0, 0])
+FAKE = "fictional-test-credential"
+
+
+def response(name="gpt-5.4-mini"):
+    return dict(model=name, status="completed", output=[dict(type="message", role="assistant",
+                content=[dict(type="output_text", text="Garden suggestion")])],
+                usage=dict(input_tokens=80, output_tokens=20))
+
+
+class Transport(unittest.TestCase):
+    def test_status_and_secret_echo(self):
+        for status, raw, expected in [(401, b"", "auth"), (429, b"", "rate"), (503, b"", "unavailable"),
+                                      (429, b"insufficient_quota", "budget"), (402, b"", "budget")]:
+            client = Mock()
+            client.getresponse.return_value.status = status
+            client.getresponse.return_value.read.return_value = raw
+            with patch.object(p.advice, "client_for", return_value=(client, "/")), self.assertRaises(p.Failure) as e:
+                p.request("openai", "/v1/models", key=FAKE)
+            self.assertEqual(e.exception.status, expected)
+            client.close.assert_called_once()
+        client.getresponse.return_value.status = 200
+        client.getresponse.return_value.read.return_value = store.encode(dict(debug=FAKE))
+        with patch.object(p.advice, "client_for", return_value=(client, "/")), self.assertRaises(store.Refusal):
+            p.request("openai", "/v1/models", key=FAKE)
+        with patch.object(p.sys, "platform", "linux"), self.assertRaises(p.Failure):
+            p.credential("openai")
+
+    def test_authenticated_catalog_and_responses(self):
+        for provider, prefix in (("vercel", "openai/"), ("openai", "")):
+            name = prefix+"gpt-5.4-mini"
+            data = dict(data=[dict(id=name), dict(id="unreviewed")])
+            values = ([dict(balance="2.00")] if prefix else []) + [data, response(name)]
+            with patch.object(p, "request", side_effect=values) as request:
+                model, = p.discover(provider, FAKE)
+                answer, counts = p.generate(model, "Only this", 400, "low", FAKE)
+            self.assertEqual(counts, dict(input=80, output=20))
+            self.assertEqual(answer, "Garden suggestion")
+            destination, path, body, key = request.call_args.args
+            self.assertEqual((destination, path, key), (provider, "/v1/responses", FAKE))
+            self.assertEqual(body["input"], "Only this")
+            self.assertFalse(body["store"])
+            self.assertEqual(body["reasoning"], {"effort": "low"})
+            self.assertEqual(body["max_output_tokens"], 400)
+            if prefix:
+                self.assertEqual(request.call_args_list[0].args[1], "/v1/credits")
+                self.assertEqual(body["providerOptions"]["gateway"]["only"], ["openai"])
+                self.assertIsNone(r.estimate(model, counts))
+            else:
+                self.assertAlmostEqual(r.estimate(model, counts), .00015)
+        with patch.object(p, "request", return_value=response("unreviewed")), self.assertRaises(p.Failure):
+            p.generate(model, "text", 200, key=FAKE)
+
+    def test_local_discovery_and_digest(self):
+        tags = dict(models=[dict(name="garden:1", digest="local"), dict(name="hosted", remote_host="remote")])
+        info = dict(capabilities=["completion"], thinking=dict(values=[True, False]))
+        with patch.object(p, "request", side_effect=[tags, info]):
+            self.assertEqual(p.discover("ollama"), [LOCAL])
+        with patch.object(p, "request", side_effect=[tags, dict(info, remote_model="cloud")]):
+            self.assertFalse(p.discover("ollama"))
+        with patch.object(p, "request", side_effect=[tags, info]), self.assertRaises(p.Failure):
+            p.generate(dict(LOCAL, digest="changed"), "private", 200)
+
+    def test_classifier_schema(self):
+        hint = dict(task_type="translation", confidence=.9, complexity="simple",
+                    required_capabilities=["text"], suggested_reasoning_effort="low", needs_clarification=False)
+        self.assertEqual(c.validate(json.dumps(hint)), hint)
+        for bad in (dict(allow=True), dict(task_type="send"), dict(confidence=True),
+                    dict(needs_clarification=1), dict(required_capabilities=["internet"])):
+            with self.assertRaises(store.Refusal):
+                c.validate(json.dumps(dict(hint, **bad)))
+        self.assertEqual(c.rules("Resume esto: el jardín abre mañana."), "summarization")
+
+
+class Routing(unittest.TestCase):
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        home = Path(temp.name).resolve()
+        self.mock(patch.dict(os.environ, HOME=str(home)))
+        self.addCleanup(os.umask, os.umask(0o077))
+        self.lib = Library()
+        self.addCleanup(self.lib.close)
+        self.at = self.lib.call(dict(action="product", name="Garden"))["at"]
+        self.root = self.at
+        self.router = r.Router(self.lib, [])
+        self.key = self.mock(patch.object(p, "credential", return_value=FAKE))
+        self.discover = self.mock(patch.object(p, "discover", side_effect=self.catalog))
+        self.send = self.mock(patch.object(p, "generate", return_value=("Suggestion", dict(input=5, output=6))))
+        self.classify = self.mock(patch.object(c, "classify", side_effect=ValueError))
+        self.rev = 0
+
+    def mock(self, obj):
+        self.addCleanup(obj.stop)
+        return obj.start()
+
+    def catalog(self, provider, *args):
+        if provider == "ollama":
+            return [LOCAL]
+        return [dict(id=name, provider=provider, efforts=p.EFFORTS, rates=list(rate), tier=i+2)
+                for i, (name, rate) in enumerate(p.RATES.items())]
+
+    def call(self, action="info", **args):
+        result = self.router.call(dict(at=self.at, action=action, revision=self.rev, **args))
+        self.rev = result.get("revision", self.rev)
+        return result
+
+    def allow(self, privacy="approved", daily=2):
+        prefs = dict(r.defaults(True), privacy=privacy, daily=daily, approved=["openai"])
+        return self.call("preferences", prefs=prefs)
+
+    def question(self, text, mode="auto", **extra):
+        version = self.lib.call(dict(action="open", at=self.at))["work"]["version"]
+        self.lib.call(dict(action="draft", version=version, slot="idea", text=text, view=[0, 0, 0, "none"]))
+        self.lib.call(dict(action="send", version=version+1))
+        self.version = version+2
+        return self.call("route", version=self.version, mode=mode, **extra)
+
+    def test_empty_install_and_memory(self):
+        self.assertEqual(self.call()["prefs"]["mode"], "native")
+        self.assertTrue(self.question("My thought", "native")["note"])
+        self.at = self.lib.call(dict(action="initiative", name="Path", type="Other", intent="Walk"))["at"]
+        self.lib.call(dict(action="remember", text="Keep drafts local", version=0))
+        msg = self.question("¿Qué acordamos?")["work"]["messages"][-1]
+        self.assertIn("Walk", msg["text"])
+        self.assertIn("Keep drafts local", msg["text"])
+        self.assertEqual(msg["author"], "native")
+        self.assertEqual(self.question("Abre el Brief")["view"], "brief")
+        self.send.assert_not_called()
+        self.discover.assert_not_called()
+
+    def test_preview_scope_single_use_and_cost(self):
+        self.call("verify", provider="openai")
+        self.allow("ask", 1)
+        self.question("Never include this", "native")
+        preview = self.question("Write only this")["preview"]
+        self.assertEqual(preview["text"], "Write only this")
+        self.send.assert_not_called()
+        args = dict(version=self.version, mode="auto", ticket=preview["ticket"])
+        msg = self.call("release", **args)["work"]["messages"][-1]
+        self.assertEqual(self.send.call_args.args[1], preview["text"])
+        self.assertGreater(msg["route"]["usd"], 0)
+        with self.assertRaises(store.Refusal):
+            self.call("release", **args)
+        self.question("Write again")
+        self.assertEqual(self.call()["remaining"], 0)
+        self.send.assert_called_once()
+        self.router = r.Router(self.lib, [])
+        state = self.call()
+        self.assertEqual(state["prefs"]["privacy"], "ask")
+        self.assertEqual(state["remaining"], 0)
+        self.assertNotIn(FAKE, json.dumps(state))
+        for path in [self.lib.path, self.router.path]:
+            self.assertNotIn(FAKE, path.read_text())
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+        self.assertNotIn("Write only this", self.router.path.read_text())
+
+    def test_cancel_expiry_and_scope_of_preview(self):
+        self.call("verify", provider="openai")
+        self.allow("ask")
+        for case in ("cancel", "expired", "wrong_context"):
+            ticket = self.question("Write a note")["preview"]["ticket"]
+            if case == "cancel":
+                self.call("cancelPreview", ticket=ticket)
+            elif case == "expired":
+                self.router.pending[ticket]["expires"] = 0
+            else:
+                self.router.pending[ticket]["at"] = ["other", "product"]
+            with self.assertRaises(store.Refusal):
+                self.call("release", mode="auto", ticket=ticket, version=self.version)
+        self.send.assert_not_called()
+
+    def test_changed_policy_invalidates_ticket(self):
+        self.call("verify", provider="openai")
+        self.allow("ask")
+        ticket = self.question("Write a note")["preview"]["ticket"]
+        self.allow()
+        with self.assertRaises(store.Refusal):
+            self.call("release", mode="auto", ticket=ticket, version=self.version)
+        self.send.assert_not_called()
+
+    def test_scope_and_parent_ceiling(self):
+        self.call("verify", provider="openai")
+        self.at = self.lib.call(dict(action="initiative", name="One", type="Other"))["at"]
+        child = self.at
+        self.allow()
+        self.question("Write for child")
+        self.send.assert_not_called()
+        self.at = self.root
+        self.allow(daily=1)
+        self.at = child
+        self.question("Write for child")
+        self.assertEqual(self.call()["remaining"], 0)
+        self.at = self.lib.call(dict(action="initiative", name="Two", type="Other", at=self.root))["at"]
+        self.assertEqual(self.call()["effective"]["privacy"], "local")
+        self.question("Write for sibling")
+        self.at = self.lib.call(dict(action="product", name="Harbor"))["at"]
+        self.question("Write for harbor")
+        self.send.assert_called_once()
+
+    def test_local_and_automatic(self):
+        self.call("verify", provider="ollama")
+        self.call("verify", provider="openai")
+        self.allow()
+        for text, mode in [("Translate: hello", "auto"), ("Confidencial. Razona sobre escenarios.", "advanced"),
+                           ("Evaluate policy", "local")]:
+            self.question(text, mode)
+            self.assertEqual(self.send.call_args.args[0], LOCAL)
+        self.question("Audit compliance with policy")
+        self.assertEqual(self.send.call_args.args[0]["id"], "gpt-5.4-mini")
+        self.question("Razona sobre dos escenarios")
+        self.assertEqual(self.send.call_args.args[0]["id"], "gpt-5.4")
+        self.classify.assert_not_called()
+
+    def test_manual_and_disconnect(self):
+        self.call("verify", provider="openai")
+        manual = ["openai", "gpt-5.4"]
+        with self.assertRaises(store.Refusal):
+            self.question("Write this", "manual", manual=manual)
+        self.allow()
+        self.question("Write this", "manual", manual=manual, effort="high")
+        self.assertEqual(self.send.call_args.args[3], "high")
+        self.call("disconnect", provider="openai")
+        self.assertFalse(self.call()["prefs"]["approved"])
+        self.assertFalse(self.router.keys)
+        with self.assertRaises(store.Refusal):
+            self.question("Write this", "manual", manual=manual)
+        self.send.assert_called_once()
+
+    def test_fail_closed(self):
+        self.discover.side_effect = OSError()
+        self.assertEqual(self.call("verify", provider="ollama")["providers"]["ollama"]["status"], "unavailable")
+        self.key.side_effect = p.Failure("auth")
+        self.assertEqual(self.call("verify", provider="openai")["providers"]["openai"]["status"], "auth")
+        self.key.side_effect = None
+        self.discover.side_effect = self.catalog
+        self.call("verify", provider="openai")
+        self.allow(daily=1)
+        self.send.side_effect = p.Failure("rate")
+        with self.assertRaises(store.Refusal):
+            self.question("Write this")
+        self.assertEqual(self.call()["providers"]["openai"]["status"], "rate")
+        self.assertEqual(self.call()["remaining"], 0)
+        self.send.assert_called_once()
+
+    def test_classifier_never_upgrades(self):
+        self.call("verify", provider="ollama")
+        self.call("verify", provider="openai")
+        self.allow()
+        self.question("Which of those works better?")
+        self.send.assert_not_called()
+        self.classify.side_effect = None
+        self.classify.return_value = (dict(task_type="complex_reasoning", confidence=1, needs_clarification=False), {})
+        self.question("Which of those works better?")
+        self.assertEqual(self.send.call_args.args[0], LOCAL)
+        self.assertEqual(self.call()["remaining"], 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

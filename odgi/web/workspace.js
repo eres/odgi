@@ -61,7 +61,12 @@ const options = (map, selected) =>
     .map(([k, v]) => option(k, v, k === selected))
     .join("");
 const heading = (t) => "<h3>" + esc(t) + "</h3>";
-const roles = { human: "Tú", proposal: "Propuesta editorial", model: "Sugerencia del modelo" };
+const roles = {
+  native: "ODGI",
+  human: "Tú",
+  proposal: "Propuesta editorial",
+  model: "Sugerencia del modelo",
+};
 const allArtifacts = () =>
   Object.entries(work.artifacts).sort(
     ([a], [b]) => work.updates.findIndex((u) => u.id === a) - work.updates.findIndex((u) => u.id === b),
@@ -218,6 +223,7 @@ async function enter(at) {
     return;
   }
   if (!$("#talk")) return location.reload();
+  intelligence = await api("info");
   layout = { ...defaults(), ...work.layout };
   if (data.speech) {
     try {
@@ -275,13 +281,11 @@ function render() {
     '<div class="composer"><div id="attached"></div><textarea rows="3" id="idea" aria-label="Escribe una idea" placeholder="Escribe una idea o una pregunta…"></textarea><div class="line">' +
     tool("attach", "Adjuntar fuente", "clip") +
     tool("context", "Preparar contexto", "layers") +
-    '<select id="model" aria-label="Modelo local">' +
-    option("", "Sin IA") +
-    data.models.map((x) => option(x, x)).join("") +
-    '</select><span class="grow"></span>' +
+    '<select id="model" aria-label="Inteligencia"></select><span class="grow"></span>' +
     (data.speech ? tool("mic", "Dictar o detener", "mic") : "") +
     tool("send", "Enviar", "arrow", "primary") +
     "</div></div>";
+  selector();
   messages();
   activity();
   arrange();
@@ -301,6 +305,7 @@ function messages() {
           date(m.date) +
           "</small>" +
           paragraph(m.text) +
+          disclosure(m.route) +
           (brief() && m.author === "human"
             ? btn("use:" + work.messages.indexOf(m), "Llevar al Brief", "note", "use")
             : "") +
@@ -458,7 +463,8 @@ window.addEventListener("resize", () => {
 function settings() {
   modal(
     "Ajustes",
-    heading("Al revisar") +
+    row("intelligence", "Inteligencia", "settings") +
+      heading("Al revisar") +
       '<select id="mode" aria-label="Composición de revisión">' +
       options(
         { expand: "Expansión adaptativa", full: "Revisión dedicada", split: "División persistente" },
@@ -642,6 +648,10 @@ function memory() {
     "Design Memory",
     heading("Objetivo") +
       paragraph(b?.intent || work.name) +
+      (work.preferences?.length
+        ? heading("Decisiones de uso") +
+          work.preferences.map((p) => paragraph(date(p.date) + " · " + p.text)).join("")
+        : "") +
       heading("Dónde nos quedamos") +
       paragraph(work.drafts.idea?.text || last?.text || "Conversación abierta") +
       (work.drafts.idea?.text
@@ -831,6 +841,21 @@ async function act(action) {
     return;
   }
   if (op === "settings") return settings();
+  if (
+    [
+      "intelligence",
+      "provider",
+      "connect",
+      "verify",
+      "disconnect",
+      "prefs",
+      "savePrefs",
+      "rememberPref",
+      "remember",
+      "release",
+    ].includes(op)
+  )
+    return intelligenceAction(op, k);
   if (["apply", "reset"].includes(op)) {
     layout = op === "reset" ? defaults() : { ...layout, mode: $("#mode").value, order: $("#order").value };
     await saveLayout();
@@ -846,27 +871,17 @@ async function act(action) {
   }
   if (op === "send") {
     const f = $("#idea"),
-      model = $("#model").value;
+      mode = $("#model").value;
     if (!f.value.trim()) return f.focus();
-    if (model && f.value.length > 6000)
-      throw Error("El modelo local admite hasta 6000 caracteres. Acorta el mensaje o guarda sin IA.");
-    const ask =
-      model &&
-      confirm(
-        "Enviar solo este mensaje a " + model + " en el equipo local. Las fuentes no se envían. ¿Continuar?",
-      );
-    if (model && !ask) return;
+    if (mode === "manual" && !manual) return pickModel();
+    if (mode !== "native" && f.value.length > 6000)
+      throw Error("Para consultar un modelo, acorta el mensaje a 6000 caracteres o elige Nativo.");
     f.readOnly = true;
     try {
       await mutate("send", { sources: all("#attached button").map((e) => e.dataset.act.split(":")[1]) });
       restore(f);
       messages();
-      if (ask) {
-        feedback("Consultando modelo local…");
-        await mutate("ask", { model, confirm: true });
-        messages();
-        feedback("Sugerencia recibida.");
-      }
+      await routeAnswer({ mode, ...(mode === "manual" ? manual : {}) });
     } finally {
       f.readOnly = false;
       f.focus();
@@ -1033,7 +1048,9 @@ async function act(action) {
         .join("");
     return modal(
       "Preparar contexto",
-      paragraph("Revisa lo que quieres añadir a tu idea. Solo se envía al modelo si confirmas el mensaje.") +
+      paragraph(
+        "Revisa lo que quieres añadir a tu idea. El contenido insertado se comparte según el modo y la privacidad elegidos.",
+      ) +
         (b ? '<label><input type="checkbox" id="purpose" checked> Intención y alcance</label>' : "") +
         '<label><input type="checkbox" id="thread"> Últimos cuatro mensajes</label><div id="selected">' +
         selected +

@@ -55,11 +55,11 @@ A stale write requires copying your text before reloading.
 
 **Preparar contexto** adds selected material to the editable message. A source
 can insert a citation or selected passage. Attachments persist as private text
-up to 200 KB. By default sending saves a human message only. To offer a trusted
-installed Ollama model, pass `--model NAME` for each permitted local tag.
-Check retention and offline configuration first. Each confirmed request sends
-only the visible message (up to 6000 characters) to loopback. The reply is a
-suggestion. No tools, automatic source submission or fallback. Dictation
+up to 200 KB. Open **Ajustes → Inteligencia** for
+[native retrieval, local models and approved external providers](routing.md).
+The native engine saves notes and handles scoped lookups. Use `--model NAME`
+only for trusted local processing. Review privacy and context before sending.
+Dictation
 uses [the local Whisper configuration](interaction.md). Click the microphone
 again to stop. Review the text and check any interrupted takes.
 

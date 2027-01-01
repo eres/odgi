@@ -66,6 +66,30 @@ async function run() {
   await p.fill("#name", "Harbor");
   await click("add");
   await p.locator("h1").filter({ hasText: "Harbor" }).waitFor();
+  assert.equal(await p.inputValue("#model"), "native");
+  await click("settings");
+  await click("intelligence");
+  await see("Inteligencia nativa");
+  await click("provider:openai");
+  await see("Conectar");
+  await click("intelligence");
+  await click("prefs:product");
+  await p.selectOption("#defaultMode", "local");
+  await click("savePrefs:product");
+  await see("Preferencias guardadas.");
+  await click("rememberPref");
+  await p.fill("#preference", "Keep notes here");
+  await click("remember");
+  await p
+    .getByText(/Keep notes here/)
+    .first()
+    .waitFor();
+  await click("close");
+  await p.fill("#idea", "Recuerda mis preferencias");
+  await click("send");
+  await p.locator("article summary").click();
+  await p.locator("article").filter({ hasText: "Keep notes here" }).waitFor();
+  assert.equal(await p.inputValue("#model"), "local");
   await p.fill("#idea", "private harbor");
   await click("new");
   await p.fill("#name", "Garden");
@@ -149,6 +173,7 @@ async function run() {
   await p.selectOption("#product", { label: "Harbor" });
   await p.locator("h1").filter({ hasText: "Harbor" }).waitFor();
   assert.equal(await val(), "private harbor");
+  assert.equal(await p.inputValue("#model"), "local");
   await p.selectOption("#product", { label: "Garden" });
   await p.locator("nav button").filter({ hasText: "Paths" }).click();
   await p.locator("h1").filter({ hasText: "Paths" }).waitFor();

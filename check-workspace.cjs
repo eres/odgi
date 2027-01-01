@@ -85,11 +85,22 @@ async function run() {
     .first()
     .waitFor();
   await click("close");
+  const emptyDrafts = [];
+  const watchDraft = (r) => {
+    if (r.method() !== "POST") return;
+    const q = r.postDataJSON();
+    if (q.action === "draft" && q.slot === "idea" && !q.text) emptyDrafts.push(q.version);
+  };
+  p.on("request", watchDraft);
   await p.fill("#idea", "Recuerda mis preferencias");
   await click("send");
   await p.locator("article summary").click();
   await p.locator("article").filter({ hasText: "Keep notes here" }).waitFor();
   assert.equal(await p.inputValue("#model"), "local");
+  await click("settings");
+  await click("close");
+  p.off("request", watchDraft);
+  assert.deepEqual(emptyDrafts, [], "An empty caret must not change the reviewed message version");
   await p.fill("#idea", "private harbor");
   await click("new");
   await p.fill("#name", "Garden");

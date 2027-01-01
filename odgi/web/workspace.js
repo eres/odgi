@@ -155,7 +155,8 @@ function persist(field) {
   clearTimeout(field.debounce);
   const slot = field.dataset.slot,
     d = record(field);
-  if (JSON.stringify(work.drafts[slot] || { text: "", view: [0, 0, 0, "none"] }) === JSON.stringify(d)) {
+  // Firefox reports "forward" even at an empty caret. Do not invalidate an open release preview.
+  if ((!work.drafts[slot] && !d.text) || JSON.stringify(work.drafts[slot]) === JSON.stringify(d)) {
     dirty = false;
     return;
   }

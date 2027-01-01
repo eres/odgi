@@ -4,7 +4,7 @@ Last reviewed 2026-12-30 against [main at 23e0548](https://github.com/eres/odgi/
 
 ## Resume here
 
-The next question is how a designer can inspect two revisions at reading size, annotate one and return to an unfinished thought. Start with the [adaptive interaction draft](adaptive-interaction.md#first-evaluation). Keep the project and the question constant across alternatives. The first screen, proportions and automatic panel behavior remain open. Do not restart principle discovery to answer a layout question.
+Resume the [functional Workspace](../../docs/practice/initiatives.md). The current human request closes visual exploration for this phase. Use one adaptable layout to inspect two real revisions, annotate one and return to an unfinished thought. Verify the product, active initiative and authority of each source. The next question is whether the designer can continue actual work without losing context. Preserve the [previous study](adaptive/README.md) as historical evidence. [Pattern candidates](workspace-patterns.md) still need human review.
 
 ## What governs this work
 

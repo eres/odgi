@@ -90,7 +90,7 @@ def basis(state, key, view):
     return digest(encode([events, view["current"]]))
 
 
-def run(state, a, review):
+def run(state, a, review, *, packet=None):
     if a.op == "schema":
         return dict(method=BASE, layers={k: v.split() for k, v in LAYERS.items()},
                     required=["id", "layer", "fields"], optional=["decision", "files", "links", "conflicts", "previous"])
@@ -165,7 +165,7 @@ def run(state, a, review):
             item["evidence"][name] = digest(data)
         return append(item)
     if a.op == "adopt":
-        packet = incoming()
+        packet = incoming() if packet is None else packet
         require(db["scope"] == "product" and a.mode in ("reference", "adopted", "mandate"),
                 "Choose reference, adopted or mandate in a product.")
         require(set(packet) == {"origin", "target", "id", "revision", "layer", "fields", "choice"}

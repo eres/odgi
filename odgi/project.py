@@ -1,5 +1,6 @@
 """ODGI local project workflow. Run at the project root."""
 import argparse
+from pathlib import Path
 import json
 import os
 import sys
@@ -21,6 +22,10 @@ def commands():
             p.add_argument(field)
         return p
 
+    workspace = sub(top, "workspace", "Open the private product and initiative workspace")
+    workspace.add_argument("--port", type=int, default=3881)
+    workspace.add_argument("--allow", type=Path, action="append", default=[])
+    workspace.add_argument("--model", action="append", default=[])
     ui = sub(top, "ui", "Open this project in a private loopback session")
     ui.add_argument("--port", type=int, default=0)
     ui.add_argument("--no-open", action="store_true")
@@ -289,6 +294,9 @@ def disclose(state, a, received=None):
 
 
 def run(a):
+    if a.cmd == "workspace":
+        from .workspace import serve
+        return serve(a)
     if a.cmd == "ui":
         from .ui import serve
         return serve(a)

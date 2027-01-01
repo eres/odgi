@@ -1,0 +1,202 @@
+// Exercise the installed host in a disposable account. No user profile or server needed.
+const assert = require("node:assert/strict");
+const { spawn, execFileSync } = require("node:child_process");
+const { createInterface } = require("node:readline");
+const { once } = require("node:events");
+const fs = require("node:fs"),
+  os = require("node:os"),
+  path = require("node:path");
+const { chromium, firefox } = require(process.env.ODGI_CHROME ? "playwright-core" : "playwright");
+const home = fs.mkdtempSync(path.join(os.tmpdir(), "initiative-"));
+const app = path.join(home, "odgi"),
+  folder = path.join(home, "garden");
+const env = { HOME: home, PATH: process.env.PATH };
+fs.mkdirSync(folder);
+fs.writeFileSync(path.join(folder, "Guide.md"), "Protect quiet reading.");
+execFileSync("python3", ["-B", "install.py", app]);
+const native = path.join(home, "native");
+fs.mkdirSync(native);
+const cli = (args, input) =>
+  execFileSync(app, args, { cwd: native, env, input, stdio: ["pipe", "pipe", "pipe"] });
+cli(["create", "catalog"]);
+cli(["dgf", "init", "product", "Catalog"]);
+cli(
+  ["dgf", "put"],
+  JSON.stringify({
+    id: "scan",
+    layer: "principles",
+    fields: { intent: "Scan clearly", affected: "Visitors", tradeoff: "Less detail" },
+  }),
+);
+let server, browser, p;
+const errors = [];
+async function launch() {
+  server = spawn(app, ["workspace", "--port", "0", "--allow", folder, "--allow", native], {
+    env,
+    stdio: ["ignore", "pipe", "inherit"],
+  });
+  const [url] = await once(createInterface({ input: server.stdout }), "line");
+  p = await browser.newPage({ viewport: { width: 1340, height: 780 } });
+  p.on("pageerror", (e) => errors.push(e.message));
+  p.on("response", (r) => {
+    if (r.status() >= 400) errors.push(r.status());
+  });
+  p.setDefaultTimeout(4500);
+  await p.goto(url);
+}
+async function stop() {
+  await p.close();
+  const done = once(server, "exit");
+  server.kill();
+  await done;
+}
+const click = (a) =>
+  p
+    .locator('[data-act="' + a + '"]:visible')
+    .first()
+    .click();
+const see = (t) => p.getByText(t, { exact: true }).first().waitFor();
+const val = () => p.locator("#idea").inputValue();
+async function run() {
+  browser = await (process.env.FIREFOX ? firefox : chromium).launch({
+    executablePath: process.env.ODGI_CHROME,
+  });
+  await launch();
+  await click("new");
+  await p.fill("#name", "Harbor");
+  await click("add");
+  await p.locator("h1").filter({ hasText: "Harbor" }).waitFor();
+  await p.fill("#idea", "private harbor");
+  await click("new");
+  await p.fill("#name", "Garden");
+  await p.selectOption("#folder", "0");
+  await p.check("#found input");
+  await click("add");
+  await p.locator("h1").filter({ hasText: "Garden" }).waitFor();
+  assert.equal(await val(), "");
+  await click("start");
+  await p.fill("#name", "Paths");
+  await p.selectOption("#type", "Case Study");
+  await p.fill("#intent", "Connect the paths.");
+  await p.setInputFiles("#file", { name: "map.txt", mimeType: "text/plain", buffer: Buffer.from("A map") });
+  await click("begin");
+  await see("Connect the paths.");
+  await click("govern");
+  await click("pin:0");
+  await see("Protect quiet reading.");
+  await click("close");
+  await click("brief");
+  await click("field:audience");
+  await p.fill("#value", "Readers");
+  await click("update:audience");
+  await see("Readers");
+  await click("close");
+  await click("context");
+  await click("insert");
+  assert.match(await val(), /Connect the paths/);
+  await p.fill("#idea", "First question");
+  await p.press("#idea", "Control+Enter");
+  await see("First question");
+  await click("use:0");
+  await p.selectOption("#destination", "decisions");
+  await click("append");
+  await p.locator("dialog").getByText("First question", { exact: true }).waitFor();
+  await click("close");
+  await click("create");
+  await p.fill("#name", "Chapter");
+  await p.fill("#body", "First edition");
+  await click("make");
+  await p.locator("aside button").filter({ hasText: "Chapter" }).click();
+  await click("edit");
+  await p.fill("#editor", "New edition");
+  await click("save");
+  await see("New edition");
+  await click("back");
+  const draft = "Return to these words";
+  await p.fill("#idea", draft);
+  await p.press("#idea", "Shift+ArrowLeft");
+  await p.press("#idea", "Shift+ArrowLeft");
+  await p.locator("aside button").filter({ hasText: "Chapter" }).click();
+  await click("compare");
+  await see("First edition");
+  await p.locator(".copy").last().selectText();
+  await click("annotate");
+  await p.fill("#note", "Question about this");
+  await click("note");
+  await see("Question about this");
+  await click("back");
+  assert.equal(await val(), draft);
+  assert.deepEqual(
+    await p
+      .locator("#idea")
+      .evaluate((f) => [document.activeElement === f, f.selectionStart, f.selectionEnd]),
+    [true, draft.length - 2, draft.length],
+  );
+  await p.locator("[data-size=nav]").press("ArrowRight");
+  await click("settings");
+  await p.selectOption("#mode", "full");
+  await p.selectOption("#order", "nav side talk");
+  await click("apply");
+  await p.locator("aside button").filter({ hasText: "Chapter" }).click();
+  assert.equal(await p.locator("#talk").isVisible(), false);
+  await p.keyboard.press("Escape");
+  await p.locator("#idea").waitFor();
+  await click("start");
+  await p.fill("#name", "Pond");
+  await click("begin");
+  await p.locator("h1").filter({ hasText: "Pond" }).waitFor();
+  assert.equal(await val(), "");
+  await p.selectOption("#product", { label: "Harbor" });
+  await p.locator("h1").filter({ hasText: "Harbor" }).waitFor();
+  assert.equal(await val(), "private harbor");
+  await p.selectOption("#product", { label: "Garden" });
+  await p.locator("nav button").filter({ hasText: "Paths" }).click();
+  await p.locator("h1").filter({ hasText: "Paths" }).waitFor();
+  assert.equal(await val(), draft);
+  await stop();
+  await launch();
+  await p.locator("h1").filter({ hasText: "Paths" }).waitFor();
+  assert.equal(await val(), draft);
+  await see("First question");
+  await click("settings");
+  await p.selectOption("#mode", "split");
+  await click("apply");
+  await p.locator("aside button").filter({ hasText: "Chapter" }).click();
+  await see("Question about this");
+  assert(await p.isVisible("#idea"));
+  await click("back");
+  for (const width of [1024, 720, 390, 320]) {
+    await p.setViewportSize({ width, height: 710 });
+    await p.waitForFunction(() => document.documentElement.scrollWidth <= innerWidth);
+  }
+  await click("toggle:side");
+  await p.locator("aside button").filter({ hasText: "Chapter" }).click();
+  await click("compare");
+  await see("First edition");
+  await click("back");
+  assert.equal(await val(), draft);
+  await p.setViewportSize({ width: 1280, height: 760 });
+  await click("new");
+  await p.fill("#name", "Catalog");
+  await p.selectOption("#folder", "1");
+  await see("Se recuperará el Product DGF local.");
+  await click("add");
+  await p.locator("h1").filter({ hasText: "Catalog" }).waitFor();
+  await click("govern");
+  await click("pin:0");
+  assert.match(await p.innerText("dialog pre"), /Scan clearly/);
+  await stop();
+  assert.deepEqual(errors, []);
+  console.log("Installed Workspace browser checks passed");
+}
+run()
+  .catch(async (e) => {
+    console.error(e, errors);
+    if (p && !p.isClosed()) console.error((await p.locator("body").innerText()).slice(-750));
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    if (server && !server.killed) server.kill();
+    await browser?.close();
+    fs.rmSync(home, { recursive: true, force: true });
+  });

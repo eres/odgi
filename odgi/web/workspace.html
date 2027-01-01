@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>DGF · Workspace</title>
+  <link rel="stylesheet" href="/workspace.css" />
+  <body>
+    <header></header>
+    <main>
+      <nav aria-label="Navegación"></nav>
+      <div
+        class="handle"
+        data-size="nav"
+        role="separator"
+        tabindex="0"
+        aria-label="Ancho de navegación"
+        aria-orientation="vertical"
+      ></div>
+      <section id="talk" aria-label="Conversación"></section>
+      <div
+        class="handle"
+        data-size="side"
+        role="separator"
+        tabindex="0"
+        aria-label="Ancho de actividad"
+        aria-orientation="vertical"
+      ></div>
+      <aside aria-label="Actividad"></aside>
+    </main>
+    <dialog aria-labelledby="title"></dialog>
+    <output id="notice" role="status"></output>
+    <script src="/workspace.js"></script>
+    <script src="/interaction.js"></script>
+  </body>
+</html>

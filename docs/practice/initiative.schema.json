@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Initiative Brief v1",
+  "type": "object",
+  "properties": {
+    "intent": {
+      "type": "string"
+    },
+    "audience": {
+      "type": "string"
+    },
+    "scope": {
+      "type": "string"
+    },
+    "requirements": {
+      "type": "string"
+    },
+    "decisions": {
+      "type": "string"
+    },
+    "exceptions": {
+      "type": "string"
+    },
+    "acceptance": {
+      "type": "string"
+    },
+    "evaluation": {
+      "type": "string"
+    },
+    "learning": {
+      "type": "string"
+    },
+    "humanApproval": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "type": {
+      "enum": [
+        "Feature",
+        "Case Study",
+        "Redesign",
+        "Research",
+        "Experiment",
+        "Improvement",
+        "Other"
+      ]
+    },
+    "schema": {
+      "const": 1
+    },
+    "product": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "type": "string"
+    },
+    "date": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "governance": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "revision": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "id",
+          "revision"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "revision": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "id",
+          "revision"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "related": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "access": {
+            "const": "read-only"
+          },
+          "repository": {
+            "type": "string"
+          },
+          "commit": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "access"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "intent",
+    "audience",
+    "scope",
+    "requirements",
+    "decisions",
+    "exceptions",
+    "acceptance",
+    "evaluation",
+    "learning",
+    "humanApproval",
+    "id",
+    "name",
+    "type",
+    "schema",
+    "product",
+    "status",
+    "date",
+    "governance",
+    "evidence",
+    "related"
+  ],
+  "additionalProperties": false
+}

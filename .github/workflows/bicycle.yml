@@ -40,6 +40,7 @@ jobs:
           python3 -B test_memory.py -v
           python3 -B test_intelligence.py -v
           python3 -B test_agents.py -v
+          python3 -B test_initiatives.py -v
           python3 -B -m unittest maintainers.design.test_workspace_memory -v
   browser:
     if: github.event.repository.private == false && github.event_name == 'pull_request'
@@ -56,6 +57,7 @@ jobs:
           export NODE_PATH="$RUNNER_TEMP/browser/node_modules"
           export ODGI_CHROME="$(command -v google-chrome)"
           node check-dictation.cjs
+          node check-workspace.cjs
           CAPTURE_DIR="$RUNNER_TEMP/views" node check-ui.cjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()

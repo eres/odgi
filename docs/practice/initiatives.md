@@ -1,0 +1,114 @@
+# Products and initiatives
+
+Run `odgi workspace` from the installed executable. Open http://127.0.0.1:3881/.
+Use `--port 0` to obtain a free port. Stop with Ctrl+C. Restart the same command
+under the same account to resume. The previous `odgi ui` command still opens
+one project's Foundation, evidence and decision tools.
+
+## One product, many objectives
+
+A Product DGF owns the framework. An initiative names one bounded objective.
+It has a working conversation and an [exportable Brief](initiative.schema.json).
+It has no independent authority or collections. Use **Nuevo producto** and
+choose a name. With no product folder, the host creates a private native
+ODGI root in `~/.odgi-workspace/PRODUCT_ID`. To work on Foundation there,
+change to that folder and run `odgi ui`. Global DGFs keep their own roots.
+
+To discover an existing folder, authorize it at launch with
+`odgi workspace --allow /path/to/catalog`. Repeat for other trusted folders.
+Review filenames before selecting any. Discovery includes up to 500 small
+Markdown files in the root and docs, governance, design, dgf or ux directories
+through four levels. Hidden directories and links are skipped. Check other
+locations manually. A native marker requires matching local custody. A folder
+without a marker stays untouched and gets a private companion root. An adopted
+file stays a reference, even if its heading says approved. Changed files fail
+their digest check. Preserve the original for review.
+
+Use **General → Gobernanza** to link a reviewed Global DGF packet in reference
+mode. Verify origin, exact revision, authority and destination independently
+using [selective transfer](base-dgf.md#sharing-a-criterion). Adoption, mandates,
+renewals, objections and decisions keep the existing CLI and Foundation contracts.
+The host reads current records via Design Memory's native projection.
+It never searches other Global or Product roots to fill gaps.
+
+Choose **Nueva iniciativa**, parent and name. Type defaults to Other.
+Intent and one initial text attachment are optional. Go to the Brief to
+edit a field or use **Llevar al Brief** on a sent message. Keep observations,
+hypotheses and approvals distinct. The status and humanApproval fields describe
+the operator's records. They cannot establish acceptance. For an exception
+log the rule and revision, difference, scope, reason, expiry and human
+disposition. Keep the rule effective until the authorized decision exists.
+A proposed lesson records the initiating Brief revision, scope limits,
+counterevidence and next test locally. For promotion, review and redact first,
+then use the destination's native memory and learning records with an explicit
+memory link and a separate human decision.
+
+## Reading and writing
+
+Activity lists artifacts and version counts. Select an artifact, compare to
+the adjacent revision, select a passage and annotate it. Edit starts from the
+latest text or its unfinished draft. Save appends a revision. Escape or Volver
+returns to the conversation. Settings change review behavior and placement.
+Use the separators with arrows or drag. On small screens the header switches
+between areas. Draft saves are delayed briefly. Check Guardado before closing.
+A stale write requires copying your text before reloading.
+
+**Preparar contexto** adds selected material to the editable message. A source
+can insert a citation or selected passage. Attachments persist as private text
+up to 200 KB. By default sending saves a human message only. To offer a trusted
+installed Ollama model, pass `--model NAME` for each permitted local tag.
+Check retention and offline configuration first. Each confirmed request sends
+only the visible message (up to 6000 characters) to loopback. The reply is a
+suggestion. No tools, automatic source submission or fallback. Dictation
+uses [the local Whisper configuration](interaction.md). Click the microphone
+again to stop. Review the text and check any interrupted takes.
+
+## Private storage and compatibility
+
+Use one trusted operating system account. Loopback processes have access.
+Never expose the port to a network. The server checks Host, Origin and JSON
+requests, disables caching and renders source text inertly. There is no
+multi-user authentication. Browser history and downloads need separate care.
+
+Back up `~/.odgi-workspace`, `~/.odgi-local`, the bound roots and original
+source revisions together. Plaintext workspace.json v1 holds selection,
+conversation, layouts, draft ranges, Brief history, artifacts and annotations.
+Writes use a lock, expected context version and atomic replacement. Voice
+workers use separate private subdirectories. Installed native markers, DGF
+files, earlier browser trials and Core 0.4 exchanges remain unchanged.
+No automatic migration. An absent catalog starts empty. Unknown versions
+are refused. Exported Brief JSON contains references and potentially private
+prose. It grants no file access and cannot be imported as an approval.
+
+## Explicit read-only links
+
+The local operator can place an owner-only links.json beside workspace.json.
+Keys are the exact native product ID then either product for local references
+or the exact initiative ID for related material. Use the IDs in the exported
+Brief. Each related grant is per source. Record the relationship and rights
+before granting access. No browser request can set a filesystem root.
+For example, with fictional placeholders replaced by verified values:
+
+```json
+{
+  "catalog": {
+    "initiative-id": [{
+      "id": "sample",
+      "scope": "related",
+      "authority": "Garden archive",
+      "status": "Observation only",
+      "root": "/path/to/garden",
+      "source": "docs/observation.md",
+      "revision": "full SHA-256 of file bytes"
+    }]
+  }
+}
+```
+
+An optional full commit ID selects a local Git blob at that revision. Omit it
+for an ordinary small UTF-8 file. For reviewed JPEG images also set media to
+image/jpeg. Only use trusted local repositories with available objects. No
+automatic refresh to a branch tip. A digest mismatch refuses the read. Remove
+the entry to revoke further reads and close prior views. Revocation cannot
+erase earlier citations, downloads or copies. Reopen the context to see updated
+metadata. Review changed product pins in Governance before revising the Brief.

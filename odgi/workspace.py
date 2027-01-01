@@ -6,6 +6,7 @@ import multiprocessing
 import os
 from pathlib import Path
 import re
+import signal
 import threading
 
 from importlib import resources
@@ -151,6 +152,13 @@ class Handler(ui.Handler):
 
 
 def serve(args):
+    def stop(*_):
+        raise KeyboardInterrupt
+
+    signal.signal(signal.SIGTERM, stop)
     with Workspace(args) as server:
         print("http://" + server.host + "/", flush=True)
-        server.serve_forever()
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass

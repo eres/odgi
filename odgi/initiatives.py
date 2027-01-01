@@ -178,7 +178,11 @@ class Library:
             return []
         store.owned(file)
         links = json.loads(file.read_bytes()).get(product, {})
-        return links.get("product", []) + (links.get(initiative, []) if initiative != "product" else [])
+        common = links.get("product", [])
+        related = links.get(initiative, []) if initiative != "product" else []
+        require(all(r["scope"] == "product" for r in common) and
+                all(r["scope"] == "related" for r in related), "Revisa el alcance de las fuentes.")
+        return common + related
 
     def dispatch(self, db, q):
         products, op = db["products"], q["action"]
@@ -194,12 +198,16 @@ class Library:
             require(op == "open", "Crea un producto.")
             return index
         key, iid = q.get("at", db["active"])
+        require(key in products, "Producto desconocido.")
         p = products[key]
         contexts = p["contexts"]
+        require(iid in contexts, "Iniciativa desconocida.")
         c = contexts[iid]
         if op == "draft":
             return self.edit(c, q)
         external = p["pins"] + self.links(key, iid)
+        require(len({r["id"] for r in external}) == len(external) and
+                not any(r["id"].startswith("native:") for r in external), "Revisa los identificadores.")
         if op == "source":
             pin = next((r for r in external if r["id"] == q["id"] and r["revision"] == q["revision"]), None)
             require(pin, "Sin acceso a esa fuente.")
@@ -207,6 +215,7 @@ class Library:
         info = self.pool.submit(native, p["root"]).result()
         require(info["identity"] == p["identity"], "Verifica la identidad del producto.")
         if op == "reference":
+            require(isinstance(q["packet"], dict), "Revisa el paquete.")
             require(iid == "product" and q.get("confirm") is True, "Confirma la referencia.")
             self.pool.submit(native, p["root"], None, q["packet"]).result()
             return self.dispatch(db, dict(action="open", at=[key, iid]))
@@ -231,6 +240,8 @@ class Library:
             db["active"] = [key, iid]
             return dict(index, at=db["active"], contexts={i: x["name"] for i, x in contexts.items()},
                         work=c, pins=pins, held=info["held"])
+        if op == "answer":
+            require(not info["held"], "Hay objeciones pendientes.")
         if op == "ask":
             require(not info["held"] and c["messages"] and c["messages"][-1]["author"] == "human"
                     and q["version"] == c["version"], "Revisa la conversación y las objeciones.")
@@ -257,8 +268,15 @@ class Library:
                     and view[3] in ("forward", "backward", "none"), "Selección no válida.")
             c["drafts"][slot] = dict(text=text, view=view)
         elif op == "layout":
-            require(isinstance(q["layout"], dict) and len(encode(q["layout"])) < 1024, "Distribución inválida.")
-            c["layout"] = q["layout"]
+            layout = q["layout"]
+            require(isinstance(layout, dict) and set(layout) <= {
+                "order", "mode", "nav", "side", "hideSide", "hideNav", "hideTalk"
+            } and layout.get("order") in ("nav talk side", "nav side talk", "talk side nav", "side talk nav")
+                and layout.get("mode") in ("split", "expand", "full")
+                and all(type(layout.get(k)) is int and 1 <= layout[k] <= 20000 for k in ("nav", "side"))
+                and all(type(layout[k]) is bool for k in layout if k.startswith("hide")),
+                "Distribución inválida.")
+            c["layout"] = layout
         elif op in ("send", "answer"):
             if op == "send":
                 msg = revision(c["drafts"].pop("idea")["text"], "human")
@@ -280,10 +298,21 @@ class Library:
             c["updates"].append(dict(id=q["id"], date=now(), event="Revisión"))
         elif op == "annotate":
             item = c["artifacts"][q["id"]]
+            require(type(q["index"]) is int and 0 <= q["index"] < len(item["versions"]), "Revisión no válida.")
             row = item["versions"][q["index"]]
             require(row["revision"] == q["revision"] and q["quote"] in row["text"], "Revisa la selección.")
             c["annotations"].append(dict(id=q["id"], index=q["index"], revision=q["revision"],
                                          quote=string(q["quote"], 8000, True), text=string(q["text"]), date=now()))
+        elif op == "learning":
+            # Store a review request in the initiative only. Nothing leaves this scope.
+            b = c["briefs"][-1]
+            fields = {name: string(q["fields"][name], 8192) for name in dgf.LAYERS["learning"].split()}
+            require(q["target"] in ("product", "global"), "Elige un destino.")
+            case = dict(id=b["id"], revision=digest(encode(b)), version=len(c["briefs"]))
+            candidate = dict(id=uid(), target=q["target"], status="pending", fields=fields,
+                             memory=case, date=now())
+            c.setdefault("proposals", []).append(candidate)
+            c["briefs"].append(dict(b, learning=fields["lesson"], date=now()))
         elif op == "brief":
             b = c["briefs"][-1]
             field = q["field"]

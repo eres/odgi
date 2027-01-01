@@ -61,7 +61,12 @@ const options = (map, selected) =>
     .map(([k, v]) => option(k, v, k === selected))
     .join("");
 const heading = (t) => "<h3>" + esc(t) + "</h3>";
-const roles = { human: "Tú", proposal: "Propuesta editorial", model: "Sugerencia del modelo" };
+const roles = {
+  native: "ODGI",
+  human: "Tú",
+  proposal: "Propuesta editorial",
+  model: "Sugerencia del modelo",
+};
 const allArtifacts = () =>
   Object.entries(work.artifacts).sort(
     ([a], [b]) => work.updates.findIndex((u) => u.id === a) - work.updates.findIndex((u) => u.id === b),
@@ -150,7 +155,8 @@ function persist(field) {
   clearTimeout(field.debounce);
   const slot = field.dataset.slot,
     d = record(field);
-  if (JSON.stringify(work.drafts[slot] || { text: "", view: [0, 0, 0, "none"] }) === JSON.stringify(d)) {
+  // Firefox reports "forward" even at an empty caret. Do not invalidate an open release preview.
+  if ((!work.drafts[slot] && !d.text) || JSON.stringify(work.drafts[slot]) === JSON.stringify(d)) {
     dirty = false;
     return;
   }
@@ -218,6 +224,8 @@ async function enter(at) {
     return;
   }
   if (!$("#talk")) return location.reload();
+  selectedContext = {};
+  intelligence = await api("info");
   layout = { ...defaults(), ...work.layout };
   if (data.speech) {
     try {
@@ -275,13 +283,12 @@ function render() {
     '<div class="composer"><div id="attached"></div><textarea rows="3" id="idea" aria-label="Escribe una idea" placeholder="Escribe una idea o una pregunta…"></textarea><div class="line">' +
     tool("attach", "Adjuntar fuente", "clip") +
     tool("context", "Preparar contexto", "layers") +
-    '<select id="model" aria-label="Modelo local">' +
-    option("", "Sin IA") +
-    data.models.map((x) => option(x, x)).join("") +
-    '</select><span class="grow"></span>' +
+    '<small id="contextCount"></small>' +
+    '<select id="model" aria-label="Inteligencia"></select><span class="grow"></span>' +
     (data.speech ? tool("mic", "Dictar o detener", "mic") : "") +
     tool("send", "Enviar", "arrow", "primary") +
     "</div></div>";
+  selector();
   messages();
   activity();
   arrange();
@@ -301,6 +308,7 @@ function messages() {
           date(m.date) +
           "</small>" +
           paragraph(m.text) +
+          disclosure(m.route) +
           (brief() && m.author === "human"
             ? btn("use:" + work.messages.indexOf(m), "Llevar al Brief", "note", "use")
             : "") +
@@ -458,7 +466,8 @@ window.addEventListener("resize", () => {
 function settings() {
   modal(
     "Ajustes",
-    heading("Al revisar") +
+    row("intelligence", "Inteligencia", "settings") +
+      heading("Al revisar") +
       '<select id="mode" aria-label="Composición de revisión">' +
       options(
         { expand: "Expansión adaptativa", full: "Revisión dedicada", split: "División persistente" },
@@ -642,6 +651,10 @@ function memory() {
     "Design Memory",
     heading("Objetivo") +
       paragraph(b?.intent || work.name) +
+      (work.preferences?.length
+        ? heading("Decisiones de uso") +
+          work.preferences.map((p) => paragraph(date(p.date) + " · " + p.text)).join("")
+        : "") +
       heading("Dónde nos quedamos") +
       paragraph(work.drafts.idea?.text || last?.text || "Conversación abierta") +
       (work.drafts.idea?.text
@@ -831,6 +844,22 @@ async function act(action) {
     return;
   }
   if (op === "settings") return settings();
+  if (
+    [
+      "intelligence",
+      "provider",
+      "connect",
+      "verify",
+      "disconnect",
+      "models",
+      "prefs",
+      "savePrefs",
+      "rememberPref",
+      "remember",
+      "release",
+    ].includes(op)
+  )
+    return intelligenceAction(op, k);
   if (["apply", "reset"].includes(op)) {
     layout = op === "reset" ? defaults() : { ...layout, mode: $("#mode").value, order: $("#order").value };
     await saveLayout();
@@ -846,27 +875,22 @@ async function act(action) {
   }
   if (op === "send") {
     const f = $("#idea"),
-      model = $("#model").value;
+      mode = $("#model").value;
     if (!f.value.trim()) return f.focus();
-    if (model && f.value.length > 6000)
-      throw Error("El modelo local admite hasta 6000 caracteres. Acorta el mensaje o guarda sin IA.");
-    const ask =
-      model &&
-      confirm(
-        "Enviar solo este mensaje a " + model + " en el equipo local. Las fuentes no se envían. ¿Continuar?",
-      );
-    if (model && !ask) return;
+    if (mode === "manual" && !manual) return pickModel();
+    if (mode !== "native" && f.value.length > 6000)
+      throw Error("Para consultar un modelo, acorta el mensaje a 6000 caracteres o elige Nativo.");
     f.readOnly = true;
     try {
-      await mutate("send", { sources: all("#attached button").map((e) => e.dataset.act.split(":")[1]) });
+      await mutate("send", {
+        context: selectedContext,
+        sources: all("#attached button").map((e) => e.dataset.act.split(":")[1]),
+      });
+      selectedContext = {};
+      $("#contextCount").textContent = "";
       restore(f);
       messages();
-      if (ask) {
-        feedback("Consultando modelo local…");
-        await mutate("ask", { model, confirm: true });
-        messages();
-        feedback("Sugerencia recibida.");
-      }
+      await routeAnswer({ mode, ...(mode === "manual" ? manual : {}) });
     } finally {
       f.readOnly = false;
       f.focus();
@@ -1024,40 +1048,45 @@ async function act(action) {
     return persist(f);
   }
   if (op === "context") {
-    const b = brief(),
-      selected = allArtifacts()
-        .map(
-          ([id, a]) =>
-            '<label class="choice"><input type="checkbox" value="' + id + '">' + esc(a.name) + "</label>",
-        )
-        .join("");
+    const available = await api("options");
     return modal(
       "Preparar contexto",
-      paragraph("Revisa lo que quieres añadir a tu idea. Solo se envía al modelo si confirmas el mensaje.") +
-        (b ? '<label><input type="checkbox" id="purpose" checked> Intención y alcance</label>' : "") +
-        '<label><input type="checkbox" id="thread"> Últimos cuatro mensajes</label><div id="selected">' +
-        selected +
-        "</div>" +
-        btn("insert", "Añadir al borrador", "plus", "primary"),
+      paragraph(
+        "Elige solo lo necesario para este envío. Las referencias se guardan en el equipo. Para compartir con un proveedor externo revisarás el texto completo y el destino antes de autorizar.",
+      ) +
+        Object.entries(available)
+          .map(
+            ([key, item]) =>
+              "<label>" +
+              esc(item.label) +
+              " · " +
+              item.size +
+              ' caracteres<select data-context="' +
+              key +
+              '">' +
+              options(
+                {
+                  reference: "Guardar como referencia",
+                  local: "Utilizar como contexto local",
+                  ...(item.local ? {} : { review: "Revisar para el proveedor seleccionado" }),
+                },
+                selectedContext[key] || "reference",
+              ) +
+              "</select></label>",
+          )
+          .join("") +
+        btn("insert", "Aplicar al próximo mensaje", "plus", "primary"),
     );
   }
   if (op === "insert") {
-    const b = brief(),
-      pieces = [];
-    if ($("#purpose")?.checked) pieces.push([b.name, b.intent, b.scope].filter(Boolean).join("\n"));
-    if ($("#thread:checked"))
-      pieces.push(...work.messages.slice(-4).map((m) => roles[m.author] + " · " + m.text));
-    for (const check of all("#selected input:checked")) {
-      const a = work.artifacts[check.value],
-        v = a.versions.at(-1);
-      pieces.push(a.name + " · v" + a.versions.length + " · " + roles[v.author] + "\n" + v.text);
-    }
+    selectedContext = Object.fromEntries(
+      all("dialog [data-context]")
+        .filter((el) => el.value !== "reference")
+        .map((el) => [el.dataset.context, el.value]),
+    );
+    $("#contextCount").textContent = Object.keys(selectedContext).length || "";
     dialog.close();
-    const f = $("#idea");
-    f.focus();
-    f.value = [...pieces, f.value].join("\n\n");
-    f.dispatchEvent(new Event("input"));
-    return persist(f);
+    return $("#idea").focus();
   }
   if (op === "attachment") {
     const x = work.sources.find((s) => s.id === k);
@@ -1067,7 +1096,7 @@ async function act(action) {
     return modal(
       "Adjuntar fuente",
       fileInput +
-        paragraph("Se guarda en esta conversación. El modelo no recibe el archivo.") +
+        paragraph("Se guarda como referencia. Para usar su texto, elige Preparar contexto.") +
         btn("upload", "Adjuntar", "", "primary"),
     );
   if (op === "upload") {

@@ -144,7 +144,7 @@ function composer() {
     <div id="files">${d.files.map((name,i)=>btn("remove:"+i,esc(name),"close","chip")).join("")}</div>
     <textarea id="idea" aria-label="Idea" placeholder="Escribe una idea o pregunta." rows="3"></textarea>
     <div class="line actions">${tool("attach","Adjuntar referencia","clip")}
-    <select id="model" aria-label="Modelo local"><option value="">Sin IA</option>${setup.models.map(m=>`<option>${esc(m)}</option>`).join("")}</select>
+    <select id="model" aria-label="Modelo local"><option value="">Nativo</option>${setup.models.map(m=>`<option>${esc(m)}</option>`).join("")}</select>
     ${tool("mic","Dictar localmente","mic")}${tool("send","Añadir a la conversación","arrow","primary")}</div></div>`;
 }
 function conversation() {

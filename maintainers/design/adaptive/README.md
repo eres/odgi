@@ -48,7 +48,7 @@ There is no build step. Optional arguments and environment variables follow.
   twice to start and stop, or Escape to discard. Review the words before sending.
 - Repeat `--model NAME` for each trusted, installed local Ollama model to
   allow. The server queries loopback tags only with this option. The initial
-  selection is always Sin IA. Confirming a request passes the current message
+  selection is always Nativo. Confirming a request passes the current message
   alone to the local Ollama codec. No automatic context, tools, credentials
   or governance writes. Verify local model configuration and retention first.
 

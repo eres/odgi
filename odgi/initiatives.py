@@ -11,7 +11,7 @@ import secrets
 import subprocess
 from types import SimpleNamespace
 
-from . import dgf, memory, project, store
+from . import dgf, memory, project, store, turn_context
 from .store import digest, encode, require
 
 TYPES = ["Feature", "Case Study", "Redesign", "Research", "Experiment", "Improvement", "Other"]
@@ -204,6 +204,8 @@ class Library:
         contexts = p["contexts"]
         require(iid in contexts, "Iniciativa desconocida.")
         c = contexts[iid]
+        if op == "scope":
+            return {}
         if op == "draft":
             return self.edit(c, q)
         external = p["pins"] + self.links(key, iid)
@@ -222,6 +224,9 @@ class Library:
             return self.dispatch(db, dict(action="open", at=[key, iid]))
         pins = [public(r) for r in external] + [dict(r, id="native:" + r["id"]) for r in info["rows"]]
         governing = [r for r in pins if r["scope"] in ("global", "product")]
+        if op == "options":
+            return {k: dict(label=v["label"], local=v["local"], size=len(v["text"]))
+                    for k, v in turn_context.options(c, pins).items()}
         if op == "initiative":
             require(iid == "product" and q["type"] in TYPES, "Elige el producto y el tipo.")
             name = string(q["name"], 120).strip()
@@ -246,7 +251,22 @@ class Library:
         if op == "ask":
             require(not info["held"] and c["messages"] and c["messages"][-1]["author"] == "human"
                     and q["version"] == c["version"], "Revisa la conversación y las objeciones.")
-            return c["messages"][-1]["text"]
+            previous = c["messages"][-2] if len(c["messages"]) > 1 else {}
+            selection = c["messages"][-1].get("context", {})
+            available = turn_context.options(dict(c, messages=c["messages"][:-1]), pins) if selection else {}
+            require(all(k in available for k in selection), "El contexto cambió. Vuelve a seleccionarlo.")
+            return dict(text=c["messages"][-1]["text"], pins=pins,
+                        name=p["name"] + " / " + c["name"], previous=previous,
+                        items=[dict(available[k], local=available[k]["local"] or v == "local")
+                               for k, v in selection.items()],
+                        activity=[f'{a["name"]} · v{len(a["versions"])}' +
+                                  (" · edición pendiente" if k in c["drafts"] else "")
+                                  for k, a in c["artifacts"].items()] +
+                                 ["Propuesta pendiente · " + x["fields"]["lesson"] for x in c.get("proposals", [])
+                                  if x["status"] == "pending"] +
+                                 ["Anotación · " + x["text"] for x in c["annotations"][-2:]],
+                        brief=c["briefs"][-1] if c["briefs"] else {},
+                        preference=c.get("preferences", [{}])[-1].get("text", ""))
         return self.edit(c, q, pins)
 
     @staticmethod
@@ -281,10 +301,21 @@ class Library:
         elif op in ("send", "answer"):
             if op == "send":
                 msg = revision(c["drafts"].pop("idea")["text"], "human")
+                selected = q.get("context", {})
+                require(type(selected) is dict and len(selected) <= 8, "Revisa el contexto.")
+                if selected:
+                    available = turn_context.options(c, pins)
+                    require(all(k in available and v in ("local", "review") for k, v in selected.items())
+                            and sum(len(available[k]["text"]) for k in selected) <= 10000,
+                            "Contexto cambiado o demasiado largo. Revisa la selección.")
+                    msg["context"] = selected
                 msg["sources"] = refs([s for s in c["sources"] if s["id"] in q.get("sources", [])])
             else:
-                msg = revision(q["reply"], "model")
+                meta = q["meta"]
+                msg = dict(revision(q["reply"], "native" if meta["provider"] == "native" else "model"), route=meta)
             c["messages"].append(msg)
+        elif op == "remember":
+            c.setdefault("preferences", []).append(revision(string(q["text"], 500), "human"))
         elif op == "attach":
             self.attach(c, q)
         elif op == "artifact":

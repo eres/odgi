@@ -8,7 +8,7 @@ ODGI is an open protocol and a local toolkit for governing design decisions. Exp
 
 [Base DGF v0.1](docs/practice/base-dgf.md) supplies a method and eight empty collections. Name a Global DGF for criteria you want to share across products. Give each product its own Product DGF for local choices, evidence and lessons. Start with `odgi dgf schema` in an initialized project. [Use the CLI with an agent](docs/practice/base-dgf.md#agent-workflow).
 
-Use the installed **[Products and initiatives Workspace](docs/practice/initiatives.md)** with `odgi workspace`. Start locally or authorize an existing folder. Return to one objective, its sources and an unfinished draft.
+Use the installed **[Products and initiatives Workspace](docs/practice/initiatives.md)** with `odgi workspace`. Start locally or authorize an existing folder. Return to one objective, its sources and an unfinished draft. [Workspace intelligence](docs/practice/routing.md) covers native retrieval, local generation and optional provider setup.
 
 ## What changes when development speeds up
 

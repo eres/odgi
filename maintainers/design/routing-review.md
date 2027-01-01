@@ -1,0 +1,67 @@
+# Workspace routing review · proposed
+
+These five candidate Experience Patterns apply to the Workspace product.
+They await human judgment. No adopter's DGF gains criteria or decisions.
+Use [P01–P05 and the acceptance criteria](../../docs/practice/workspace-design.md),
+[authority and scope](../../docs/practice/authority-and-scope.md),
+[the existing components and patterns](workspace-patterns.md) and
+[the operational contract](../../docs/practice/routing.md).
+
+| Situation | Intent, alternatives and candidate contract | Evidence and remaining question |
+| --- | --- | --- |
+| Provider onboarding | P01, P05. Keep native work immediately available. Use optional Settings rows and keyboard dialogs. Separate connected from verified. | Installed checks start offline. Can a designer distinguish a catalog check from generation access? |
+| Automatic selection | P01, P03. Prefer scoped native evidence and deterministic rules over classifying every message. Explain suggestions in collapsed details. | See the bilingual trial below. Tier suitability for long critiques remains a hypothesis. |
+| Manual override | P02, P05. Keep one composer selector. A dialog offers approved models and supported effort. Reset on context change. | Simulated denial and local generation passed. Observe recovery from choosing the wrong model. |
+| External transmission | P02, P03. Apply the change-context and inspect-evidence patterns. Preview the exact message with a scoped, expiring, single-use ticket or use explicitly approved automatic release. | Test stale policy, cancellation and cross-scope denial. Human understanding of embedded excerpts is unmeasured. |
+| Budget and availability | P04, P05. Retain the human draft as a message, reserve before exposure, choose local assistance or explain the limit. Never silently retry. | Simulate quota, interruption, authentication and timeouts. Review whether failure recovery interrupts writing. |
+
+## Evaluation record
+
+Run `PYTHONPATH=. python3 -B maintainers/design/routing-benchmark.py qwen3.5:9b`
+only with that tag installed. The 30 synthetic labels preceded the trial.
+A full pass through the model is for comparison only. The product skips clear
+requests. The earlier [Memory evaluation](workspace-memory-evaluation.md)
+tested context recovery and evidenced language and scope errors. It did not
+establish classifier performance.
+
+The single installed Qwen 3.5 9B Q4_K_M returned 30 valid structured responses,
+19 correct. Rules initially matched 25. One false navigation triggered on
+“abre” in the body of a summary request. Restricting navigation to commands
+raised the same-set result to 26. This is a correction on known examples.
+No held-out estimate or second local model was available.
+
+Each score is correct predictions / all predictions of the category (precision).
+Compare the numerator with the gold count for recall. A dash means no predictions.
+
+| Category | Gold | Initial rules | Revised rules | Qwen |
+| --- | ---: | ---: | ---: | ---: |
+| Memory | 3 | 3/3 | 3/3 | 2/2 |
+| Navigation | 2 | 2/3 | 2/2 | 1/1 |
+| Classification | 2 | 1/1 | 1/1 | 2/6 |
+| Summarization | 3 | 1/1 | 2/2 | 2/3 |
+| Editorial | 3 | 2/2 | 2/2 | — |
+| Translation | 2 | 2/2 | 2/2 | 2/4 |
+| Design critique | 2 | 2/2 | 2/2 | — |
+| Visual analysis | 2 | 2/2 | 2/2 | 2/4 |
+| Research | 2 | 1/1 | 1/1 | 2/2 |
+| Governance | 2 | 2/2 | 2/2 | — |
+| Coding | 2 | 2/2 | 2/2 | 2/4 |
+| Complex reasoning | 2 | 2/2 | 2/2 | 1/1 |
+| Unknown | 3 | 3/7 | 3/7 | 3/3 |
+
+Median rule latency was 0.050 ms. Median local classification including tag
+verification was 1844 ms, first request 6174 ms. Ollama reported 2887 input
+and 1637 output tokens in total and 5.61 GB resident by size_vram sampling.
+This measures reported model allocation, not system peak memory or energy.
+The four explicit privacy cases matched the local veto. All 30 stayed local.
+Qwen mislabeled governance as classification and critique as visual analysis.
+High confidence accompanied several errors. On the four non-unknown prompts
+missed by revised rules, Qwen recovered three and misread an editorial follow-up
+as translation.
+
+**Design Learning candidate.** Use rules first. Ask Qwen only about substantial
+ambiguous local messages. Keep a deterministic clarification path and never
+use the score to grant permissions. A short prompt may lack a referent.
+Review future misroutes with synthetic reproductions before proposing changes.
+No automatic learning or policy edits. Verify live external access separately
+under explicit authorization. The external transport tests use simulated data.

@@ -1,0 +1,341 @@
+"""Workspace routing policy and private usage records. No model can write policy."""
+from datetime import datetime, timezone
+import fcntl
+import json
+import re
+import secrets
+import time
+
+from . import classification, providers, store, turn_context
+from .store import require
+
+MODES = ("native", "auto", "local", "economy", "advanced", "manual")
+PRIVACY = ("local", "ask", "approved")
+NATIVE = "Inteligencia nativa"
+EXTERNAL = tuple(providers.KEYS)
+
+
+def defaults(local):
+    return dict(mode="auto" if local else "native", privacy="local", approved=[], daily=0, tokens=1024)
+
+
+def validate(p):
+    require(type(p) is dict and p.keys() == defaults(False).keys()
+            and p["mode"] in MODES[:-1] and p["privacy"] in PRIVACY
+            and type(p["approved"]) is list and all(a in EXTERNAL for a in p["approved"])
+            and type(p["daily"]) is int and 0 <= p["daily"] <= 1000
+            and type(p["tokens"]) is int and 128 <= p["tokens"] <= 8192, "Revisa preferencias y límites.")
+    return p
+
+
+def effective(product, scope):
+    # An initiative may tighten the product ceiling. Neither inherits a release by default.
+    return dict(mode=scope["mode"], privacy=min(product["privacy"], scope["privacy"], key=PRIVACY.index),
+                approved=sorted(set(product["approved"]) & set(scope["approved"])),
+                daily=min(product["daily"], scope["daily"]), tokens=min(product["tokens"], scope["tokens"]))
+
+
+def native(context, task):
+    if task == "navigation":
+        query = classification.normalize(context["text"])
+        for name, pattern in {"brief": "brief", "settings": "ajustes|settings",
+                              "memory": "memoria|memory", "sources": "fuentes|sources"}.items():
+            if re.search(r"\b(" + pattern + r")\b", query) and (name != "brief" or context["brief"]):
+                return "Abriendo la vista solicitada.", name
+        return "Elige Brief, Ajustes, Design Memory o Fuentes.", None
+    if task != "memory_retrieval":
+        return None, None
+    b = context["brief"]
+    rows = []
+    if b:
+        rows.extend(f"{k} · {b[k]}" for k in ("intent", "decisions", "exceptions", "learning") if b[k])
+    if context["preference"]:
+        rows.append(context["preference"])
+    for pin in context["pins"]:
+        if pin["id"].startswith("native:"):
+            fields = json.dumps(pin["fields"], ensure_ascii=False)
+            rows.append(f'{pin["id"]} · {pin["status"]} · {pin["revision"][:8]} · {fields}')
+        else:
+            rows.append(f'{pin["id"]} · {pin["source"]} · {pin["status"]} · {pin["revision"][:8]}')
+    terms = set(re.findall(r"[\w-]{3,}", classification.normalize(context["text"])))
+    def relevance(row):
+        normalized = classification.normalize(row)
+        return (normalized.split(" · ", 1)[0] in terms, sum(t in normalized for t in terms))
+
+    rows.sort(key=relevance, reverse=True)
+    return ("\n".join(r[:800] for r in rows[:5]) or "Aún no hay decisiones o referencias en este contexto."), None
+
+
+def choose(models, task, mode, manual):
+    if task == "visual_analysis":
+        models = [m for m in models if m.get("vision")]
+    if mode == "manual":
+        chosen = next((m for m in models if [m["provider"], m["id"]] == manual), None)
+        require(chosen, "Modelo desactivado, sin verificar o fuera de los límites de este contexto.")
+        return chosen, "Selección manual"
+    local = next((m for m in models if m["provider"] == "ollama"), None)
+    if mode in ("economy", "advanced"):
+        profile = mode
+    elif task == "complex_reasoning":
+        profile = "complex"
+    elif task in ("editorial_writing", "visual_analysis"):
+        profile = "editorial"
+    elif task in classification.DIFFICULT:
+        profile = "daily"
+    else:
+        if local:
+            return local, "Tarea sencilla en el equipo"
+        profile = "daily"
+    candidates = [m for m in models if profile in m.get("rank", {}) and m.get("rates")]
+    if candidates:
+        best = min(candidates, key=lambda m: (m["rank"][profile], m["rates"], m["provider"]))
+        return best, {"economy":"Tarifa económica", "editorial":"Redacción y análisis visual",
+                      "daily":"Trabajo cotidiano", "complex":"Razonamiento complejo",
+                      "advanced":"Prioridad a la capacidad de razonamiento"}[profile]
+    return local, "Alternativa local limitada"
+
+
+def reasoning(model, task, mode):
+    deep = task in classification.DIFFICULT or mode == "advanced"
+    if model["provider"] == "ollama":
+        level = "on" if deep and mode != "economy" else "off"
+    else:
+        level = "high" if mode == "advanced" else "medium" if deep and mode != "economy" else "low"
+    return level if level in model["efforts"] else None
+
+
+def estimate(model, counts):
+    if model["provider"] != "openai" or None in counts.values():
+        return None
+    a, b = model["rates"]
+    return round((counts["input"] * a + counts["output"] * b) / 1_000_000, 8)
+
+
+class Router:
+    def __init__(self, library, allowed):
+        self.library, self.allowed = library, allowed
+        self.path = library.home / "intelligence.json"
+        self.registry = {}
+        self.pending = {}
+        self.keys = {}
+
+    def connect(self, provider, verify):
+        require(provider in providers.HOSTS, "Proveedor desconocido.")
+        self.keys.pop(provider, None)
+        entry = self.registry[provider] = dict(status="connected", models=[])
+        try:
+            key = None if provider == "ollama" else providers.credential(provider)
+            if verify:
+                entry["excluded"] = {}
+                models = providers.discover(provider, key, self.allowed, entry["excluded"])
+                if not models:
+                    raise providers.Failure()
+                entry.update(status="verified", models=models, generated=[])
+                if key:
+                    self.keys[provider] = key
+        except providers.ERRORS as e:
+            entry["status"] = getattr(e, "status", "unavailable")
+
+    def save(self):
+        store.atomic(self.path, store.encode(self.db), replace=self.path.exists())
+
+    def call(self, q):
+        # One process-independent critical section from fresh policy through reservation and delivery.
+        with (self.library.home / "intelligence.lock").open("a+b") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            self.db = dict(schema=1, scopes={}, enabled=[], usage={}, events=[], revision=0)
+            if self.path.exists():
+                store.owned(self.path)
+                self.db = json.loads(self.path.read_bytes())
+                require(self.db["schema"] == 1, "Configuración incompatible.")
+            else:
+                if self.allowed:
+                    self.db["enabled"].append("ollama")
+            self.day = datetime.now(timezone.utc).date().isoformat()
+            if self.db["usage"].get("day") != self.day:
+                self.db["usage"] = dict(day=self.day, attempts={})
+            product, initiative = q["at"]
+            root, here = [store.digest(store.encode([product, name])) for name in ("product", initiative)]
+            self.ids = sorted({root, here})
+            selected = self.db.setdefault("selected", {})
+            scopes = self.db["scopes"]
+            default = defaults(bool(self.allowed))
+            parent = validate(scopes.get(root, default))
+            current = validate(scopes.get(here, default))
+            policy = effective(parent, current)
+            if q["action"] == "cancelPreview":
+                self.pending.pop(q["ticket"], None)
+                return {}
+            if q["action"] in ("route", "release"):
+                return self.route(q, policy)
+            if q["action"] != "info":
+                require(q["revision"] == self.db["revision"], "Actualiza los ajustes.")
+                self.pending.clear()
+                if q["action"] == "preferences":
+                    scopes[here] = current = validate(q["prefs"])
+                    if root == here:
+                        parent = current
+                    policy = effective(parent, current)
+                else:
+                    provider = q["provider"]
+                    require(provider in providers.HOSTS, "Proveedor desconocido.")
+                    if q["action"] == "models":
+                        choices = q["models"]
+                        allowed = [m["id"] for m in self.registry[provider]["models"]]
+                        require(type(choices) is list and choices and all(m in allowed for m in choices),
+                                "Elige al menos un modelo verificado.")
+                        selected[provider] = choices
+                    elif q["action"] == "disconnect":
+                        selected.pop(provider, None)
+                        self.keys.pop(provider, None)
+                        self.registry.pop(provider, None)
+                        self.db["enabled"] = [p for p in self.db["enabled"] if p != provider]
+                        for prefs in scopes.values():
+                            prefs["approved"] = [p for p in prefs["approved"] if p != provider]
+                        policy = effective(parent, current)
+                    else:
+                        self.connect(provider, q["action"] == "verify")
+                        if provider not in self.db["enabled"]:
+                            self.db["enabled"].append(provider)
+                self.db["revision"] += 1
+                self.save()
+            enabled = self.db["enabled"]
+            if "ollama" in enabled and "ollama" not in self.registry:
+                self.connect("ollama", True)
+            registry = {p: self.registry.get(p, dict(status="connected", models=[]))
+                        if p in enabled else dict(status="none", models=[]) for p in providers.HOSTS}
+            return dict(providers=registry, selected=selected, prefs=current, parent=parent, effective=policy,
+                        remaining=self.remaining(), revision=self.db["revision"])
+
+    def remaining(self):
+        attempts = self.db["usage"]["attempts"]
+        return max(0, min(self.db["scopes"].get(k, defaults(False))["daily"] - attempts.get(k, 0)
+                          for k in self.ids))
+
+    def record(self, event):
+        self.db["events"] = self.db["events"][-199:] + [dict(event, day=self.day)]
+        self.save()
+
+    def route(self, q, policy):
+        mode = q["mode"]
+        require(mode in MODES, "Elige un modo.")
+
+        def read():
+            return self.library.call(dict(action="ask", at=q["at"], version=q["version"]))
+
+        context = read()
+        text = context["text"]
+        task = classification.rules(text)
+        if task == "unknown" and any(re.search(r"(?<![\w-])" + re.escape(pin["id"]) + r"(?![\w-])",
+                                               text, re.I) for pin in context["pins"]):
+            task = "memory_retrieval"
+
+        def respond(answer, meta, view=None):
+            result = self.library.call(dict(action="answer", at=q["at"], version=q["version"],
+                                            reply=answer, meta=meta))
+            return dict(result, view=view)
+
+        def builtin(answer, reason, view=None):
+            return respond(answer, dict(provider="native", id=NATIVE, reason=reason, task=task), view)
+
+        preview = None
+        if q["action"] == "release":
+            preview = self.pending.pop(q["ticket"], None)
+            require(preview and preview["expires"] > time.monotonic()
+                    and preview["at"] == q["at"] and preview["version"] == q["version"]
+                    and preview["mode"] == mode and preview["text"] == text
+                    and preview["revision"] == self.db["revision"], "Autorización caducada. Revisa el mensaje.")
+        summary = turn_context.status(context)
+        if summary:
+            return builtin(summary, "Estado registrado en este contexto")
+        answer, view = native(context, task)
+        if answer and not (context["items"] and mode != "native" and task == "memory_retrieval"):
+            return builtin(answer, "Consulta del contexto activo", view)
+        if mode == "native":
+            return dict(note=True)
+        if task == "visual_analysis" and not context["items"]:
+            return builtin("Describe la imagen o pega su texto. Esta conversación admite mensajes de texto.",
+                           "Los archivos permanecen en el equipo")
+        require(len(text) <= 6000, "Mensaje guardado. Para generar, usa hasta 6000 caracteres.")
+        prompt, restricted, recipient = turn_context.build(context)
+        if prompt is None:
+            return builtin("Falta contexto o supera el límite. Usa Preparar contexto para elegir mensajes, fuentes o revisiones.",
+                           "Contexto insuficiente")
+        if turn_context.followup(text) and task == "unknown":
+            task = "editorial_writing"
+        external = (not restricted and mode != "local" and policy["privacy"] != "local" and not classification.private(text)
+                    and self.remaining() > 0)
+        models = [m for p, entry in self.registry.items() if p in self.db["enabled"]
+                  and entry["status"] == "verified" and (p == "ollama" or external and recipient in (None, p) and p in policy["approved"])
+                  for m in entry["models"] if p not in self.db["selected"] or m["id"] in self.db["selected"][p]]
+        local = next((m for m in models if m["provider"] == "ollama"), None)
+        if restricted and mode == "manual" and q.get("manual", [None])[0] != "ollama":
+            raise store.Refusal("La privacidad de este mensaje exige procesamiento local. Elige Solo local.")
+        if task == "unknown" and mode != "manual":
+            # A hint cannot create an external route, even at high confidence.
+            models = [m for m in models if m["provider"] == "ollama"]
+            if local and len(text.split()) >= 4:
+                try:
+                    hint, counts = classification.classify(local, text)
+                    self.record(dict(provider="ollama", id=local["id"], task="classifier", **counts))
+                    if hint["confidence"] >= .8 and not hint["needs_clarification"]:
+                        task = hint["task_type"]
+                except providers.ERRORS:
+                    self.record(dict(provider="ollama", task="classifier", status="unavailable"))
+            if task == "unknown" or task == "visual_analysis":
+                return builtin("¿Qué quieres hacer con esta idea? Puedes pedir un resumen, una crítica o una traducción.",
+                               "Necesito más contexto")
+            answer, view = native(context, task)
+            if answer:
+                return builtin(answer, "Consulta local", view)
+        model, reason = choose(models, task, mode, q.get("manual"))
+        if not model and restricted:
+            return builtin("Este contexto se queda en el equipo. Verifica Ollama o prepara otro contexto.",
+                           "Privacidad local")
+        if not model:
+            return builtin("Tu mensaje está guardado. Revisa proveedores, privacidad y límites en Ajustes → Inteligencia.",
+                           "Sin modelo compatible autorizado")
+        provider = model["provider"]
+        effort = reasoning(model, task, mode)
+        if mode == "manual" and q.get("effort"):
+            require(q["effort"] in model["efforts"], "Intensidad incompatible.")
+            effort = q["effort"]
+        limit = min(policy["tokens"], model.get("output", 8192), 512 if mode == "economy" else 8192)
+        meta = dict(provider=provider, id=model["id"], effort=effort, reason=reason, task=task, limit=limit)
+        if provider != "ollama":
+            meta["rates"] = model["rates"]
+        if preview:
+            require(preview["meta"] == meta, "Cambió el destino. Revisa el mensaje.")
+        if provider != "ollama":
+            require(external and provider in policy["approved"] and not restricted
+                    and recipient in (None, provider) and self.remaining() > 0, "Envío externo bloqueado.")
+            require(q.get("revision") == self.db["revision"], "Cambió la política. Revisa Ajustes.")
+            if preview:
+                require(preview["prompt"] == prompt and preview["binding"] == store.digest(store.encode(context)),
+                        "Cambió el contexto.")
+            if (policy["privacy"] == "ask" or prompt != text or "[" in text) and not preview:
+                ticket = secrets.token_urlsafe(24)
+                self.pending = {ticket: dict(at=q["at"], version=q["version"], mode=mode, meta=meta,
+                                             text=text, prompt=prompt, binding=store.digest(store.encode(context)),
+                                             revision=self.db["revision"], expires=time.monotonic()+300)}
+                return dict(preview=dict(ticket=ticket, text=prompt, **meta))
+            attempts = self.db["usage"]["attempts"]
+            for k in self.ids:
+                attempts[k] = attempts.get(k, 0) + 1
+            self.record(dict(meta, status="reserved"))
+        # Check for another edit, hold or custody change since classification/preview.
+        require(read() == context, "Cambió el contexto.")
+        try:
+            answer, counts = providers.generate(model, prompt, limit, effort, self.keys.get(provider))
+        except providers.ERRORS as e:
+            status = getattr(e, "status", "unavailable")
+            self.registry[provider].update(status=status, models=[])
+            self.keys.pop(provider, None)
+            self.record(dict(meta, status=status))
+            raise store.Refusal("Mensaje guardado. Revisa el estado del proveedor en Ajustes → Inteligencia.") from None
+        generated = self.registry[provider]["generated"]
+        if model["id"] not in generated:
+            generated.append(model["id"])
+        meta.update(counts, shareable=provider != "ollama" and not restricted, usd=estimate(model, counts))
+        self.record(dict(meta, status="completed"))
+        return respond(answer, meta)

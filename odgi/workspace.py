@@ -11,13 +11,15 @@ import threading
 
 from importlib import resources
 import subprocess
-from . import advice, interaction, store, ui, starter
+from . import interaction, store, ui, starter, providers
+from .routing import Router
 from .initiatives import Library
 
 WEB = resources.files("odgi").joinpath("web")
 FILES = {
     "/": ("workspace.html", "text/html"),
     "/workspace.css": ("workspace.css", "text/css"),
+    "/routing.js": ("routing.js", "text/javascript"),
     "/workspace.js": ("workspace.js", "text/javascript"),
     "/interaction.js": ("interaction.js", "text/javascript"),
     "/pcm.js": ("pcm.js", "text/javascript"),
@@ -42,38 +44,13 @@ def voice_call(action, q):
     return interaction.voice(q)
 
 
-def models(allowed):
-    if not allowed:
-        return []
-    client = http.client.HTTPConnection("127.0.0.1", 11434, timeout=2)
-    try:
-        client.request("GET", "/api/tags")
-        data = json.loads(client.getresponse().read(65536))
-        return [m["name"] for m in data["models"] if m["name"] in allowed
-                and not m.get("remote_host") and not m.get("remote_model")]
-    except (OSError, ValueError, KeyError, http.client.HTTPException):
-        return []
-    finally:
-        client.close()
-
-
-def ask(model, text):
-    store.require(isinstance(text, str) and 0 < len(text) <= 6000, "Revisa la longitud.")
-    client = http.client.HTTPConnection("127.0.0.1", 11434, timeout=90)
-    try:
-        body = dict(advice.Ollama.body(model, text), think=False, keep_alive=0)
-        client.request("POST", "/api/generate", store.encode(body), {"Content-Type": "application/json"})
-        return advice.receive(client, advice.Ollama, model)
-    finally:
-        client.close()
-
-
 class Workspace(ui.LocalServer):
     def __init__(self, args):
         super().__init__(("127.0.0.1", args.port), Handler)
         self.host = f"127.0.0.1:{self.server_port}"
         self.args = args
         self.library = Library(args.allow)
+        self.router = Router(self.library, args.model)
         self.workers = {}
         self.guard = threading.Lock()
         self.speech = (os.access(os.environ.get("ODGI_WHISPER_BIN", ""), os.X_OK)
@@ -129,10 +106,10 @@ class Handler(ui.Handler):
 
     def handle_action(self, q):
         action = q["action"]
-        args = self.server.args
         library = self.server.library
         if action == "open":
-            return dict(library.call(q), speech=self.server.speech, models=models(args.model))
+            result = library.call(q)
+            return dict(result, speech=self.server.speech)
         if action == "guide":
             name = q["name"]
             store.require(name in ("base-dgf", "memory", "authority-and-scope", "initiatives"), "Guía desconocida.")
@@ -140,12 +117,14 @@ class Handler(ui.Handler):
             if not guide.is_file():
                 guide = Path(__file__).resolve().parent.parent / "docs" / "practice" / (name + ".md")
             return dict(text=guide.read_text(encoding="utf-8"))
-        if action == "answer":
+        if action in ("answer", "ask"):
             raise ValueError
-        if action == "ask":
-            store.require(q.get("confirm") is True and q["model"] in models(args.model), "Confirma el modelo local.")
-            reply = ask(q["model"], library.call(q))
-            return library.call(dict(q, action="answer", reply=reply))
+        if action in ("connect", "verify", "models", "disconnect", "preferences", "info", "route", "release", "cancelPreview"):
+            store.require(type(q["at"]) is list and len(q["at"]) == 2 and all(
+                isinstance(part, str) for part in q["at"]), "Revisa el contexto.")
+            if action not in ("route", "release"):
+                library.call(dict(action="scope", at=q["at"]))
+            return self.server.router.call(q)
         if action in ("voice", "interaction"):
             return self.server.speech_call(store.digest(store.encode(q["at"])), action, q)
         return library.call(q)
@@ -155,6 +134,9 @@ def serve(args):
     def stop(*_):
         raise KeyboardInterrupt
 
+    # Keep API credentials out of spawned Git, custody and speech processes.
+    providers.SERVER_KEYS.update({name: os.environ.pop(name) for name in providers.KEYS.values()
+                                  if name in os.environ})
     signal.signal(signal.SIGTERM, stop)
     with Workspace(args) as server:
         print("http://" + server.host + "/", flush=True)

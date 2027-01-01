@@ -447,3 +447,15 @@ blockquote {
 .wrap select {
   max-width: 90px;
 }
+article details {
+  font-size: 13px;
+  color: var(--sub);
+  overflow-wrap: anywhere;
+}
+article summary {
+  cursor: pointer;
+}
+dialog p, article details p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

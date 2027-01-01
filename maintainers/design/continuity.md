@@ -4,7 +4,7 @@ Last reviewed 2026-12-30 against [main at 23e0548](https://github.com/eres/odgi/
 
 ## Resume here
 
-Resume the [functional Workspace](../../docs/practice/initiatives.md). The current human request closes visual exploration for this phase. Use one adaptable layout to inspect two real revisions, annotate one and return to an unfinished thought. Verify the product, active initiative and authority of each source. The next question is whether the designer can continue actual work without losing context. Preserve the [previous study](adaptive/README.md) as historical evidence. [Pattern candidates](workspace-patterns.md) still need human review.
+Resume the [Workspace](../../docs/practice/initiatives.md). Visual exploration is closed. Compare two revisions, annotate one and return to an unfinished thought. Verify product, initiative and source authority. Can a designer resume naturally with bounded context? A missed privacy veto and missing follow-up motivated local inheritance and explicit previews. Keep transfers opt-in. Review [routing evidence](routing-review.md) and [pattern candidates](workspace-patterns.md) before adoption. Retain the [previous study](adaptive/README.md).
 
 ## What governs this work
 

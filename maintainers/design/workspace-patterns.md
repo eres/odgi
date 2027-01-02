@@ -42,3 +42,24 @@ Candidate lesson for the review case above: retaining the writing field may
 ease return across explicit reviews. Very small screens hide that field and
 long texts may still disorient. Observe a designer resuming an interrupted
 passage with keyboard and assistive technology before adoption.
+
+## Recover existing work
+
+Candidate for product review under P01–P05. A returning designer knows the
+objective, but its conversation may be absent. Extend Change context and
+Inspect related evidence. Keep discovery voluntary and leave the writing
+area and review placement alone. A silent import could create an unwanted
+thread. A separate queue would demand attention before the designer asks.
+
+**Component contract.** Navigation invokes suggest after pending saves.
+A keyboard-accessible dialog shows coverage and progressively reveals the
+objective, proposed status, dated evidence, revisions, decisions, unknowns
+and pending work. Escape dismisses it. Review alone leaves selection intact.
+A duplicate offers continuation. Recover checks product custody, candidate
+revision and disposition again under the workspace lock. A changed preview
+requires another review. Incorporation or linking opens the destination.
+Activity keeps an annotated, comparable snapshot. Refresh appends only on
+change and leaves human records intact. Removing a grant stops future reads.
+The [practice guide](../../docs/practice/initiatives.md#discover-and-recover-existing-work)
+defines sources and limits. Test unavailable evidence, narrow reading,
+similar names and draft restoration. Pattern approval remains open.

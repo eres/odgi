@@ -46,7 +46,8 @@ class Continuity(unittest.TestCase):
         with self.assertRaises(OSError):
             self.service.call("resume", {})
         first = self.sync()
-        self.assertEqual(len(first["changed"]), 26)
+        count = len(json.loads(self.manifest.read_bytes()))
+        self.assertEqual(len(first["changed"]), count)
         previous, = self.search(id="personalization-open")
         source = self.root / previous["source"]
         source.write_bytes(source.read_bytes().replace(b"full layout editor", b"comprehensive layout editor"))
@@ -61,7 +62,7 @@ class Continuity(unittest.TestCase):
         self.assertNotEqual(previous["revision"], new["revision"])
         self.assertFalse(self.search(id=previous["id"], revision=previous["revision"]))
         before = self.cache.stat().st_mtime_ns
-        self.assertEqual(self.sync(), dict(changed=[], removed=[], unchanged=26, missing_sources=[]))
+        self.assertEqual(self.sync(), dict(changed=[], removed=[], unchanged=count, missing_sources=[]))
         self.assertEqual(self.cache.stat().st_mtime_ns, before)
 
     def test_authority_and_exact_provenance(self):
@@ -202,7 +203,7 @@ class SourceCheckout(unittest.TestCase):
             rows = {row["id"]: row for row in res["result"]["records"]}
             self.assertIn("annotate one and return to an unfinished", rows["pending-question"]["fields"]["text"])
             refs = {row["id"] for row in res["result"]["related"]}
-            self.assertTrue({"continuity-challenge", "continuity-lesson"} <= refs)
+            self.assertTrue({"continuity-challenge", "continuity-lesson", "recovery-case", "recovery-lesson"} <= refs)
             service = ws.WorkspaceService(profile)
             for key, layer in (("continuity-challenge", "memory"), ("continuity-lesson", "learning")):
                 row, = service.call("search", dict(id=key, layer=layer))["result"]

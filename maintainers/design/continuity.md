@@ -4,7 +4,7 @@ Last reviewed 2026-12-30 against [main at 23e0548](https://github.com/eres/odgi/
 
 ## Resume here
 
-Compare two revisions, annotate one and return to an unfinished thought. Keep transfers opt-in. Use the [selection and consumption pattern](intelligence-selection.md) for provider and model choices.
+Compare two revisions, annotate one and return to an unfinished thought. Keep transfers opt-in. Check [recovery](#design-memory--initiative-recovery), [patterns](workspace-patterns.md) and [intelligence selection](intelligence-selection.md).
 
 ## What governs this work
 
@@ -46,10 +46,8 @@ Keep maintainer material outside `docs/practice/` and `SHA256SUMS`. Check [packa
 
 ## Hypotheses for the next trial
 
-Giving the artifact more room during an explicit review may improve reading
-and comparison. Returning to the same draft, selected revision and focus may
-reduce the effort to resume. Both hypotheses are unvalidated; a dedicated
-review surface may outperform an adaptive split at narrow widths.
+More review space may ease comparison. Restoring the draft, revision and focus
+may ease return. A dedicated surface may work better on narrow screens.
 
 ## Decisions still open
 
@@ -85,3 +83,32 @@ This is a maintainer account of one response, separate from the [scripted and lo
 **Scope and limits.** This applies to a maintained checkout with explicit startup guidance and access to reviewed sources. The agent could consult Markdown and GitHub as well. The contribution of the index alone is unknown. Spanish dialogue succeeded despite zero hits in ten earlier Spanish literal searches against English sources.
 
 **Counterevidence and next test.** Compare fresh sessions using Markdown alone and Markdown plus Memory on unfamiliar questions. Include a genuinely approved decision and a changed proposal. Record false approvals, false objections, citation errors, time and restatements required. Equivalent performance would weaken the case for the index's added value. This candidate changes no principle or pattern.
+
+## Design Memory · initiative recovery
+
+A returning designer could find the product but could not resume a documented
+objective. Manual creation risked a second thread. Product adoption recovered
+criteria and files while the list of initiatives only reflected prior creation
+inside this Workspace. The original report stays in private product custody.
+
+The request authorizes recovery with human control. P01 and P05 favor a
+single action within Navigation. P02 reserves inclusion and status for the
+person. P03 and P04 call for inspecting uncertainty and earlier revisions.
+The [interaction contract](workspace-patterns.md#recover-existing-work)
+proposes a review dialog and a versioned Activity artifact. A background
+import would conflate evidence with consent. This choice implements the
+requested behavior. Formal adoption of the pattern remains open.
+
+Synthetic [service tests](../../test_recovery.py) exercise repeat review,
+lost sources and isolation. The [Firefox exercise](../../check-workspace.cjs)
+returns to an unfinished sibling draft after comparison. These observations
+establish behavior in scripted cases. They do not establish comprehension.
+
+## Design Learning · initiative recovery
+
+Candidate linked to [recovery-case](#design-memory--initiative-recovery).
+Showing the source and likely existing conversation together may reduce
+duplicate work in products with stable names. A changed title can obscure
+continuity. Two unrelated efforts can share a short name. Ask designers
+to resume one renamed effort alongside a namesake. Observe false links,
+missed evidence and mistaken approvals before adopting any matching rule.

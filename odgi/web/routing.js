@@ -271,11 +271,11 @@ function providerSetup(id, notice = "", outcome = "") {
             .map(
               (m) =>
                 (verified ? '<label><input type="checkbox" name="modelChoice" value="' +
-                esc(m.name || m.id) +
+                esc(m.id) +
                 '" ' +
                 (!intelligence.selected[id] || intelligence.selected[id].includes(m.id) ? "checked" : "") +
                 ">" : "<p>") +
-                esc(m.id) +
+                esc(m.name || m.id) +
                 (m.context
                   ? esc(
                       " · contexto " +

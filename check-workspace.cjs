@@ -70,6 +70,11 @@ async function run() {
   await click("settings");
   await click("intelligence");
   await see("Inteligencia nativa");
+  await click("provider:chatgpt");
+  await see("Continue with ChatGPT");
+  assert.equal(await p.locator("#providerKey").count(), 0);
+  await see("Administrar uso");
+  await click("intelligence");
   await click("provider:openai");
   await see("Conectar");
   assert.equal(await p.locator("#providerKey").getAttribute("type"), "password");

@@ -8,10 +8,11 @@ from pathlib import Path
 import re
 import signal
 import threading
+from urllib.parse import parse_qs
 
 from importlib import resources
 import subprocess
-from . import interaction, store, ui, starter, providers
+from . import chatgpt, interaction, store, ui, starter, providers
 from .routing import Router
 from .initiatives import Library
 
@@ -84,11 +85,31 @@ class Workspace(ui.LocalServer):
 
 class Handler(ui.Handler):
     def do_GET(self):
-        route = self.path.split("?", 1)[0]
-        if self.headers.get_all("Host") != [self.server.host] or route not in FILES:
+        route, _, query = self.path.partition("?")
+        if self.headers.get_all("Host") != [self.server.host]:
+            return self.reply({}, code=403)
+        if route == chatgpt.CALLBACK:
+            return self.chatgpt_callback(query)
+        if route not in FILES:
             return self.reply({}, code=403)
         path, media = FILES[route]
         self.reply(WEB.joinpath(path).read_bytes(), media)
+
+    def chatgpt_callback(self, query):
+        status = "oauth_state"
+        try:
+            if len(query) <= 8192:
+                params = parse_qs(query, keep_blank_values=True, max_num_fields=12, strict_parsing=True)
+                if all(len(values) == 1 for values in params.values()):
+                    status = self.server.router.finish_chatgpt({key: values[0] for key, values in params.items()})
+        except (store.Refusal, OSError, ValueError, TypeError, KeyError):
+            status = "unavailable"
+        self.send_response(303)
+        self.send_header("Location", "/#chatgpt=" + status)
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
 
     def do_POST(self):
         if (self.path != "/api" or self.headers.get_all("Host") != [self.server.host]
@@ -123,12 +144,13 @@ class Handler(ui.Handler):
             return dict(text=guide.read_text(encoding="utf-8"))
         if action in ("answer", "ask"):
             raise ValueError
-        if action in ("connect", "verify", "models", "disconnect", "preferences", "info", "route", "release", "cancelPreview"):
+        if action in ("connect", "verify", "models", "disconnect", "preferences", "info", "route", "release",
+                      "cancelPreview", "chatgptStart", "chatgptWelcome"):
             store.require(type(q["at"]) is list and len(q["at"]) == 2 and all(
                 isinstance(part, str) for part in q["at"]), "Revisa el contexto.")
             if action not in ("route", "release"):
                 library.call(dict(action="scope", at=q["at"]))
-            return self.server.router.call(q)
+            return self.server.router.call(q, "http://" + self.server.host + chatgpt.CALLBACK)
         if action in ("voice", "interaction"):
             return self.server.speech_call(store.digest(store.encode(q["at"])), action, q)
         return library.call(q)

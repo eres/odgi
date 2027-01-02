@@ -34,6 +34,10 @@ does not certify generation access, throughput or future capacity.
   and [Responses](https://developers.openai.com/api/reference/resources/responses/methods/create).
   [API billing is separate from ChatGPT](https://help.openai.com/en/articles/9039756-managing-billing-for-chatgpt-and-the-api-platform).
   No browser session or subscription login is used.
+- **ChatGPT**. Choose **Continue with ChatGPT** in the ChatGPT provider dialog
+  and consent in the OpenAI browser flow. The account catalog uses the issued
+  session. Signing in to the provider does not change Workspace identity or
+  authorize disclosure. See [using a ChatGPT plan](#using-a-chatgpt-plan).
 - **Vercel AI Gateway**. Use a [Gateway API key](https://vercel.com/docs/ai-gateway/authentication-and-byok).
   Verification checks [available credit](https://vercel.com/docs/ai-gateway/observability-and-spend/usage)
   separately from the public [catalog](https://vercel.com/docs/ai-gateway/models-and-providers).
@@ -63,6 +67,51 @@ and origin for browser API calls. For another device, use the authenticated
 SSH forward with a loopback bind on both devices. SSH encrypts the connection
 between devices. Keep the Workspace off public proxies. Cloud provider calls
 use HTTPS to fixed destinations. Ollama uses an explicitly trusted local service.
+
+## Using a ChatGPT plan
+
+The [official open-source integration](https://developers.openai.com/siwc/token-sharing-open-source)
+registers ODGI with the selected ChatGPT account and workspace. Each ODGI host
+keeps an opaque host ID. For another saved account or workspace, choose its
+registration or add one. ODGI checks the identity, permissions and account
+catalog before enabling the provider, and renews the active session through
+OpenAI. The server user's Keychain or Secret Service protects the credentials.
+OpenSSL verifies OpenAI's signed identity token on the server. Native and
+other provider paths operate independently of this verifier.
+
+Open the Workspace using its exact `http://127.0.0.1:PORT/` address. The browser
+returns to `/auth/callback` on that same listener and port. For a self-hosted
+ODGI instance, use the existing authenticated SSH forward with the same local
+and server port. The callback travels over the existing encryption and the
+server completes the exchange. Do not publish the Workspace listener or copy
+credentials between browsers or computers.
+
+ChatGPT manages eligibility and limits. Business Standard and Premium have
+plan allowances for participating apps subject to workspace controls. Availability
+for an OSS registration is determined by the selected account's grant and the
+OpenAI service response. For Business, select the intended workspace. An
+administrator can review **External access → Use ChatGPT plan**, the workspace
+sharing limit and credit permissions. These are separate from API credits.
+[OpenAI guidance for members and administrators](https://help.openai.com/en/articles/20001542-using-your-chatgpt-plan-in-other-apps-and-sites).
+
+To use this plan in Automático, select **Plan de ChatGPT** under **Consumo
+externo en selección automática** and approve ChatGPT for the product and
+initiative. Manual selection shows ChatGPT and API models separately. For
+ChatGPT, review the exact text and destination on every external send. Calls
+use the [public Responses endpoint](https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference)
+with `store: false`, and require a completed stream before saving an answer.
+The [preview service](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations)
+does not accept `max_output_tokens`. ODGI bounds the response it receives and
+accepts. The provider may count additional usage. Daily attempt limits and
+local privacy rules still apply.
+
+The plan path uses included allowance or credits as already authorized in
+ChatGPT. Its limits never switch the automatic route to API billing. Review
+quota, credits and settings under [Administrar uso](https://chatgpt.com/settings/usage).
+Using an API provider requires an explicit choice and the usual approvals.
+Disconnect stops routing, revokes the renewable session where possible and
+clears the local tokens. If revocation cannot be confirmed, disconnect from
+ChatGPT settings. The saved registration can be used to sign in again.
 
 ## Which requests leave the device?
 

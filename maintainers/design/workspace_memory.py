@@ -25,7 +25,6 @@ RESUME = (
     "pending-question", "workspace-scope", "workspace-principles", "dgf-scopes",
     "workspace-composition", "composition-rationale", "navigation-tree", "personalization-open",
     "trial-hypotheses", "composition-outcome", "first-evaluation", "human-decisions-open",
-    "implementation-evidence",
 )
 
 

@@ -4,7 +4,7 @@ Last reviewed 2026-12-30 against [main at 23e0548](https://github.com/eres/odgi/
 
 ## Resume here
 
-Compare two revisions, annotate one and return to an unfinished thought. Keep transfers opt-in. [Provider onboarding](routing-review.md#design-memory--provider-onboarding).
+Compare two revisions, annotate one and return to an unfinished thought. Keep transfers opt-in. [Provider onboarding](routing-review.md#design-memory--provider-onboarding) and [ChatGPT plan](routing-review.md#design-memory--chatgpt-plan).
 
 ## What governs this work
 

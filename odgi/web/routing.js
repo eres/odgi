@@ -2,6 +2,7 @@
 const engines = {
   native: "Inteligencia nativa",
   ollama: "Ollama",
+  chatgpt: "ChatGPT · plan de ChatGPT",
   openai: "OpenAI",
   vercel: "Vercel AI Gateway",
 };
@@ -32,7 +33,39 @@ const states = {
   instance: "Instancia sin autorización",
   budget: "Saldo o cuota agotados",
   rate: "Límite temporal de solicitudes",
+  sign_in: "Inicia sesión de nuevo",
+  consent: "Uso del plan sin autorizar",
+  connected: "Sesión de ChatGPT conectada",
+  oauth_state: "Inicio de sesión caducado o no reconocido",
+  code_expired: "Caducó el código de ChatGPT",
+  identity: "No se pudo verificar la cuenta de ChatGPT",
+  identity_verifier: "Verificación de identidad no disponible en el servidor",
+  plan_ineligible: "Cuenta o workspace no elegible",
+  plan_policy: "Acceso al plan restringido",
+  plan_limit: "Límite del plan de ChatGPT alcanzado",
+  plan_capability: "Solicitud incompatible con el plan",
+  plan_accounts: "Límite de cuentas guardadas alcanzado",
+  revocation: "Sesión cerrada en ODGI. Revocación en ChatGPT pendiente",
 };
+const consumption = { api: "OpenAI API o Vercel AI Gateway", chatgpt: "Plan de ChatGPT" };
+const manageUsage = '<a href="https://chatgpt.com/settings/usage" target="_blank" rel="noopener noreferrer">Administrar uso</a>';
+
+function planRecovery(status) {
+  return {
+    consent: "Continúa con tu cuenta y autoriza el uso del plan en ChatGPT. El consentimiento para enviar trabajo se pide en ODGI.",
+    sign_in: "Vuelve a iniciar sesión con la cuenta que quieres utilizar.",
+    auth: "ChatGPT no pudo autenticar la sesión. Inicia sesión de nuevo con la cuenta elegida.",
+    oauth_state: "Vuelve a Ajustes e inicia sesión desde este navegador.",
+    code_expired: "Vuelve a iniciar sesión para solicitar otro código.",
+    identity: "Comprueba qué cuenta seleccionaste y vuelve a iniciar sesión.",
+    identity_verifier: "Pide al operador que habilite OpenSSL en el servidor para verificar el inicio de sesión.",
+    plan_ineligible: "Confirma el plan y el workspace elegidos. En Business, consulta al administrador sobre la elegibilidad y los permisos de ODGI.",
+    plan_policy: "Revisa el acceso a ODGI, el uso del plan y los límites con el administrador del workspace.",
+    plan_limit: "Revisa el límite del plan o de ODGI en ChatGPT y vuelve a verificar cuando esté disponible.",
+    plan_capability: "Elige otro modelo compatible en Ajustes → Inteligencia.",
+    revocation: "Puedes revocar el acceso de ODGI desde los ajustes de ChatGPT.",
+  }[status] || recovery(status, false);
+}
 function recovery(status, local) {
   return {
     missing: "Introduce una clave de API de este proveedor y elige Conectar.",
@@ -74,6 +107,7 @@ function disclosure(m) {
     details.push(
       m.provider === "ollama"
         ? "Ejecución local · sin tarifa de API"
+        : m.provider === "chatgpt" ? "Plan de ChatGPT · cuota o créditos autorizados en ChatGPT"
         : m.usd == null
           ? "Costo desconocido"
           : "Costo estimado · USD " + m.usd,
@@ -92,8 +126,17 @@ function selector() {
   select.innerHTML = options({ ...modes, manual: "Manual" }, intelligence.prefs.mode);
   manual = null;
   select.onchange = () => {
+    composerPlan();
     if (select.value === "manual") execute(pickModel);
   };
+  composerPlan();
+}
+function composerPlan() {
+  const mode = $("#model").value;
+  const active = mode === "manual" ? manual?.manual[0] === "chatgpt" :
+    ["auto", "economy", "advanced"].includes(mode) && intelligence.effective.billing === "chatgpt";
+  $("#composerPlan").innerHTML = active ? "Plan de ChatGPT para respuestas externas · " + manageUsage : "";
+  $("#composerPlan").hidden = !active;
 }
 function pickModel() {
   const { providers, effective: p, remaining } = intelligence;
@@ -110,7 +153,7 @@ function pickModel() {
   modal(
     "Selección manual",
     '<label>Proveedor y modelo<select id="chosen">' +
-      models.map((m, i) => option(i, engines[m.provider] + " · " + m.id)).join("") +
+      models.map((m, i) => option(i, engines[m.provider] + " · " + (m.name || m.id))).join("") +
       '</select></label><label>Razonamiento<select id="effort"></select></label>' +
       btn("choose", "Usar en esta conversación", "", "primary"),
   );
@@ -123,6 +166,7 @@ function pickModel() {
     e.stopPropagation();
     const model = models[+chosen.value];
     manual = { manual: [model.provider, model.id], effort: $("#effort").value };
+    composerPlan();
     dialog.close();
   };
   dialog.addEventListener(
@@ -156,7 +200,7 @@ function showIntelligence(note = "") {
                   e.models
                     .map(
                       (m) =>
-                        m.id +
+                        (m.name || m.id) +
                         " · texto" +
                         (m.efforts.length ? " · razonamiento " + m.efforts.join(", ") : ""),
                     )
@@ -184,14 +228,28 @@ function showIntelligence(note = "") {
       btn("close", "Listo", "", "primary"),
   );
 }
-function providerSetup(id, notice = "") {
+function chatgptControls(e, status) {
+  const accounts = intelligence.chatgptAccounts;
+  const active = accounts.find((a) => a.active);
+  return paragraph("Usa la cuota incluida o los créditos que tu cuenta tenga autorizados en ChatGPT. Este consumo es independiente de la facturación por API.") +
+    (active ? paragraph("Cuenta activa · " + active.label) : "") +
+    (accounts.length ? '<label>Cuenta para iniciar sesión<select id="chatgptAccount">' +
+      accounts.map((a) => option(a.id, a.label, a.active)).join("") + option("", "Añadir otra cuenta o workspace") +
+      "</select></label>" : "") +
+    btn(status === "code_expired" ? "chatgptStart:retry" : "chatgptStart", "Continue with ChatGPT", "", "primary") +
+    (e.enabled ? btn("verify:chatgpt", e.status === "plan_limit" ? "Ya revisé mi uso · verificar catálogo" : "Verificar catálogo") : "") +
+    paragraph("La conexión permite consultar el catálogo. Cada envío de trabajo requiere su propia revisión.") +
+    "<p>" + manageUsage + "</p>";
+}
+function providerSetup(id, notice = "", outcome = "") {
   const e = intelligence.providers[id], local = id === "ollama", verified = e.status === "verified";
+  const guidance = id === "chatgpt" ? planRecovery(outcome || e.status) : recovery(e.status, local);
   const { choices, origin } = intelligence.ollama;
   modal(
     engines[id],
     '<p id="providerStatus" tabindex="-1" role="status">' + esc(notice || states[e.status]) + '</p>' +
       (notice ? paragraph(states[e.status]) : "") +
-      (recovery(e.status, local) ? paragraph(recovery(e.status, local)) : "") +
+      (guidance ? paragraph(guidance) : "") +
       (e.checks?.authentication === "verified" ? paragraph("Credencial verificada.") : "") +
       (Object.keys(e.excluded || {}).length
         ? "<details><summary>Modelos no habilitados · " +
@@ -213,7 +271,7 @@ function providerSetup(id, notice = "") {
             .map(
               (m) =>
                 (verified ? '<label><input type="checkbox" name="modelChoice" value="' +
-                esc(m.id) +
+                esc(m.name || m.id) +
                 '" ' +
                 (!intelligence.selected[id] || intelligence.selected[id].includes(m.id) ? "checked" : "") +
                 ">" : "<p>") +
@@ -234,7 +292,7 @@ function providerSetup(id, notice = "") {
             .join("") +
           (verified ? btn("models:" + id, "Guardar modelos del Workspace") : "")
         : "") +
-      (local
+      (id === "chatgpt" ? chatgptControls(e, outcome) : local
         ? '<label>Instancia de Ollama<select id="ollamaOrigin">' +
           choices.map((url) => option(url, url === choices[0] ? "Local predeterminada" : url, url === origin)).join("") +
           "</select></label>" + paragraph("Ollama se ejecuta en el equipo que aloja ODGI. Conéctalo para usar sus modelos de texto.") +
@@ -246,7 +304,7 @@ function providerSetup(id, notice = "") {
           paragraph("La clave se guarda en el servidor. Conectar consulta el servicio sin generar contenido ni autorizar envíos.") +
           btn("connect:" + id, e.enabled ? "Actualizar clave" : "Conectar", "", "primary") +
           btn("verify:" + id, e.enabled ? "Verificar" : "Verificar clave existente")) +
-      (e.enabled || e.cleanup ? btn("disconnect:" + id, e.cleanup ? "Reintentar eliminar la clave" : "Desconectar") : "") +
+      (e.enabled || e.cleanup ? btn("disconnect:" + id, e.cleanup ? "Reintentar desconexión" : "Desconectar") : "") +
       btn("intelligence", "Volver"),
   );
   $("#providerStatus").focus();
@@ -273,7 +331,10 @@ function preferences(scopeKind) {
       paragraph(
         "El contexto añadido y los seguimientos externos requieren una vista previa. Al permitir envíos automáticos autorizas ese contenido según las condiciones de cada proveedor.",
       ) +
-      ["openai", "vercel"]
+      '<label>Consumo externo en selección automática<select id="billing">' +
+      options(consumption, pref.billing) + "</select></label>" +
+      paragraph("Elegir el plan de ChatGPT mantiene esa vía de consumo aunque no esté disponible. Para usar API, elige esa vía explícitamente.") +
+      ["chatgpt", "openai", "vercel"]
         .map(
           (id) =>
             '<label><input type="checkbox" name="approved" value="' +
@@ -294,7 +355,7 @@ function preferences(scopeKind) {
       pref.tokens +
       '"></label>' +
       paragraph(
-        "Los intentos fallidos cuentan. El límite de salida incluye razonamiento y puede interrumpir la respuesta. No es un tope monetario.",
+        "Los intentos fallidos cuentan. Los proveedores API reciben el tope de salida. Con el plan de ChatGPT, ODGI solo puede limitar la respuesta que acepta. Consulta su cuota en ChatGPT.",
       ) +
       btn("savePrefs:" + scopeKind, "Guardar preferencias", "", "primary") +
       btn("intelligence", "Cancelar"),
@@ -305,7 +366,21 @@ async function intelligenceAction(op, k) {
     intelligence = await api("info", { detect: true });
     return showIntelligence();
   }
-  if (op === "provider") return providerSetup(k);
+  if (op === "provider") {
+    if (k === "chatgpt" && intelligence.providers.chatgpt.welcome) return welcomeChatGPT();
+    return providerSetup(k);
+  }
+  if (op === "chatgptStart") {
+    const result = await api("chatgptStart", { revision: intelligence.revision,
+      account: $("#chatgptAccount")?.value || null, retry: k === "retry" });
+    if (result.operation) return providerSetup("chatgpt", states[result.operation], result.operation);
+    const url = new URL(result.authorize);
+    if (url.origin !== "https://auth.openai.com" || url.pathname !== "/api/accounts/authorize")
+      throw Error("No se pudo abrir el inicio de sesión oficial de ChatGPT.");
+    location.assign(url.href);
+    return;
+  }
+  if (op === "chatgptDone") return providerSetup("chatgpt");
   if (op === "models") {
     intelligence = await api("models", {
       provider: k,
@@ -336,9 +411,11 @@ async function intelligenceAction(op, k) {
     if (!dialog.open) return feedback("");
     if (intelligence.operation && intelligence.operation !== intelligence.providers[k].status) {
       const status = intelligence.operation;
+      if (k === "chatgpt") return providerSetup(k, states[status], status);
       return providerSetup(k, states[status] + ". " + recovery(status, k === "ollama"));
     }
     if (op === "disconnect") return showIntelligence("Proveedor desconectado.");
+    if (k === "chatgpt" && intelligence.providers.chatgpt.welcome) return welcomeChatGPT();
     feedback("");
     return providerSetup(k);
   }
@@ -347,6 +424,7 @@ async function intelligenceAction(op, k) {
     const prefs = {
       privacy: $("#privacy").value,
       mode: $("#defaultMode").value,
+      billing: $("#billing").value,
       daily: $("#daily").valueAsNumber,
       tokens: $("#tokens").valueAsNumber,
       approved: all("input[name=approved]:checked").map((el) => el.value),
@@ -388,6 +466,19 @@ async function intelligenceAction(op, k) {
     }
   }
 }
+async function welcomeChatGPT() {
+  intelligence = await api("chatgptWelcome", { revision: intelligence.revision, provider: "chatgpt" });
+  modal("Puedes usar tu plan de ChatGPT", paragraph("Las solicitudes elegibles usan la cuota o los créditos autorizados en ChatGPT. Elige los permisos de cada producto e iniciativa en Ajustes.") +
+    "<p>" + manageUsage + "</p>" + btn("chatgptDone", "Entendido", "", "primary"));
+}
+async function returnFromChatGPT() {
+  const status = new URLSearchParams(location.hash.slice(1)).get("chatgpt");
+  if (!status || !work) return;
+  history.replaceState(null, "", location.pathname);
+  intelligence = await api("info", { detect: true });
+  if (intelligence.providers.chatgpt.welcome) return welcomeChatGPT();
+  providerSetup("chatgpt", status === "connected" ? "" : states[status], status === "connected" ? "" : status);
+}
 async function routeAnswer(request) {
   feedback("Consultando…");
   const result = await api(request.ticket ? "release" : "route", {
@@ -401,7 +492,9 @@ async function routeAnswer(request) {
     modal(
       "Autorizar envío externo",
       heading(engines[p.provider] + " · " + p.id) +
-        paragraph(
+        (p.provider === "chatgpt" ? paragraph("La solicitud usa el plan de ChatGPT y los créditos autorizados en tu cuenta. ODGI acepta hasta " +
+          p.limit + " tokens de salida. ChatGPT controla el consumo y esta integración no puede fijar un tope en el proveedor.") +
+          "<p>" + manageUsage + "</p>" : paragraph(
           "Razonamiento · " +
             (p.effort || "predeterminado") +
             " · hasta " +
@@ -409,7 +502,7 @@ async function routeAnswer(request) {
             " tokens de salida · USD por millón de tokens (entrada / salida) " +
             p.rates.join(" / ") +
             ". Costo final desconocido. Revisa el contenido y los permisos de divulgación.",
-        ) +
+        )) +
         "<pre>" +
         esc(p.text) +
         "</pre>" +

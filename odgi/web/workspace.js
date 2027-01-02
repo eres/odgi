@@ -287,7 +287,7 @@ function render() {
     '<select id="model" aria-label="Inteligencia"></select><span class="grow"></span>' +
     (data.speech ? tool("mic", "Dictar o detener", "mic") : "") +
     tool("send", "Enviar", "arrow", "primary") +
-    "</div></div>";
+    '</div><small id="composerPlan" hidden></small></div>';
   selector();
   messages();
   activity();
@@ -848,6 +848,8 @@ async function act(action) {
     [
       "intelligence",
       "provider",
+      "chatgptStart",
+      "chatgptDone",
       "connect",
       "verify",
       "disconnect",
@@ -1182,7 +1184,10 @@ document.addEventListener("keydown", (e) => {
     execute(() => act("send"));
   }
 });
-window.addEventListener("DOMContentLoaded", () => execute(() => load()));
+window.addEventListener("DOMContentLoaded", () => execute(async () => {
+  await load();
+  await returnFromChatGPT();
+}));
 // Keep the editable target focused when the same control stops a take.
 document.addEventListener("mousedown", (e) => {
   if (e.target.closest('[data-act=mic],[data-act=annotate],[data-act=citeArt],[data-act^="cite:"]'))

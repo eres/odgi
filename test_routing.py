@@ -207,6 +207,37 @@ class Routing(unittest.TestCase):
         self.router = r.Router(self.lib, [], [origin])
         self.assertEqual(self.call(detect=True)["providers"]["ollama"]["status"], "none")
 
+    def test_chatgpt_preview_and_limits_never_route_to_api(self):
+        self.call("verify", provider="openai")
+
+        def finish(_, config):
+            config["active"] = "fixture"
+            return "fixture"
+
+        self.mock(patch.object(r.chatgpt.Session, "finish", side_effect=finish))
+        self.mock(patch.object(r.chatgpt.Session, "access", return_value=FAKE))
+        model = dict(provider="chatgpt", id="fixture", rank={}, efforts=[], vision=False)
+        self.mock(patch.object(r.chatgpt, "model_catalog", return_value=[model]))
+        consume = self.mock(patch.object(r.chatgpt, "generate", side_effect=p.Failure("plan_limit")))
+        self.assertEqual(self.router.finish_chatgpt({}), "connected")
+        state = self.call()
+        self.assertEqual(state["providers"]["chatgpt"]["status"], "verified")
+        self.assertFalse(state["effective"]["approved"])
+        self.call("preferences", prefs=dict(r.defaults(False), mode="auto", privacy="approved", daily=3,
+                                            approved=["chatgpt", "openai"], billing="chatgpt"))
+        preview = self.question("Write a design brief")["preview"]
+        self.assertEqual(preview["provider"], "chatgpt")
+        self.assertNotIn("rates", preview)
+        self.assertEqual(preview["text"], "Write a design brief")
+        consume.assert_not_called()
+        with self.assertRaisesRegex(store.Refusal, "Límite del plan"):
+            self.call("release", version=self.version, mode="auto", ticket=preview["ticket"])
+        self.router = r.Router(self.lib, [])
+        self.assertEqual(self.call()["providers"]["chatgpt"]["status"], "plan_limit")
+        self.assertNotIn("preview", self.question("Write another design brief"))
+        self.send.assert_not_called()
+        consume.assert_called_once_with(FAKE, "fixture", "Write a design brief", 1024)
+
     def test_preview_scope_single_use_and_cost(self):
         self.call("verify", provider="openai")
         self.allow("ask", 1)

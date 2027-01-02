@@ -477,3 +477,85 @@ dialog p, article details p {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+.experience {
+  border-block: 1px solid var(--line);
+  padding: 4px 0 9px;
+  margin: 8px 0 12px;
+}
+.experience h3 {
+  margin: 0;
+}
+.experience-access {
+  margin: 5px 0 8px;
+}
+.experience a {
+  color: var(--accent);
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+}
+.experience-access:not(.experience-secondary .experience-access) a {
+  font-weight: 550;
+}
+.experience-access > small,
+.experience-history small,
+.experience-history code {
+  display: block;
+}
+.experience-access .tool {
+  min-height: 26px;
+  padding: 4px;
+}
+.experience-add {
+  padding-inline: 0;
+  color: var(--accent);
+}
+.experience-secondary {
+  border-top: 1px solid var(--line);
+}
+.experience-related {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+.experience-related .experience-access {
+  margin: 0;
+}
+.experience-secondary a,
+.experience-secondary strong {
+  font-size: 13px;
+}
+.experience-form label,
+.experience-history li {
+  display: block;
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+.experience-form input:not([type="checkbox"]) {
+  display: block;
+  width: 100%;
+}
+.experience-form fieldset {
+  border: 1px solid var(--line);
+  margin-block: 8px;
+}
+.experience-form summary {
+  cursor: pointer;
+}
+
+.service-provider {
+  padding: 4px 0 12px;
+  border-bottom: 1px solid var(--line);
+}
+.service-provider p {
+  margin: 5px 0;
+}
+.service-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+.service-callback {
+  overflow-wrap: anywhere;
+}

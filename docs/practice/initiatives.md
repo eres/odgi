@@ -52,6 +52,10 @@ operator explicitly grants the source to a named initiative.
 
 ## Reading and writing
 
+[Experiencia](experience.md) opens the initiative’s preview and production
+versions in another tab. Link a local or manual URL, or authorize read-only
+deployment lookup for the initiative.
+
 Activity lists artifacts and version counts. Select an artifact, compare to
 the adjacent revision, select a passage and annotate it. Edit starts from the
 latest text or its unfinished draft. Save appends a revision. Escape or Volver

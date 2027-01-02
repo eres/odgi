@@ -22,6 +22,8 @@ SOURCES = {
     "docs/practice/base-dgf.md",
 }
 HUMAN = {"agreed-principles", "human-direction"}
+ON_DEMAND = {"experience-access-observation", "experience-access-lesson",
+             "service-connection-observation", "service-connection-lesson"}
 RESUME = (
     "pending-question", "workspace-scope", "workspace-principles", "dgf-scopes",
     "workspace-composition", "composition-rationale", "navigation-tree", "personalization-open",
@@ -112,7 +114,7 @@ class WorkspaceService(agents.Service):
                 records=[{field: cached[k][field] for field in detail} for k in RESUME if k in cached],
                 missing_context=[k for k in RESUME if k not in cached],
                 related=[{field: row[field] for field in refs}
-                         for k, row in cached.items() if k not in RESUME],
+                         for k, row in cached.items() if k not in RESUME and k not in ON_DEMAND],
             )
             require(len(encode(context)) <= 12000, "Resume context is too large. Use exact IDs and shorten passages.")
             return context

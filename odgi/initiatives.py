@@ -13,6 +13,7 @@ from types import SimpleNamespace
 
 from . import dgf, memory, project, recovery, store, turn_context
 from .store import digest, encode, require
+from .experience import local as experience_local
 
 TYPES = ["Feature", "Case Study", "Redesign", "Research", "Experiment", "Improvement", "Other"]
 FIELDS = ("intent audience scope requirements decisions exceptions acceptance evaluation learning humanApproval").split()
@@ -112,6 +113,10 @@ def read_pin(pin):
 
 def public(pin):
     return {k: v for k, v in pin.items() if k != "root"}
+
+
+def working_view(context):
+    return {key: value for key, value in context.items() if key not in ("experience", "experienceHistory", "serviceBindings")}
 
 
 def refs(pins):
@@ -215,6 +220,12 @@ class Library:
             return {}
         if op == "draft":
             return self.edit(c, q)
+        if op in ("experience", "experienceSettings", "experienceRecord", "serviceScope", "serviceBind"):
+            info = self.pool.submit(native, p["root"]).result()
+            require(info["identity"] == p["identity"], "Verifica la identidad del producto.")
+            if op == "serviceScope" or op == "serviceBind":
+                return self.service_scope(p, c, q)
+            return experience_local(self, p, c, key, iid, q)
         external = p["pins"] + self.links(key, iid)
         require(len({r["id"] for r in external}) == len(external) and
                 not any(r["id"].startswith("native:") for r in external), "Revisa los identificadores.")
@@ -270,7 +281,7 @@ class Library:
         if op == "open":
             db["active"] = [key, iid]
             return dict(index, at=db["active"], contexts={i: x["name"] for i, x in contexts.items()},
-                        work=c, pins=pins, held=info["held"])
+                        work=working_view(c), pins=pins, held=info["held"])
         if op == "answer":
             require(not info["held"], "Hay objeciones pendientes.")
         if op == "ask":
@@ -294,6 +305,27 @@ class Library:
                         brief=c["briefs"][-1] if c["briefs"] else {},
                         preference=c.get("preferences", [{}])[-1].get("text", ""))
         return self.edit(c, q, pins)
+
+    @staticmethod
+    def service_scope(product, context, q):
+        bindings = context.get("serviceBindings", {})
+        version = digest(encode(bindings))
+        if q["action"] == "serviceBind":
+            provider = q["provider"]
+            require(provider in ("github", "vercel") and q.get("serviceVersion") == version,
+                    "La vinculación cambió. Vuelve a abrir la configuración.")
+            bindings = bindings.copy()
+            if q["item"] is None:
+                bindings.pop(provider, None)
+            else:
+                bindings[provider] = q["item"]
+            github, vercel = bindings.get("github"), bindings.get("vercel")
+            require(not (github and vercel and github["name"].lower() != vercel["repo"].lower()),
+                    "El proyecto Vercel debe corresponder al repositorio autorizado.")
+            context["serviceBindings"] = bindings
+            version = digest(encode(bindings))
+        return dict(bindings=bindings, serviceVersion=version, context=context["name"],
+                    productBindings=product["contexts"]["product"].get("serviceBindings", {}))
 
     def recover(self, db, key, q, candidates):
         product = db["products"][key]
@@ -424,4 +456,4 @@ class Library:
         else:
             raise ValueError
         c["version"] += 1
-        return dict(version=c["version"]) if op == "draft" else dict(work=c)
+        return dict(version=c["version"]) if op == "draft" else dict(work=working_view(c))

@@ -78,6 +78,8 @@ class Continuity(unittest.TestCase):
             "adaptive-proposal": "proposal", "trial-hypotheses": "hypothesis",
             "composition-set-aside": "set-aside", "composition-outcome": "outcome-unknown",
             "implementation-evidence": "observed-implementation", "first-evaluation": "evaluation-proposal",
+            "experience-access-observation": "observed-implementation", "experience-access-lesson": "candidate",
+            "service-connection-observation": "observed-implementation", "service-connection-lesson": "candidate",
         }.items():
             row = rows[key]
             self.assertEqual(row["status"], state)

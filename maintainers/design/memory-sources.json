@@ -45,6 +45,28 @@
     ]
   },
   {
+    "id": "experience-access-observation",
+    "source": "maintainers/design/continuity.md",
+    "status": "observed-implementation",
+    "layer": "memory",
+    "authority": "maintainer source",
+    "excerpt": [
+      "## Design Memory · initiative experience access",
+      "## Design Learning · initiative experience access"
+    ]
+  },
+  {
+    "id": "experience-access-lesson",
+    "source": "maintainers/design/continuity.md",
+    "status": "candidate",
+    "layer": "learning",
+    "authority": "maintainer source",
+    "excerpt": [
+      "## Design Learning · initiative experience access",
+      "## Design Memory · provider connections for Experience"
+    ]
+  },
+  {
     "id": "workspace-composition",
     "source": "maintainers/design/continuity.md",
     "status": "human-direction",
@@ -317,5 +339,27 @@
       "## Evaluation boundary"
     ],
     "reviewed": "8ab6333fef2d1fbf05f05633908e39ff2543376e73cd3a2712976ec199399278"
+  },
+  {
+    "id": "service-connection-observation",
+    "source": "maintainers/design/continuity.md",
+    "status": "observed-implementation",
+    "layer": "memory",
+    "authority": "maintainer source",
+    "excerpt": [
+      "## Design Memory · provider connections for Experience",
+      "## Design Learning · provider connections for Experience"
+    ]
+  },
+  {
+    "id": "service-connection-lesson",
+    "source": "maintainers/design/continuity.md",
+    "status": "candidate",
+    "layer": "learning",
+    "authority": "maintainer source",
+    "excerpt": [
+      "## Design Learning · provider connections for Experience",
+      "## Hypotheses for the next trial"
+    ]
   }
 ]

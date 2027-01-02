@@ -11,7 +11,7 @@ import secrets
 import subprocess
 from types import SimpleNamespace
 
-from . import dgf, memory, project, store, turn_context
+from . import dgf, memory, project, recovery, store, turn_context
 from .store import digest, encode, require
 
 TYPES = ["Feature", "Case Study", "Redesign", "Research", "Experiment", "Improvement", "Other"]
@@ -69,17 +69,26 @@ def discover(root):
         path = Path(folder)
         dirs[:] = sorted(d for d in dirs if not d.startswith(".") and
                          d not in ("vendor", "node_modules", "build", "dist", "venv") and
-                         (path != root or d.lower() in ("docs", "governance", "design", "dgf", "ux")))
+                         (path != root or d.lower() in ("docs", "governance", "design", "dgf", "ux", *recovery.CONTENT)))
         if len(path.relative_to(root).parts) >= 4:
             dirs.clear()
         for name in sorted(files):
             file = path / name
-            if not name.startswith(".") and file.suffix.lower() in (".md", ".markdown") and (
+            if not name.startswith(".") and file.suffix.lower() in recovery.DOCUMENTS and (
                     file.resolve() == file and file.is_file() and file.stat().st_size <= 200000):
                 found.append(file.relative_to(root).as_posix())
                 if len(found) == 500:
                     return found
     return found
+
+
+IMAGES = ("image/jpeg", "image/png", "image/webp")
+
+
+def local_bytes(path, limit):
+    require(path.resolve() == path and path.is_file() and path.stat().st_size <= limit,
+            "Fuente no disponible.")
+    return path.read_bytes()
 
 
 def read_pin(pin):
@@ -93,13 +102,11 @@ def read_pin(pin):
             cwd=pin["root"], env=dict(os.environ, GIT_NO_LAZY_FETCH="1", GIT_TERMINAL_PROMPT="0"),
             timeout=6, stderr=subprocess.DEVNULL)
     else:
-        require(path.resolve() == path and path.is_file() and path.stat().st_size <= 200000,
-                "Fuente no disponible.")
-        raw = path.read_bytes()
+        raw = local_bytes(path, 8000000 if pin.get("media") in IMAGES else 200000)
     require(digest(raw) == pin["revision"], "La fuente cambió. Revisa la referencia antes de usarla.")
-    if pin.get("media") == "image/jpeg":
+    if pin.get("media") in IMAGES:
         import base64
-        return "data:image/jpeg;base64," + base64.b64encode(raw).decode()
+        return "data:" + pin["media"] + ";base64," + base64.b64encode(raw).decode()
     return raw.decode("utf-8")
 
 
@@ -152,7 +159,7 @@ class Library:
             options = discover(folder)
             for path in q.get("files", []):
                 require(path in options, "Revisa los documentos descubiertos.")
-                raw = (folder / path).read_bytes()
+                raw = local_bytes(folder / path, 200000)
                 raw.decode("utf-8")
                 pins.append(dict(id=uid(), source=path, root=str(folder), revision=digest(raw),
                                  scope="product", status="Referencia por verificar"))
@@ -224,13 +231,31 @@ class Library:
             return self.dispatch(db, dict(action="open", at=[key, iid]))
         pins = [public(r) for r in external] + [dict(r, id="native:" + r["id"]) for r in info["rows"]]
         governing = [r for r in pins if r["scope"] in ("global", "product")]
+        if op in ("suggest", "recover"):
+            # No sibling or related grants. Only explicitly adopted files may be
+            # reread at a newer revision, without changing the original pins.
+            inputs = [dict(r) for r in external if r["scope"] == "product"]
+            if q.get("recheck") is True:
+                for r in inputs[:recovery.LIMIT]:
+                    if r in p["pins"]:
+                        try:
+                            raw = local_bytes(Path(r["root"]) / r["source"], 200000)
+                        except (OSError, RuntimeError, store.Refusal):
+                            continue
+                        if digest(raw) != r["revision"]:
+                            r.update(revision=digest(raw), status="Cambió desde la adopción")
+            inputs.extend(r for r in pins if r["id"].startswith("native:"))
+            result = recovery.discover(p, inputs, read_pin)
+            if op == "suggest":
+                return result
+            return self.recover(db, key, q, result["candidates"])
         if op == "options":
             return {k: dict(label=v["label"], local=v["local"], size=len(v["text"]))
                     for k, v in turn_context.options(c, pins).items()}
         if op == "initiative":
             require(iid == "product" and q["type"] in TYPES, "Elige el producto y el tipo.")
             name = string(q["name"], 120).strip()
-            require(all(x["name"].casefold() != name.casefold() for x in contexts.values()),
+            require(all(recovery.identity(x["name"]) != recovery.identity(name) for x in contexts.values()),
                     "Ya existe una conversación con ese nombre.")
             new = uid()
             child = contexts[new] = context(name)
@@ -255,7 +280,8 @@ class Library:
             selection = c["messages"][-1].get("context", {})
             available = turn_context.options(dict(c, messages=c["messages"][:-1]), pins) if selection else {}
             require(all(k in available for k in selection), "El contexto cambió. Vuelve a seleccionarlo.")
-            return dict(text=c["messages"][-1]["text"], pins=pins,
+            return dict(localOnly=c.get("localOnly", False), text=c["messages"][-1]["text"], pins=pins,
+                        recovery=next((m["text"] for m in c["messages"] if m["author"] == "recovery"), ""),
                         name=p["name"] + " / " + c["name"], previous=previous,
                         items=[dict(available[k], local=available[k]["local"] or v == "local")
                                for k, v in selection.items()],
@@ -268,6 +294,49 @@ class Library:
                         brief=c["briefs"][-1] if c["briefs"] else {},
                         preference=c.get("preferences", [{}])[-1].get("text", ""))
         return self.edit(c, q, pins)
+
+    def recover(self, db, key, q, candidates):
+        product = db["products"][key]
+        contexts = product["contexts"]
+        row = next((x for x in candidates if x["key"] == q["key"]), None)
+        require(row and row["revision"] == q["revision"] and row["state"] == q["state"],
+                "La sugerencia cambió. Revisa de nuevo.")
+        action = q["choice"]
+        saved = product.setdefault("discovery", {})
+        if action in ("ignore", "later", "restore"):
+            require(not row["target"], "Ya está vinculada.")
+            saved[row["key"]] = dict(revision=row["revision"], state=action if action != "restore" else "new")
+            return {}
+        if action == "create":
+            require(not row["matches"] and not row["target"], "Revisa la iniciativa existente.")
+            opened = self.dispatch(db, dict(action="initiative", at=[key, "product"], name=row["name"],
+                                            type=q["type"], intent=row["objective"]))
+            target = opened["at"][1]
+            brief = contexts[target]["briefs"][0]
+            brief.update(status=string(q["status"], 120), evidence=refs(row["sources"]))
+            contexts[target]["messages"].append(revision(
+                "Trabajo recuperado · " + row["objective"] +
+                "\nRevisa las fuentes y decisiones en Actividad. Pendientes · " +
+                ("\n".join(row["pending"]) or "por confirmar"), "recovery"))
+        else:
+            target = q["target"]
+            require(target != "product" and target in contexts, "Elige una iniciativa de este producto.")
+            if action == "refresh":
+                require(target == row["target"], "Revisa el vínculo.")
+                if row["state"] == "linked":
+                    return dict(at=[key, target])
+            else:
+                require(action == "link" and not row["target"], "Revisa el vínculo.")
+        child = contexts[target]
+        previous = saved.get(row["key"], {})
+        artifact = previous.get("artifact") or uid()
+        item = child["artifacts"].setdefault(artifact, dict(name="Recuperación · " + row["name"], versions=[], snapshot=True))
+        item["versions"].append(revision(row["summary"], "recovery"))
+        child["updates"].append(dict(id=artifact, date=now(), event="Recuperación"))
+        child["localOnly"] = True
+        child["version"] += 1
+        saved[row["key"]] = dict(state="linked", target=target, revision=row["revision"], artifact=artifact)
+        return dict(at=[key, target])
 
     @staticmethod
     def attach(c, item):
@@ -282,7 +351,8 @@ class Library:
         op = q["action"]
         if op == "draft":
             slot = q["slot"]
-            require(slot == "idea" or slot in c["artifacts"], "Borrador desconocido.")
+            require(slot == "idea" or (slot in c["artifacts"] and not c["artifacts"][slot].get("snapshot")),
+                    "Borrador desconocido o de solo lectura.")
             text = string(q["text"], 200000, True)
             view = q["view"]
             require(len(view) == 4 and all(type(i) is int and i >= 0 for i in view[:3])

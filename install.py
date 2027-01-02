@@ -5,7 +5,7 @@ from zipfile import ZipFile, ZipInfo
 
 from package import verified
 
-MODULES = ("__init__", "exchange", "store", "project", "starter", "advice", "foundation", "sources", "dgf", "interaction", "memory", "intelligence", "agents", "ui", "initiatives", "turn_context", "classification", "catalog", "providers", "routing", "workspace")
+MODULES = ("__init__", "exchange", "store", "project", "starter", "advice", "foundation", "sources", "dgf", "interaction", "memory", "intelligence", "agents", "ui", "initiatives", "recovery", "turn_context", "classification", "catalog", "providers", "routing", "workspace")
 ASSETS = ["odgi/web/" + name for name in ("index.html", "app.js", "interaction.js", "pcm.js", "foundation.js", "sources.js", "style.css", "workspace.html", "workspace.css", "workspace.js", "routing.js")]
 
 

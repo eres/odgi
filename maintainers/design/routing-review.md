@@ -145,6 +145,18 @@ and an exhausted plan does not reach a paid fallback, including after restart.
 The [public service contract](../../docs/practice/routing.md#using-a-chatgpt-plan)
 documents local and SSH-forwarded operation, administrative controls and limits.
 
+In the private pilot, the owner completed OpenAI consent in Firefox on the
+client laptop through the host's existing SSH forward. The active catalog
+listed nine models and verified after restarting the host. Two separately
+authorized requests contained only synthetic text. ODGI saved both human
+messages and no model answer. The second request received HTTP 200. The
+adapter rejected it at its strict media-type check before decoding any events.
+We aligned the reader with the [OpenAI client](https://github.com/openai/openai-python/blob/main/src/openai/_streaming.py)
+by requiring a valid event stream and terminal completion through the body.
+Tests cover completion under a different media type and reject non-streamed
+bodies. Live generation after the correction remains unobserved. Business
+seat type was not established for this account.
+
 ## Design Learning · ChatGPT plan
 
 [Linked case](#design-memory--chatgpt-plan) · [Infrastructure decision](#design-decision--infrastructure-and-creative-work)

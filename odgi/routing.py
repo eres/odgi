@@ -553,13 +553,16 @@ class Router:
                 self.keys.pop(provider, None)
             if provider == "chatgpt" and status in ("plan_limit", "plan_ineligible", "plan_policy"):
                 self.db["chatgpt"].setdefault("blocks", {})[account] = status
-            self.record(dict(meta, status=status))
+            diagnostic = e.diagnostic if isinstance(e, chatgpt.PlanFailure) else {}
+            self.record(dict(meta, status=status, **diagnostic))
             if provider == "chatgpt":
                 messages = {
                     "plan_limit": "Límite del plan de ChatGPT alcanzado. Revisa Administrar uso en Ajustes → Inteligencia.",
                     "plan_output": "La respuesta superó el límite de recepción de ODGI. Revisa el consumo en ChatGPT.",
                     "plan_ineligible": "La cuenta o el workspace de ChatGPT no son elegibles para esta solicitud.",
                     "plan_policy": "El workspace de ChatGPT restringió la solicitud. Revisa el acceso con el administrador.",
+                    "plan_capability": "ChatGPT no pudo completar esta solicitud con el modelo elegido. Revisa el catálogo en Ajustes → Inteligencia.",
+                    "plan_response": "ODGI no pudo validar una respuesta completa de ChatGPT. El mensaje sigue disponible en la conversación.",
                 }
                 if status in messages:
                     raise store.Refusal("Mensaje guardado. " + messages[status]) from None

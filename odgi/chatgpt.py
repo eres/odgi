@@ -43,6 +43,20 @@ DEAD_REFRESH = {"invalid_grant", "invalid_refresh_token", "token_expired", "refr
                 "refresh_token_invalidated", "refresh_token_reused"}
 
 
+class PlanFailure(Failure):
+    def __init__(self, status, stage, *, http=None, error=None):
+        super().__init__(status)
+        self.diagnostic = dict(stage=stage)
+        if http is not None:
+            self.diagnostic["http"] = http
+        if isinstance(error, dict):
+            code, param = error.get("code"), error.get("param")
+            if isinstance(code, str) and code in AUTH_ERRORS:
+                self.diagnostic["code"] = code
+            if param in ("model", "input", "store", "stream", "service_tier", "tools", "max_output_tokens"):
+                self.diagnostic["parameter"] = param
+
+
 def parse(raw):
     value = json.loads(raw, object_pairs_hook=advice.unique, parse_constant=advice.invalid_number)
     if not isinstance(value, dict):
@@ -180,7 +194,8 @@ def plan_error(response):
     error = value.get("error")
     code = error.get("code") if isinstance(error, dict) else None
     status = {401: "sign_in", 403: "plan_policy", 429: "rate"}.get(response.status, "unavailable")
-    return Failure(AUTH_ERRORS.get(code, status) if isinstance(code, str) else status)
+    return PlanFailure(AUTH_ERRORS.get(code, status) if isinstance(code, str) else status,
+                       "admission", http=response.status, error=error)
 
 
 def model_catalog(token):
@@ -237,29 +252,36 @@ def generate(token, model, text, limit):
     with request(RESOURCE + "/responses", body=body, token=token) as response:
         if response.status != 200:
             raise plan_error(response)
-        if response.getheader("Content-Type", "").split(";", 1)[0].strip() != "text/event-stream":
-            raise Failure("plan_capability")
+        # Streaming was requested explicitly. Recognize it by its event framing
+        # and successful terminal event, as the OpenAI streaming client does.
         characters = 0
+        deltas = []
         for event in stream_events(response):
             kind = event.get("type")
             if kind in ("error", "response.failed", "response.incomplete"):
-                error = event.get("response", {}).get("error") or event
+                error = (event.get("response") or {}).get("error") or event.get("error") or event
                 code = error.get("code")
-                raise Failure(AUTH_ERRORS.get(code, "unavailable") if isinstance(code, str) else "unavailable")
+                raise PlanFailure(AUTH_ERRORS.get(code, "unavailable") if isinstance(code, str) else "unavailable",
+                                  "stream_error", error=error)
             if kind in ("response.output_text.delta", "response.reasoning_summary_text.delta"):
                 characters += len(event["delta"])
                 if characters > min(32000, limit * 8):
                     raise Failure("plan_output")
+                if kind == "response.output_text.delta":
+                    deltas.append(event["delta"])
             if kind != "response.completed":
                 continue
             raw = event["response"]
-            if (raw["status"] != "completed" or not re.fullmatch(re.escape(model) + r"(?:-\d{4}-\d{2}-\d{2})?", raw["model"])
-                    or any(o["type"] not in ("reasoning", "message") for o in raw["output"])):
-                raise Failure("plan_capability")
-            message, = (o for o in raw["output"] if o["type"] == "message")
-            if message["role"] != "assistant" or any(c["type"] != "output_text" for c in message["content"]):
-                raise Failure("plan_capability")
-            answer = "".join(c["text"] for c in message["content"])
+            if raw["status"] != "completed":
+                raise PlanFailure("plan_response", "response_status")
+            if not re.fullmatch(re.escape(model) + r"(?:-\d{4}-\d{2}-\d{2})?", raw["model"]):
+                raise PlanFailure("plan_response", "model_mismatch")
+            if any(o["type"] not in ("reasoning", "message") for o in raw["output"]):
+                raise PlanFailure("plan_response", "output_type")
+            messages = [o for o in raw["output"] if o["type"] == "message"]
+            if any(m["role"] != "assistant" or any(c["type"] != "output_text" for c in m["content"]) for m in messages):
+                raise PlanFailure("plan_response", "content_type")
+            answer = "".join(c["text"] for m in messages for c in m["content"]) if messages else "".join(deltas)
             counts = providers.usage(raw.get("usage") or {}, "input_tokens", "output_tokens")
             if counts["output"] is None or counts["output"] > limit or len(answer) > min(32000, limit * 8):
                 raise Failure("plan_output")
@@ -267,7 +289,7 @@ def generate(token, model, text, limit):
                 raise Failure()
             providers.check_key(answer, token)
             return answer, counts
-    raise Failure()
+    raise PlanFailure("plan_response", "stream_incomplete", http=200)
 
 
 class Session:

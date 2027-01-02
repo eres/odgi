@@ -137,8 +137,9 @@ class Session(unittest.TestCase):
 
 
 class Wire:
-    def __init__(self, status, body):
+    def __init__(self, status, body, media_type="text/event-stream; charset=utf-8"):
         self.status, self.body = status, io.BytesIO(body)
+        self.media_type = media_type
 
     def read(self, size):
         return self.body.read(size)
@@ -147,7 +148,7 @@ class Wire:
         return self.body.readline(size)
 
     def getheader(self, name, default=""):
-        return "text/event-stream; charset=utf-8"
+        return self.media_type
 
 
 class Requests(unittest.TestCase):
@@ -160,7 +161,9 @@ class Requests(unittest.TestCase):
             (503, "subscription_sharing_usage_unavailable", "unavailable"),
         ]:
             response = Wire(status, json.dumps(dict(error=dict(code=code))).encode())
-            self.assertEqual(c.plan_error(response).status, expected)
+            failure = c.plan_error(response)
+            self.assertEqual(failure.status, expected)
+            self.assertEqual(failure.diagnostic, dict(stage="admission", http=status, code=code))
 
         @contextmanager
         def models(url, *, token):
@@ -186,15 +189,24 @@ class Requests(unittest.TestCase):
             self.assertEqual(body, dict(model="gpt-fixture", input=[dict(role="user", content="Synthetic")],
                                         store=False, stream=True))
             wire = b"".join(b"data: " + json.dumps(event).encode() + b"\n\n" for event in events)
-            yield Wire(200, wire)
+            yield Wire(200, wire, "application/octet-stream")
 
         with patch.object(c, "request", response):
-            with self.assertRaises(c.Failure):
+            with self.assertRaisesRegex(c.Failure, "plan_response"):
                 c.generate(TOKEN, "gpt-fixture", "Synthetic", 128)
             events.append(dict(type="response.completed", response=result))
             self.assertEqual(c.generate(TOKEN, "gpt-fixture", "Synthetic", 128), ("ODGI", dict(input=10, output=12)))
             with self.assertRaisesRegex(c.Failure, "plan_output"):
                 c.generate(TOKEN, "gpt-fixture", "Synthetic", 8)
+            result["output"] = []
+            self.assertEqual(c.generate(TOKEN, "gpt-fixture", "Synthetic", 128)[0], "ODGI")
+        with patch.object(c, "request", return_value=self.response_for_non_stream()):
+            with self.assertRaisesRegex(c.Failure, "plan_response"):
+                c.generate(TOKEN, "gpt-fixture", "Synthetic", 128)
+
+    @contextmanager
+    def response_for_non_stream(self):
+        yield Wire(200, b'{"status":"completed","output":[]}', "application/json")
 
 
 @unittest.skipUnless(shutil.which("openssl"), "OpenSSL is optional for the offline workspace")

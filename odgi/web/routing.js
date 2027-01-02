@@ -44,6 +44,7 @@ const states = {
   plan_policy: "Acceso al plan restringido",
   plan_limit: "Límite del plan de ChatGPT alcanzado",
   plan_capability: "Solicitud incompatible con el plan",
+  plan_response: "Respuesta de ChatGPT incompleta o no verificable",
   plan_accounts: "Límite de cuentas guardadas alcanzado",
   revocation: "Sesión cerrada en ODGI. Revocación en ChatGPT pendiente",
 };

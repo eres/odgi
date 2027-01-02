@@ -12,6 +12,7 @@ const experienceStatus = {
   pending: "Despliegue pendiente",
   failed: "Despliegue fallido",
   restricted: "Acceso restringido",
+  notFound: "El proveedor no encuentra la referencia o no permite consultarla.",
   unverified: "Despliegue sin verificar",
   undeployed: "Merge sin despliegue verificado",
   same: "La vista previa apunta a producción. Vincula una URL distinta.",

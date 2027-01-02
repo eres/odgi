@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from odgi import experience, store, workspace
 
@@ -113,6 +113,21 @@ class ExperienceTests(unittest.TestCase):
         for read, state in ((ProviderFixture("restricted"), "restricted"), (ProviderFixture("mismatch"), "mismatch")):
             rows = experience.resolve(read, GRANT, "/work/reading")
             self.assertEqual(dict(state=state), rows["preview"])
+
+    def test_read_api_uses_fixed_get_and_distinguishes_denial_from_missing_metadata(self):
+        with patch.dict("os.environ", {"ODGI_EXPERIENCE_VERCEL_TOKEN": "fictional"}):
+            read = experience.ReadAPI()
+        for status, state in ((403, "restricted"), (404, "notFound"), (302, "unverified")):
+            with self.subTest(status=status):
+                reply = Mock(status=status)
+                with patch.object(experience, "HTTPSConnection") as connect:
+                    connection = connect.return_value
+                    connection.getresponse.return_value = reply
+                    with self.assertRaisesRegex(experience.Unavailable, state):
+                        read("vercel", "/v9/projects/prj_garden")
+                    connect.assert_called_once_with("api.vercel.com", timeout=3)
+                    self.assertEqual(("GET", "/v9/projects/prj_garden"), connection.request.call_args.args)
+                    connection.close.assert_called_once_with()
 
     def test_settings_reject_unsafe_and_ambiguous_targets(self):
         for value in ("javascript:alert(1)", "file:///etc/hosts", "https://a@b.test/", "https://example.test/?key=abc",

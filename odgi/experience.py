@@ -149,8 +149,10 @@ class ReadAPI:
         try:
             connection.request("GET", path + ("?" + urlencode(params) if params else ""), headers=headers)
             response = connection.getresponse()
-            if response.status in (401, 403, 404) and response.getheader("X-RateLimit-Remaining") != "0":
+            if response.status in (401, 403) and response.getheader("X-RateLimit-Remaining") != "0":
                 raise Unavailable("restricted")
+            if response.status == 404:
+                raise Unavailable("notFound")
             if response.status != 200:
                 raise Unavailable("unverified")
             body = response.read(2097153)

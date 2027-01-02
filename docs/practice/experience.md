@@ -46,7 +46,7 @@ repository reads. Keep credentials in the operator's secret store.
 The app reads the explicitly bound repository and Vercel project, with no
 search across other products or initiatives.
 
-Fictional example:
+This grant uses fictional values.
 
 ```json
 {
@@ -81,7 +81,8 @@ and full Git revision. The last ready deployment for a branch can remain
 available while the intended change is queued, failed or unverified. The
 state describes the revision shown with it. Access restrictions can apply to
 a ready deployment. If access to provider metadata is denied, the panel marks
-it as restricted. The host does not probe arbitrary URLs or try to sign in on
+it as restricted. A response that conceals whether the reference exists
+is shown as unavailable. The host does not probe arbitrary URLs or try to sign in on
 the user's behalf. Provider history lookups are bounded to three pages of 30
 deployments per branch and environment. Beyond that window a result may be
 unverified.

@@ -53,7 +53,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - name: Check the workspace with Chrome and Firefox
+      - name: Check the installed workspace with the runner's Chrome
         run: |
           npm install --prefix "$RUNNER_TEMP/browser" --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
           mkdir "$RUNNER_TEMP/views"
@@ -61,13 +61,32 @@ jobs:
           export ODGI_CHROME="$(command -v google-chrome)"
           node check-dictation.cjs
           node check-workspace.cjs
-          "$RUNNER_TEMP/browser/node_modules/.bin/playwright-core" install --with-deps firefox
-          FIREFOX_PATH="$(NODE_PATH="$NODE_PATH" node -p 'require("playwright-core").firefox.executablePath()')"
-          ODGI_CHROME="$FIREFOX_PATH" CAPTURE_DIR="$RUNNER_TEMP/views" node check-experience.cjs
           CAPTURE_DIR="$RUNNER_TEMP/views" node check-ui.cjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: fictional-workspace
-          path: ${{ runner.temp }}/views/*.png
+          name: fictional-foundation
+          path: ${{ runner.temp }}/views/foundation-*.png
+          retention-days: 5
+  experience-firefox:
+    if: github.event.repository.private == false && github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Check initiative experience in Firefox
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          "$RUNNER_TEMP/browser/node_modules/.bin/playwright-core" install --with-deps firefox
+          export NODE_PATH="$RUNNER_TEMP/browser/node_modules"
+          export ODGI_CHROME="$(node -p 'require("playwright-core").firefox.executablePath()')"
+          mkdir "$RUNNER_TEMP/views"
+          CAPTURE_DIR="$RUNNER_TEMP/views" node check-experience.cjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: fictional-experience
+          path: ${{ runner.temp }}/views/experience-firefox.png
           retention-days: 5

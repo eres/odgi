@@ -284,7 +284,10 @@ function render() {
     tool("attach", "Adjuntar fuente", "clip") +
     tool("context", "Preparar contexto", "layers") +
     '<small id="contextCount"></small>' +
-    '<select id="model" aria-label="Inteligencia"></select><span class="grow"></span>' +
+    '<select id="model" aria-label="Inteligencia"></select>' +
+    '<span id="autoHelp" hidden><button type="button" aria-label="Acerca de Automático" aria-describedby="autoTooltip">ⓘ</button>' +
+    '<span id="autoTooltip" role="tooltip" hidden>DGF selecciona el modelo adecuado para tu tarea, respetando tus preferencias de privacidad y consumo</span></span>' +
+    '<span class="grow"></span>' +
     (data.speech ? tool("mic", "Dictar o detener", "mic") : "") +
     tool("send", "Enviar", "arrow", "primary") +
     '</div><small id="composerPlan" hidden></small></div>';
@@ -308,7 +311,7 @@ function messages() {
           date(m.date) +
           "</small>" +
           paragraph(m.text) +
-          disclosure(m.route) +
+          (m.route ? disclosure(m.route) : m.author === "model" ? "<small>Modelo, proveedor y consumo sin registro</small>" : "") +
           (brief() && m.author === "human"
             ? btn("use:" + work.messages.indexOf(m), "Llevar al Brief", "note", "use")
             : "") +
@@ -848,6 +851,8 @@ async function act(action) {
     [
       "intelligence",
       "provider",
+      "favorites",
+      "saveFavorites",
       "chatgptStart",
       "chatgptDone",
       "connect",

@@ -94,9 +94,11 @@ administrator can review **External access → Use ChatGPT plan**, the workspace
 sharing limit and credit permissions. These are separate from API credits.
 [OpenAI guidance for members and administrators](https://help.openai.com/en/articles/20001542-using-your-chatgpt-plan-in-other-apps-and-sites).
 
-To use this plan in Automático, select **Plan de ChatGPT** under **Consumo
-externo en selección automática** and approve ChatGPT for the product and
-initiative. Manual selection shows ChatGPT and API models separately. For
+**Plan de ChatGPT** is the default external choice for **Automático**. For
+daily work, select the intended Business workspace in the ChatGPT provider
+dialog, then approve ChatGPT and set a daily allowance for the product and
+initiative. ODGI uses the access that OpenAI grants to the selected workspace.
+Manual selection shows ChatGPT and API models separately. For
 ChatGPT, review the exact text and destination on every external send. Calls
 use the [public Responses endpoint](https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference)
 with `store: false`, and require a completed stream before saving an answer.
@@ -108,7 +110,12 @@ local privacy rules still apply.
 The plan path uses included allowance or credits as already authorized in
 ChatGPT. Its limits never switch the automatic route to API billing. Review
 quota, credits and settings under [Administrar uso](https://chatgpt.com/settings/usage).
-Using an API provider requires an explicit choice and the usual approvals.
+For billed API use, select the provider and model in **Manual**, or explicitly
+set a single provider in **Consumo externo en selección automática**. That
+choice stays in effect when its provider is unavailable. Older settings that
+selected API without naming a provider resolve to **Solo local** for automatic
+use until the operator chooses a destination. Existing destination approvals,
+manual access and daily limits remain available.
 Disconnect stops routing, revokes the renewable session where possible and
 clears the local tokens. If revocation cannot be confirmed, disconnect from
 ChatGPT settings. The saved registration can be used to sign in again.
@@ -124,7 +131,9 @@ General uses product settings directly. The composer changes mode for the
 current conversation. Save the desired default separately for each scope.
 
 - **Automático** checks Memory and navigation first. Rules handle clear
-  requests. Only ambiguous requests of four or more words can invoke a local
+  requests. It prefers Ollama for simple local work and the chosen ChatGPT
+  plan for external work when authorization permits. Only ambiguous requests
+  of four or more words can invoke a local
   [structured classifier](https://docs.ollama.com/capabilities/structured-outputs)
   with up to 600 characters. Its suggestions cannot select an external route.
   Low confidence, invalid output or missing context leads to clarification.
@@ -159,6 +168,20 @@ Select compatible models in the verified provider dialog. Choices persist at
 Workspace level. The provider shows successful generation per model for the
 current session separately from catalog verification.
 
+**Modelos favoritos** stores five to ten preferences per Workspace. With
+fewer than five distinct verified models, all available models can be saved.
+Matching OpenAI model IDs from ChatGPT, OpenAI API and Vercel share one favorite
+row and the designer chooses its provider. Local models keep their own
+identity. Saved favorites sort to the top of **Manual** and can influence
+automatic ranking within the authorized route and task profile. The other
+eligible models remain available. A disconnected or missing favorite remains
+visible in settings, without silently moving to another provider.
+
+Each response shows the model, provider and consumption path in its collapsed
+details. The path is Local, the ChatGPT plan or billed API. Expand it for
+reasoning and reported usage when available. Hover or focus the help control
+beside **Automático** to read its selection and privacy guidance.
+
 ## Reviewed Responses registry
 
 The v1 registry in `odgi/models.json` separates text Responses compatibility,
@@ -192,7 +215,8 @@ the allowed values to [Gateway reasoning options](https://vercel.com/docs/ai-gat
 when supplied. Only approved providers and selected models are eligible.
 Unknown, unavailable and unpriced entries remain outside both selectors.
 
-Simple automatic requests prefer local generation. Economy prefers Luna,
+Simple automatic requests prefer local generation. Within compatible models
+on the chosen route, favorites take precedence. Economy prefers Luna,
 editorial work and described visuals prefer Terra, daily critique and governance
 prefer Sol, and advanced or complex work prefers Astra. These priorities are
 heuristics. Within one preference rank the lower tariff wins. The verified

@@ -144,7 +144,7 @@ class Handler(ui.Handler):
             return dict(text=guide.read_text(encoding="utf-8"))
         if action in ("answer", "ask"):
             raise ValueError
-        if action in ("connect", "verify", "models", "disconnect", "preferences", "info", "route", "release",
+        if action in ("connect", "verify", "models", "disconnect", "preferences", "favorites", "info", "route", "release",
                       "cancelPreview", "chatgptStart", "chatgptWelcome"):
             store.require(type(q["at"]) is list and len(q["at"]) == 2 and all(
                 isinstance(part, str) for part in q["at"]), "Revisa el contexto.")

@@ -17,6 +17,7 @@ SOURCES = {
     "maintainers/design/continuity.md",
     "maintainers/design/adaptive-interaction.md",
     "maintainers/design/routing-review.md",
+    "maintainers/design/intelligence-selection.md",
     "docs/practice/workspace-design.md",
     "docs/practice/base-dgf.md",
 }

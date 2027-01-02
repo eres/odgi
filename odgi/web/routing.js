@@ -2,8 +2,8 @@
 const engines = {
   native: "Inteligencia nativa",
   ollama: "Ollama",
-  chatgpt: "ChatGPT · plan de ChatGPT",
-  openai: "OpenAI",
+  chatgpt: "ChatGPT",
+  openai: "OpenAI API",
   vercel: "Vercel AI Gateway",
 };
 const modes = {
@@ -48,7 +48,16 @@ const states = {
   plan_accounts: "Límite de cuentas guardadas alcanzado",
   revocation: "Sesión cerrada en ODGI. Revocación en ChatGPT pendiente",
 };
-const consumption = { api: "OpenAI API o Vercel AI Gateway", chatgpt: "Plan de ChatGPT" };
+const automaticRoutes = {
+  chatgpt: "Plan de ChatGPT",
+  local: "Solo local",
+  openai: "OpenAI API · facturación por uso",
+  vercel: "Vercel AI Gateway · facturación por uso",
+};
+const consumptionLabels = { local: "Local", plan: "Plan de ChatGPT", api: "API facturada" };
+function routeConsumption(provider) {
+  return provider === "chatgpt" ? "plan" : ["openai", "vercel"].includes(provider) ? "api" : "local";
+}
 const manageUsage = '<a href="https://chatgpt.com/settings/usage" target="_blank" rel="noopener noreferrer">Administrar uso</a>';
 
 function planRecovery(status) {
@@ -95,9 +104,12 @@ dialog.addEventListener("close", () => {
 });
 function disclosure(m) {
   if (!m) return "";
+  const provider = engines[m.provider] || m.provider;
+  const model = m.name || m.id;
+  const label = [model === provider ? "" : model, provider, consumptionLabels[m.consumption || routeConsumption(m.provider)]];
   const details = [m.reason, m.task];
   if (m.provider !== "native") {
-    details.push(m.id);
+    if (model !== m.id) details.push(m.id);
     if (m.effort) details.push("Razonamiento · " + m.effort);
     details.push(
       "Tokens reportados · entrada " +
@@ -116,7 +128,7 @@ function disclosure(m) {
   }
   return (
     "<details><summary>" +
-    esc(engines[m.provider]) +
+    esc(label.filter(Boolean).join(" · ")) +
     "</summary>" +
     paragraph(details.join("\n")) +
     "</details>"
@@ -127,34 +139,67 @@ function selector() {
   select.innerHTML = options({ ...modes, manual: "Manual" }, intelligence.prefs.mode);
   manual = null;
   select.onchange = () => {
-    composerPlan();
+    composerConsumption();
     if (select.value === "manual") execute(pickModel);
   };
-  composerPlan();
+  composerConsumption();
 }
-function composerPlan() {
-  const mode = $("#model").value;
-  const active = mode === "manual" ? manual?.manual[0] === "chatgpt" :
-    ["auto", "economy", "advanced"].includes(mode) && intelligence.effective.billing === "chatgpt";
-  $("#composerPlan").innerHTML = active ? "Plan de ChatGPT para respuestas externas · " + manageUsage : "";
-  $("#composerPlan").hidden = !active;
+function composerConsumption() {
+  const select = $("#model"), mode = select.value;
+  const { billing, approved, privacy } = intelligence.effective;
+  const provider = mode === "manual" ? manual?.manual[0] :
+    ["auto", "economy", "advanced"].includes(mode) && privacy !== "local" && approved.includes(billing) ? billing : null;
+  const hint = $("#composerPlan");
+  const label = automaticRoutes[provider];
+  hint.innerHTML = label ? "Vía externa · " + esc(label) + (provider === "chatgpt" ? " · " + manageUsage : "") : "";
+  hint.hidden = !label;
+
+  const help = $("#autoHelp"), tip = $("#autoTooltip"), button = $("#autoHelp button");
+  help.hidden = mode !== "auto";
+  tip.hidden = true;
+  if (help.hidden) select.removeAttribute("aria-describedby");
+  else select.setAttribute("aria-describedby", tip.id);
+  const show = () => (tip.hidden = false);
+  button.onfocus = show;
+  button.onclick = show;
+  help.onpointerenter = show;
+  button.onblur = () => (tip.hidden = !help.matches(":hover"));
+  help.onpointerleave = () => (tip.hidden = document.activeElement !== button);
+  button.onkeydown = (event) => {
+    if (event.key === "Escape") {
+      event.stopPropagation();
+      tip.hidden = true;
+    }
+  };
 }
 function pickModel() {
   const { providers, effective: p, remaining } = intelligence;
-  const models = Object.entries(providers).flatMap(([id, e]) =>
+  const eligible = Object.entries(providers).flatMap(([id, e]) =>
     e.enabled && e.status === "verified" &&
     (id === "ollama" || (p.privacy !== "local" && remaining && p.approved.includes(id)))
       ? e.models.filter((m) => !intelligence.selected[id] || intelligence.selected[id].includes(m.id))
       : [],
   );
+  const key = (m) => JSON.stringify([m.provider, m.id]);
+  const models = [...new Map(eligible.map((m) => [key(m), m])).values()];
   if (!models.length) {
     selector();
     return showIntelligence("No hay modelos verificados con permiso y presupuesto para este contexto.");
   }
+  const saved = new Set(intelligence.favorites.saved.map((m) => JSON.stringify(m)));
+  const groups = { favorites: [], others: [] };
+  models.forEach((m, i) => {
+    const group = saved.has(key(m)) ? groups.favorites : groups.others;
+    group.push(option(i, [m.name || m.id, engines[m.provider], consumptionLabels[routeConsumption(m.provider)]].join(" · ")));
+  });
+  const choices = groups.favorites.length ?
+    '<optgroup label="Favoritos">' + groups.favorites.join("") + '</optgroup>' +
+      (groups.others.length ? '<optgroup label="Otros modelos">' + groups.others.join("") + '</optgroup>' : "") :
+    groups.others.join("");
   modal(
     "Selección manual",
     '<label>Proveedor y modelo<select id="chosen">' +
-      models.map((m, i) => option(i, engines[m.provider] + " · " + (m.name || m.id))).join("") +
+      choices +
       '</select></label><label>Razonamiento<select id="effort"></select></label>' +
       btn("choose", "Usar en esta conversación", "", "primary"),
   );
@@ -167,7 +212,7 @@ function pickModel() {
     e.stopPropagation();
     const model = models[+chosen.value];
     manual = { manual: [model.provider, model.id], effort: $("#effort").value };
-    composerPlan();
+    composerConsumption();
     dialog.close();
   };
   dialog.addEventListener(
@@ -180,6 +225,7 @@ function pickModel() {
 }
 function showIntelligence(note = "") {
   const { providers, effective, remaining } = intelligence;
+  composerConsumption();
   modal(
     "Inteligencia",
     (note ? paragraph(note) : "") +
@@ -214,8 +260,10 @@ function showIntelligence(note = "") {
         "Verificar consulta credenciales y modelos. Los permisos de envío y los límites de uso se ajustan por separado.",
       ) +
       heading("Preferencias y límites") +
+      row("favorites", "Modelos favoritos", "check") +
       paragraph(
         policies[effective.privacy] +
+          " · Vía automática · " + automaticRoutes[effective.billing] +
           " · " +
           (effective.approved.map((id) => engines[id]).join(", ") || "Sin destinos externos aprobados") +
           " · " +
@@ -229,10 +277,37 @@ function showIntelligence(note = "") {
       btn("close", "Listo", "", "primary"),
   );
 }
+function favoriteInputs() {
+  const { groups, minimum, saved, suggested } = intelligence.favorites;
+  const selected = new Set([...saved, ...suggested].map((pair) => JSON.stringify(pair)));
+  const description = minimum < 5 ? "Puedes guardar los modelos disponibles. Con cinco o más, elige entre cinco y diez."
+    : "Elige de cinco a diez modelos. Automático prefiere los favoritos compatibles dentro de la vía autorizada.";
+  modal("Modelos favoritos", paragraph(description) +
+    (groups.length ? '<p id="favoriteCount" role="status"></p><div id="favoriteChoices">' + groups.map((group, index) => {
+      const model = group[0];
+      const pick = group.findIndex((m) => selected.has(JSON.stringify([m.provider, m.id])));
+      const check = '<label><input type="checkbox" name="favorite" value="' + index + '"' +
+        (pick !== -1 ? " checked" : "") + '> ' + esc(model.name) +
+        (group.length === 1 ? " · " + esc(engines[model.provider]) + (model.available ? "" : " · no disponible") : "") + "</label>";
+      if (group.length === 1) return check;
+      return check + '<label>Proveedor de ' + esc(model.name) + '<select data-favorite-provider="' + index + '">' +
+        group.map((m, pos) => option(pos, engines[m.provider] + " · " + consumptionLabels[routeConsumption(m.provider)] +
+          (m.available ? "" : " · no disponible"), pick === pos)).join("") + "</select></label>";
+    }).join("") + '</div>' + btn("saveFavorites", "Guardar favoritos", "", "primary") :
+      paragraph("Verifica un proveedor para añadir sus modelos.")) + btn("intelligence", "Volver"));
+  if (!groups.length) return;
+  const update = () => {
+    const count = all('input[name="favorite"]:checked').length;
+    $("#favoriteCount").textContent = `${count} de 10 favoritos seleccionados`;
+    $('button[data-act="saveFavorites"]').disabled = count < minimum || count > 10;
+  };
+  $("#favoriteChoices").onchange = update;
+  update();
+}
 function chatgptControls(e, status) {
   const accounts = intelligence.chatgptAccounts;
   const active = accounts.find((a) => a.active);
-  return paragraph("Usa la cuota incluida o los créditos que tu cuenta tenga autorizados en ChatGPT. Este consumo es independiente de la facturación por API.") +
+  return paragraph("Para trabajo cotidiano, selecciona tu workspace de ChatGPT Business si tiene habilitado el uso del plan. Las solicitudes usan la cuota o los créditos que ChatGPT tenga autorizados.") +
     (active ? paragraph("Cuenta activa · " + active.label) : "") +
     (accounts.length ? '<label>Cuenta para iniciar sesión<select id="chatgptAccount">' +
       accounts.map((a) => option(a.id, a.label, a.active)).join("") + option("", "Añadir otra cuenta o workspace") +
@@ -333,8 +408,8 @@ function preferences(scopeKind) {
         "El contexto añadido y los seguimientos externos requieren una vista previa. Al permitir envíos automáticos autorizas ese contenido según las condiciones de cada proveedor.",
       ) +
       '<label>Consumo externo en selección automática<select id="billing">' +
-      options(consumption, pref.billing) + "</select></label>" +
-      paragraph("Elegir el plan de ChatGPT mantiene esa vía de consumo aunque no esté disponible. Para usar API, elige esa vía explícitamente.") +
+      options(automaticRoutes, pref.billing) + "</select></label>" +
+      paragraph("Se utiliza solo la vía externa seleccionada. OpenAI API y Vercel también están disponibles mediante Selección manual.") +
       ["chatgpt", "openai", "vercel"]
         .map(
           (id) =>
@@ -370,6 +445,16 @@ async function intelligenceAction(op, k) {
   if (op === "provider") {
     if (k === "chatgpt" && intelligence.providers.chatgpt.welcome) return welcomeChatGPT();
     return providerSetup(k);
+  }
+  if (op === "favorites") return favoriteInputs();
+  if (op === "saveFavorites") {
+    const models = all('input[name="favorite"]:checked').map((el) => {
+      const providerChoice = $(`[data-favorite-provider="${el.value}"]`);
+      const entry = intelligence.favorites.groups[+el.value][providerChoice ? +providerChoice.value : 0];
+      return [entry.provider, entry.id];
+    });
+    intelligence = await api("favorites", { revision: intelligence.revision, models });
+    return showIntelligence("Favoritos guardados.");
   }
   if (op === "chatgptStart") {
     const result = await api("chatgptStart", { revision: intelligence.revision,
@@ -482,17 +567,19 @@ async function returnFromChatGPT() {
 }
 async function routeAnswer(request) {
   feedback("Consultando…");
+  const billing = request.billing || intelligence.effective.billing;
   const result = await api(request.ticket ? "release" : "route", {
     revision: intelligence.revision,
+    billing,
     ...request,
   });
   if (result.preview) {
     const p = result.preview;
-    release = { ...request, ticket: p.ticket, version: work.version };
+    release = { ...request, billing, ticket: p.ticket, version: work.version };
     feedback("");
     modal(
       "Autorizar envío externo",
-      heading(engines[p.provider] + " · " + p.id) +
+      heading(engines[p.provider] + " · " + (p.name || p.id) + " · " + consumptionLabels[p.consumption]) +
         (p.provider === "chatgpt" ? paragraph("La solicitud usa el plan de ChatGPT y los créditos autorizados en tu cuenta. ODGI acepta hasta " +
           p.limit + " tokens de salida. ChatGPT controla el consumo y esta integración no puede fijar un tope en el proveedor.") +
           "<p>" + manageUsage + "</p>" : paragraph(

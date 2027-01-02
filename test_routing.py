@@ -132,7 +132,7 @@ class Routing(unittest.TestCase):
         return result
 
     def allow(self, privacy="approved", daily=2):
-        prefs = dict(r.defaults(True), privacy=privacy, daily=daily, approved=["openai"])
+        prefs = dict(r.defaults(True), privacy=privacy, daily=daily, approved=["openai"], billing="openai")
         return self.call("preferences", prefs=prefs)
 
     def question(self, text, mode="auto", **extra):
@@ -207,26 +207,30 @@ class Routing(unittest.TestCase):
         self.router = r.Router(self.lib, [], [origin])
         self.assertEqual(self.call(detect=True)["providers"]["ollama"]["status"], "none")
 
-    def test_chatgpt_preview_and_limits_never_route_to_api(self):
-        self.call("verify", provider="openai")
-
+    def link_chatgpt(self, models):
         def finish(_, config):
             config["active"] = "fixture"
             return "fixture"
 
         self.mock(patch.object(r.chatgpt.Session, "finish", side_effect=finish))
         self.mock(patch.object(r.chatgpt.Session, "access", return_value=FAKE))
-        model = dict(provider="chatgpt", id="fixture", rank={}, efforts=[], vision=False)
-        self.mock(patch.object(r.chatgpt, "model_catalog", return_value=[model]))
-        consume = self.mock(patch.object(r.chatgpt, "generate", side_effect=p.Failure("plan_limit")))
+        self.mock(patch.object(r.chatgpt, "model_catalog", return_value=models))
         self.assertEqual(self.router.finish_chatgpt({}), "connected")
-        state = self.call()
+        return self.call()
+
+    def test_chatgpt_preview_and_limits_never_route_to_api(self):
+        self.call("verify", provider="openai")
+        self.call("verify", provider="vercel")
+        model = dict(provider="chatgpt", id="fixture", rank={}, efforts=[], vision=False)
+        state = self.link_chatgpt([model])
+        consume = self.mock(patch.object(r.chatgpt, "generate", side_effect=p.Failure("plan_limit")))
         self.assertEqual(state["providers"]["chatgpt"]["status"], "verified")
         self.assertFalse(state["effective"]["approved"])
         self.call("preferences", prefs=dict(r.defaults(False), mode="auto", privacy="approved", daily=3,
-                                            approved=["chatgpt", "openai"], billing="chatgpt"))
+                                            approved=["chatgpt", "openai", "vercel"]))
         preview = self.question("Write a design brief")["preview"]
         self.assertEqual(preview["provider"], "chatgpt")
+        self.assertEqual(preview["consumption"], "plan")
         self.assertNotIn("rates", preview)
         self.assertEqual(preview["text"], "Write a design brief")
         consume.assert_not_called()
@@ -237,6 +241,61 @@ class Routing(unittest.TestCase):
         self.assertNotIn("preview", self.question("Write another design brief"))
         self.send.assert_not_called()
         consume.assert_called_once_with(FAKE, "fixture", "Write a design brief", 1024)
+
+    def test_api_is_an_explicit_single_route_and_legacy_api_is_held_local(self):
+        self.call("verify", provider="openai")
+        self.call("verify", provider="vercel")
+        prefs = dict(r.defaults(False), mode="auto", privacy="approved", daily=5, approved=["openai", "vercel"])
+        self.assertEqual(self.call("preferences", prefs=prefs)["effective"]["billing"], "chatgpt")
+        self.question("Write a design brief")
+        self.send.assert_not_called()
+        self.assertEqual(self.call("preferences", prefs=dict(prefs, billing="api"))["effective"]["billing"], "local")
+        self.question("Write another design brief")
+        self.send.assert_not_called()
+        self.call("preferences", prefs=dict(prefs, billing="vercel"))
+        with self.assertRaisesRegex(store.Refusal, "Cambió la vía de consumo"):
+            self.question("Write a design brief", billing="chatgpt")
+        self.send.assert_not_called()
+        answer = self.question("Write a design brief")["work"]["messages"][-1]["route"]
+        self.assertEqual((answer["provider"], answer["consumption"]), ("vercel", "api"))
+        self.call("disconnect", provider="vercel")
+        self.question("Write a design brief")
+        self.send.assert_called_once()
+        answer = self.question("Write a design brief", "manual", manual=["openai", "gpt-5.4"])
+        self.assertEqual(answer["work"]["messages"][-1]["route"]["provider"], "openai")
+
+    def test_favorites_group_billing_variants_and_preserve_exact_picks(self):
+        self.call("verify", provider="openai")
+        self.call("verify", provider="vercel")
+        self.call("verify", provider="ollama")
+        names = ["gpt-5.4", *(f"fixture-{i}" for i in range(9))]
+        state = self.link_chatgpt([dict(provider="chatgpt", id=name, efforts=[], rank={}) for name in names])
+        favorites = state["favorites"]
+        self.assertEqual(favorites["minimum"], 5)
+        self.assertEqual(len(favorites["suggested"]), 5)
+        shared, = [group for group in favorites["groups"] if len(group) == 3]
+        self.assertEqual([m["provider"] for m in shared], ["chatgpt", "openai", "vercel"])
+        choices = [["vercel", "openai/gpt-5.4"], *[["chatgpt", name] for name in names[1:5]]]
+        with self.assertRaisesRegex(store.Refusal, "un proveedor"):
+            self.call("favorites", models=choices + [["chatgpt", "gpt-5.4"]])
+        with self.assertRaisesRegex(store.Refusal, "entre 5 y 10"):
+            self.call("favorites", models=choices[:4])
+        with self.assertRaisesRegex(store.Refusal, "entre 5 y 10"):
+            self.call("favorites", models=choices + choices + [["ollama", LOCAL["id"]]])
+        self.assertEqual(self.call("favorites", models=choices)["favorites"]["saved"], choices)
+        self.router = r.Router(self.lib, [])
+        self.assertEqual(self.call()["favorites"]["saved"], choices)
+        state = self.call("disconnect", provider="vercel")
+        self.assertEqual(state["favorites"]["saved"], choices)
+        self.assertTrue(any(m["provider"] == "vercel" and not m["available"]
+                            for group in state["favorites"]["groups"] for m in group))
+        self.send.assert_not_called()
+
+    def test_small_catalog_allows_fewer_favorites(self):
+        state = self.call("verify", provider="ollama")
+        self.assertEqual(state["favorites"]["minimum"], 1)
+        self.assertEqual(self.call("favorites", models=[["ollama", LOCAL["id"]]])["favorites"]["saved"],
+                         [["ollama", LOCAL["id"]]])
 
     def test_preview_scope_single_use_and_cost(self):
         self.call("verify", provider="openai")
@@ -449,6 +508,15 @@ class Catalog(unittest.TestCase):
                 choice, _ = r.choose([LOCAL, *self.models], c.rules(text), mode, ["openai", "gpt-5.5"])
                 self.assertEqual(choice["id"], expected)
         self.assertEqual(r.choose([LOCAL, *self.models], "translation", "auto", None)[0], LOCAL)
+
+    def test_favorites_prefer_eligible_models_without_overriding_task_or_manual(self):
+        chatgpt_models = [dict(m, provider="chatgpt") for m in self.models]
+        favorites = {("chatgpt", "gpt-5.4")}
+        models = [LOCAL, *chatgpt_models]
+        self.assertEqual(r.choose(models, "editorial_writing", "auto", None, favorites)[0]["id"], "gpt-5.4")
+        self.assertEqual(r.choose(models, "translation", "auto", None, favorites)[0], LOCAL)
+        self.assertEqual(r.choose(models, "editorial_writing", "manual", ["chatgpt", "gpt-6.1-terra"],
+                                  favorites)[0]["id"], "gpt-6.1-terra")
 
     def test_catalog_boundaries(self):
         blocked = {}

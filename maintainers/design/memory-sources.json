@@ -281,5 +281,17 @@
       "## Design Learning · ChatGPT plan",
       null
     ]
+  },
+  {
+    "id": "intelligence-selection-decision",
+    "source": "maintainers/design/intelligence-selection.md",
+    "status": "human-direction",
+    "layer": "memory",
+    "authority": "recorded human direction",
+    "excerpt": [
+      "## Design Memory · intelligence selection and consumption",
+      "## Evaluation boundary"
+    ],
+    "reviewed": "8ab6333fef2d1fbf05f05633908e39ff2543376e73cd3a2712976ec199399278"
   }
 ]

@@ -4,7 +4,7 @@ Last reviewed 2026-12-30 against [main at 23e0548](https://github.com/eres/odgi/
 
 ## Resume here
 
-Compare two revisions, annotate one and return to an unfinished thought. Keep transfers opt-in. Check [recovery](#design-memory--initiative-recovery), [routing](routing-review.md) and [patterns](workspace-patterns.md). Visual exploration is closed.
+Compare two revisions, annotate one and return to an unfinished thought. Keep transfers opt-in. Check [recovery](#design-memory--initiative-recovery), [patterns](workspace-patterns.md) and [intelligence selection](intelligence-selection.md).
 
 ## What governs this work
 
@@ -46,10 +46,8 @@ Keep maintainer material outside `docs/practice/` and `SHA256SUMS`. Check [packa
 
 ## Hypotheses for the next trial
 
-Giving the artifact more room during an explicit review may improve reading
-and comparison. Returning to the same draft, selected revision and focus may
-reduce the effort to resume. Both hypotheses are unvalidated; a dedicated
-review surface may outperform an adaptive split at narrow widths.
+More review space may ease comparison. Restoring the draft, revision and focus
+may ease return. A dedicated surface may work better on narrow screens.
 
 ## Decisions still open
 

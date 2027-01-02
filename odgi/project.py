@@ -26,6 +26,8 @@ def commands():
     workspace.add_argument("--port", type=int, default=3881)
     workspace.add_argument("--allow", type=Path, action="append", default=[])
     workspace.add_argument("--model", action="append", default=[])
+    workspace.add_argument("--ollama-origin", action="append", default=[], metavar="http://127.0.0.1:PORT",
+                           help="Authorize an additional Ollama instance on this server's loopback interface")
     ui = sub(top, "ui", "Open this project in a private loopback session")
     ui.add_argument("--port", type=int, default=0)
     ui.add_argument("--no-open", action="store_true")

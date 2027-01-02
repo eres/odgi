@@ -246,5 +246,76 @@
       "## Design Learning · initiative recovery",
       null
     ]
+  },
+  {
+    "id": "onboarding-incident",
+    "source": "maintainers/design/routing-review.md",
+    "status": "observed-implementation",
+    "layer": "memory",
+    "authority": "maintainer observation",
+    "date": "2027-01-01",
+    "excerpt": [
+      "## Design Memory · provider onboarding",
+      "## Design decision · infrastructure and creative work"
+    ]
+  },
+  {
+    "id": "onboarding-decision",
+    "source": "maintainers/design/routing-review.md",
+    "status": "human-direction",
+    "layer": "guidelines",
+    "authority": "recorded human direction",
+    "date": "2027-01-01",
+    "excerpt": [
+      "## Design decision · infrastructure and creative work",
+      "## Design Learning · provider onboarding"
+    ],
+    "reviewed": "1a3473c3f5d1d3d4a776a82ad6c7d04135ce8bf5560ffd906f028ee8dbeaef5b"
+  },
+  {
+    "id": "onboarding-learning",
+    "source": "maintainers/design/routing-review.md",
+    "status": "candidate",
+    "layer": "learning",
+    "authority": "pending human review",
+    "date": "2027-01-01",
+    "excerpt": [
+      "## Design Learning · provider onboarding",
+      null
+    ]
+  },
+  {
+    "id": "chatgpt-plan-case",
+    "source": "maintainers/design/routing-review.md",
+    "status": "observed-implementation",
+    "layer": "memory",
+    "authority": "maintainer observation",
+    "excerpt": [
+      "## Design Memory · ChatGPT plan",
+      "## Design Learning · ChatGPT plan"
+    ]
+  },
+  {
+    "id": "chatgpt-plan-learning",
+    "source": "maintainers/design/routing-review.md",
+    "status": "candidate",
+    "layer": "learning",
+    "authority": "pending human review",
+    "excerpt": [
+      "## Design Learning · ChatGPT plan",
+      null
+    ]
+  },
+  {
+    "id": "intelligence-selection-decision",
+    "source": "maintainers/design/intelligence-selection.md",
+    "status": "human-direction",
+    "layer": "memory",
+    "authority": "recorded human direction",
+    "excerpt": [
+      "## Design Memory · intelligence selection and consumption",
+      "## Evaluation boundary"
+    ],
+    "reviewed": "8ab6333fef2d1fbf05f05633908e39ff2543376e73cd3a2712976ec199399278"
   }
 ]

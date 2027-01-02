@@ -50,7 +50,7 @@ python3 -B -m maintainers.design.workspace_memory agents "$PROFILE" stdio
 
 ## Authorization, freshness and limits
 
-The [source register](memory-sources.json) authorizes four Markdown files by
+The [source register](memory-sources.json) authorizes specific Markdown files by
 repository path and names the exact sections to index. Retain Markdown and
 Git as the record of the Workspace design. The manifest records passage
 boundaries, retrieval labels and reviewed checksums. Changes to an excerpt
@@ -83,7 +83,7 @@ before acting.
   accents within a language. Query English source terms or use exact
   record IDs when a Spanish search misses.
 - The profile and cache stay outside Git with owner-only permissions. Setup
-  reads the four registered paths and does not traverse linked sources,
+  reads the registered paths and does not traverse linked sources,
   user directories, product roots or native ODGI custody. The adapter does
   not call a model or an external destination. A client with the same OS
   permissions can read the plaintext cache directly. Treat withdrawal as

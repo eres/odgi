@@ -9,14 +9,20 @@ No provider, index, subscription or network service is required.
 
 ## Settings → Intelligence
 
-Open **Ajustes → Inteligencia**. Choose a provider, connect, verify, configure
-preferences and choose **Listo**. Provider setup applies to this local Workspace.
-Only verified compatible models are candidates. Verification checks the catalog,
-not generation privileges, throughput or future capacity.
+Open **Ajustes → Inteligencia** and choose a provider. **Conectar** verifies
+the service and discovers models in one step. **Verificar** checks the saved
+connection and refreshes its catalog. The provider dialog reports rejected
+credentials, insufficient permissions, unavailable services, catalog failures,
+insufficient balance and temporary request limits separately. Listing a model
+does not certify generation access, throughput or future capacity.
 
-- **Ollama**. Install and trust a local service separately. Use **Detectar y
-  verificar modelos**. ODGI checks local [tags](https://docs.ollama.com/api/tags)
-  and model details on 127.0.0.1 port 11434. It excludes remote tags, requires
+- **Ollama**. Open the Ollama app on the Workspace host. Settings automatically
+  checks local [tags](https://docs.ollama.com/api/tags) and model details on
+  127.0.0.1 port 11434. Choose **Conectar Ollama** to make the models eligible
+  for routing. For another instance on that host, select its authorized address.
+  The operator can authorize a fixed loopback port with
+  `--ollama-origin http://127.0.0.1:PORT`. Remote instances are outside the
+  local routing boundary. ODGI excludes remote tags, requires
   completion support and checks the digest again before [generation](https://docs.ollama.com/api/generate).
   No automatic downloads. Repeat `--model TAG` at startup to restrict discovery
   to trusted installed models and start in Automatic with local privacy. This
@@ -36,15 +42,27 @@ not generation privileges, throughput or future capacity.
   Both Vercel and OpenAI are recipients. Check the team's routing, logging and
   retention rules before approval.
 
-On macOS create a generic password in Keychain Access on the server. Set the
-item name to `ODGI` and the account to `OPENAI_API_KEY` or `AI_GATEWAY_API_KEY`.
-Enter the key as the password. Allow local Keychain access when prompted.
-Alternatively inject the corresponding environment variable at server startup
-from a trusted secret manager. The host removes these variables before starting
-subprocesses. Never paste credentials in messages, documents or preferences.
-Disconnect removes routing approvals for the provider across this Workspace.
-Remove or rotate the underlying secret separately. Reverify external providers
-after a server restart, authentication failure or temporary error.
+Enter a provider key in its masked field. ODGI stores connected keys in the
+server user's macOS Keychain or Linux Secret Service (`secret-tool` with an
+unlocked collection). Each Workspace uses its own entries. The browser clears
+the field on submission or dismissal. The server rechecks enabled providers
+when the Workspace opens after a restart. Verification sends catalog and
+balance requests only. It uses no project content and starts no generation.
+
+Use **Actualizar clave** to replace a key. A failed catalog or credential check
+leaves a working connection in place. A verified replacement clears external
+approvals for that provider because it may belong to a different account.
+**Desconectar** clears those approvals, removes model selections and deletes
+the Workspace-managed key. Existing operator-supplied environment and legacy
+Keychain secrets can be checked using **Verificar clave existente** until the
+Workspace manages or disconnects the provider. They remain under operator
+custody. Keep credentials out of messages, documents and preferences.
+
+The Workspace listens only on `127.0.0.1` and requires the exact loopback host
+and origin for browser API calls. For another device, use the authenticated
+SSH forward with a loopback bind on both devices. SSH encrypts the connection
+between devices. Keep the Workspace off public proxies. Cloud provider calls
+use HTTPS to fixed destinations. Ollama uses an explicitly trusted local service.
 
 ## Which requests leave the device?
 
@@ -89,8 +107,8 @@ current conversation. Save the desired default separately for each scope.
   separately. Keep the port on loopback.
 
 Select compatible models in the verified provider dialog. Choices persist at
-Workspace level. Catalog verification is separate from a successful generation,
-which is reported per model for the current session. Reverify after restarting.
+Workspace level. The provider shows successful generation per model for the
+current session separately from catalog verification.
 
 ## Reviewed Responses registry
 

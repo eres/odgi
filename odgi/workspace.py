@@ -46,11 +46,15 @@ def voice_call(action, q):
 
 class Workspace(ui.LocalServer):
     def __init__(self, args):
+        origins = getattr(args, "ollama_origin", ())
+        for origin in origins:
+            match = re.fullmatch(r"http://127\.0\.0\.1:([1-9][0-9]{0,4})", origin)
+            store.require(match and int(match[1]) <= 65535, "Usa http://127.0.0.1:PUERTO para autorizar Ollama.")
         super().__init__(("127.0.0.1", args.port), Handler)
         self.host = f"127.0.0.1:{self.server_port}"
         self.args = args
         self.library = Library(args.allow)
-        self.router = Router(self.library, args.model)
+        self.router = Router(self.library, args.model, origins)
         self.workers = {}
         self.guard = threading.Lock()
         self.speech = (os.access(os.environ.get("ODGI_WHISPER_BIN", ""), os.X_OK)

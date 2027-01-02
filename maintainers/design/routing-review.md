@@ -9,11 +9,11 @@ Use [P01–P05 and the acceptance criteria](../../docs/practice/workspace-design
 
 | Situation | Intent, alternatives and candidate contract | Evidence and remaining question |
 | --- | --- | --- |
-| Provider onboarding | P01, P02, P05. Keep native work immediately available. Use optional Settings rows and keyboard dialogs. Check the catalog during connection. Keep disclosure approval separate. | [Credential incident and follow-up](#design-memory--provider-onboarding). Can a designer recover from a rejected key and distinguish verification from sending work? |
-| Automatic selection | P01, P03. Prefer scoped native evidence and deterministic rules over classifying every message. Explain suggestions in collapsed details. | See the bilingual trial below. Tier suitability for long critiques remains a hypothesis. |
+| Provider onboarding | P01, P02, P05. Keep native work immediately available. Use optional Settings rows and keyboard dialogs. Open ChatGPT consent from the provider dialog and return to the current work. Keep connection scope, paid usage and disclosure approval separately visible. | [Credential incident](#design-memory--provider-onboarding) and [ChatGPT plan account](#design-memory--chatgpt-plan). Can a designer recover from denial without abandoning a draft? |
+| Automatic selection | P01, P03. Prefer scoped native evidence and deterministic rules. Use the [selection and consumption pattern](intelligence-selection.md) for stable billing, favorites and collapsed response provenance. | See the bilingual trial below. Tier suitability for long critiques remains a hypothesis. |
 | Manual override | P02, P05. Keep one composer selector. A dialog offers approved models and supported effort. Reset on context change. | Simulated denial and local generation passed. Observe recovery from choosing the wrong model. |
 | External transmission | P02, P03. Apply the change-context and inspect-evidence patterns. Preview the exact message with a scoped, expiring, single-use ticket or use explicitly approved automatic release. | Test stale policy, cancellation and cross-scope denial. Human understanding of embedded excerpts is unmeasured. |
-| Budget and availability | P04, P05. Retain the human draft as a message, reserve before exposure, choose local assistance or explain the limit. Never silently retry. | Simulate quota, interruption, authentication and timeouts. Review whether failure recovery interrupts writing. |
+| Budget and availability | P04, P05. Retain the human draft as a message, reserve before exposure, choose local assistance or explain the limit. Keep automatic routing on the selected consumption path. | Simulate quota, interruption, authentication and timeouts. Review whether failure recovery interrupts writing or is mistaken for an invitation to pay. |
 
 ## Evaluation record
 
@@ -121,3 +121,60 @@ own authorized account, then ask which action allows private work to leave the
 host. Record help needed, misunderstood states and whether they resumed their
 draft. Compare that observation with the [guidelines and minimum acceptance](../../docs/practice/workspace-design.md#minimum-acceptance)
 before promoting the candidate to a general rule.
+
+## Design Memory · ChatGPT plan
+
+The owner asked for a provider that uses a designer's eligible ChatGPT plan
+without manual key setup, keeps the existing providers, and respects the
+designer's control over what leaves ODGI. The [onboarding incident](#design-memory--provider-onboarding)
+showed how credential setup interrupted work. The official OSS flow can replace
+that setup with account and workspace consent. ODGI keeps provider sign-in,
+plan use and release of each work request separate.
+
+The model selector and its preferences label the source of consumption. Keeping
+the automatic choice of the ChatGPT plan after a quota error avoids an implicit
+change to an API bill. The approved plan can include credits according to
+ChatGPT's own member and workspace controls. The public preview does not accept
+a provider-side output ceiling. ODGI applies a local receipt limit and explains
+the boundary in each plan release. Account changes revoke old plan disclosure
+approvals and do not release earlier answers from a different registration.
+
+[Registration and session tests](../../test_chatgpt.py) use synthetic accounts.
+[Routing tests](../../test_routing.py) check that authorization is single-use
+and an exhausted plan does not reach a paid fallback, including after restart.
+The [public service contract](../../docs/practice/routing.md#using-a-chatgpt-plan)
+documents local and SSH-forwarded operation, administrative controls and limits.
+
+In the private pilot, the owner completed OpenAI consent in Firefox on the
+client laptop through the host's existing SSH forward. The active catalog
+listed nine models and verified after restarting the host. Later, the host
+replaced both tokens after the access token expired and verified the catalog
+again without another sign-in. The first two separately authorized requests
+contained only synthetic text. ODGI saved both human
+messages and no model answer. The second request received HTTP 200. The
+adapter rejected it at its strict media-type check before decoding any events.
+We aligned the reader with the [OpenAI client](https://github.com/openai/openai-python/blob/main/src/openai/_streaming.py)
+by requiring a valid event stream and terminal completion through the body.
+Tests cover completion under a different media type and reject non-streamed
+bodies. A separately authorized request after the correction reached terminal
+completion with the expected synthetic answer using the plan route. This
+establishes that connection, renewal and generation worked for this account.
+The Business seat type remains unknown.
+
+## Design Learning · ChatGPT plan
+
+[Linked case](#design-memory--chatgpt-plan) · [Infrastructure decision](#design-decision--infrastructure-and-creative-work)
+
+**Candidate lesson.** A designer who already has an eligible account can set up
+assistance with the same browser interaction they use elsewhere. Separating
+account consent from each work disclosure may reduce setup friction while
+preserving P01, P02 and P05. Clear ownership of usage and the choice to stop
+matter most when the account is restricted or its quota runs out.
+
+**Limits and next observation.** Admin approval, an expired session and a
+remote callback can still interrupt setup. Compare key setup and plan sign-in
+with an eligible volunteer. Observe whether they can explain which account pays,
+what text would leave the host, and how to resume in local mode after denial.
+Check whether a user with Business permissions can recover without changing
+the organization's policy. Keep the result separate from any approval to
+expand the scope or revise a principle.

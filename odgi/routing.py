@@ -1,18 +1,22 @@
 """Workspace routing policy and private usage records. No model can write policy."""
 from datetime import datetime, timezone
+from contextlib import contextmanager
 import fcntl
 import json
 import re
 import secrets
 import time
 
-from . import classification, credentials, providers, store, turn_context
+from . import chatgpt, classification, credentials, providers, store, turn_context
 from .store import require
 
 MODES = ("native", "auto", "local", "economy", "advanced", "manual")
 PRIVACY = ("local", "ask", "approved")
 NATIVE = "Inteligencia nativa"
-EXTERNAL = tuple(providers.KEYS)
+EXTERNAL = (*providers.KEYS, "chatgpt")
+PROVIDERS = (*providers.HOSTS, "chatgpt")
+DEFAULT_BILLING = "chatgpt"
+CONSUMPTION = dict(native="local", ollama="local", chatgpt="plan", openai="api", vercel="api")
 
 
 def defaults(local):
@@ -20,17 +24,22 @@ def defaults(local):
 
 
 def validate(p):
-    require(type(p) is dict and p.keys() == defaults(False).keys()
+    fields = defaults(False).keys()
+    require(type(p) is dict and fields <= p.keys() <= fields | {"billing"}
             and p["mode"] in MODES[:-1] and p["privacy"] in PRIVACY
+            and p.get("billing", DEFAULT_BILLING) in (*EXTERNAL, "local", "api")
             and type(p["approved"]) is list and all(a in EXTERNAL for a in p["approved"])
             and type(p["daily"]) is int and 0 <= p["daily"] <= 1000
             and type(p["tokens"]) is int and 128 <= p["tokens"] <= 8192, "Revisa preferencias y límites.")
-    return p
+    billing = p.get("billing", DEFAULT_BILLING)
+    # The former API preference did not choose which account would be billed.
+    return dict(p, billing="local" if billing == "api" else billing)
 
 
 def effective(product, scope):
     # An initiative may tighten the product ceiling. Neither inherits a release by default.
-    return dict(mode=scope["mode"], privacy=min(product["privacy"], scope["privacy"], key=PRIVACY.index),
+    return dict(mode=scope["mode"], billing=scope.get("billing", DEFAULT_BILLING),
+                privacy=min(product["privacy"], scope["privacy"], key=PRIVACY.index),
                 approved=sorted(set(product["approved"]) & set(scope["approved"])),
                 daily=min(product["daily"], scope["daily"]), tokens=min(product["tokens"], scope["tokens"]))
 
@@ -66,14 +75,27 @@ def native(context, task):
     return ("\n".join(r[:800] for r in rows[:5]) or "Aún no hay decisiones o referencias en este contexto."), None
 
 
-def choose(models, task, mode, manual):
+def model_key(provider, model):
+    if provider == "ollama":
+        return "ollama/" + model
+    if provider == "vercel":
+        model = model.removeprefix("openai/")
+    return "openai/" + model
+
+
+def preferred(models, favorites):
+    return [m for m in models if (m["provider"], m["id"]) in favorites] or models
+
+
+def choose(models, task, mode, manual, favorites=()):
     if task == "visual_analysis":
         models = [m for m in models if m.get("vision")]
     if mode == "manual":
         chosen = next((m for m in models if [m["provider"], m["id"]] == manual), None)
         require(chosen, "Modelo desactivado, sin verificar o fuera de los límites de este contexto.")
         return chosen, "Selección manual"
-    local = next((m for m in models if m["provider"] == "ollama"), None)
+    local_models = preferred([m for m in models if m["provider"] == "ollama"], favorites)
+    local = local_models[0] if local_models else None
     if mode in ("economy", "advanced"):
         profile = mode
     elif task == "complex_reasoning":
@@ -86,9 +108,13 @@ def choose(models, task, mode, manual):
         if local:
             return local, "Tarea sencilla en el equipo"
         profile = "daily"
+    subscription = [m for m in models if m["provider"] == "chatgpt"]
+    if subscription:
+        ranked = [m for m in subscription if profile in m["rank"]] or subscription
+        return min(preferred(ranked, favorites), key=lambda m: m["rank"].get(profile, 999)), "Plan de ChatGPT"
     candidates = [m for m in models if profile in m.get("rank", {}) and m.get("rates")]
     if candidates:
-        best = min(candidates, key=lambda m: (m["rank"][profile], m["rates"], m["provider"]))
+        best = min(preferred(candidates, favorites), key=lambda m: (m["rank"][profile], m["rates"], m["provider"]))
         return best, {"economy":"Tarifa económica", "editorial":"Redacción y análisis visual",
                       "daily":"Trabajo cotidiano", "complex":"Razonamiento complejo",
                       "advanced":"Prioridad a la capacidad de razonamiento"}[profile]
@@ -116,6 +142,7 @@ class Router:
         self.library, self.allowed = library, allowed
         self.path = library.home / "intelligence.json"
         self.vault = credentials.Vault(store.digest(str(library.home).encode()))
+        self.chatgpt = chatgpt.Session(self.vault)
         self.origins = list(dict.fromkeys((providers.HOSTS["ollama"], *ollama_origins)))
         self.seen_revision = None
         self.registry = {}
@@ -224,10 +251,114 @@ class Router:
             enabled.append(provider)
         return None
 
+    def plan_catalog(self):
+        entry = dict(status="sign_in", models=[], generated=[])
+        config = self.db["chatgpt"]
+        try:
+            blocked = config.get("blocks", {}).get(config.get("active"))
+            if blocked:
+                raise providers.Failure(blocked)
+            token = self.chatgpt.access(config.get("active"))
+            entry["models"] = chatgpt.model_catalog(token)
+            entry["status"] = "verified" if entry["models"] else "catalog"
+        except providers.ERRORS as error:
+            entry["status"] = providers.failure_status(error)
+        self.registry["chatgpt"] = entry
+
+    def change_chatgpt(self, action):
+        config = self.db["chatgpt"]
+        if action == "verify":
+            require("chatgpt" in self.db["enabled"], "Inicia sesión con ChatGPT primero.")
+            blocks = config.setdefault("blocks", {})
+            slot = config["active"]
+            blocked = blocks.pop(slot, None)
+            self.plan_catalog()
+            if blocked and self.registry["chatgpt"]["status"] != "verified":
+                blocks[slot] = blocked
+            return None
+        require(action == "disconnect", "Usa Continue with ChatGPT para conectar.")
+        self.registry.pop("chatgpt", None)
+        self.db["enabled"] = [p for p in self.db["enabled"] if p != "chatgpt"]
+        self.db["selected"].pop("chatgpt", None)
+        self.clear_approvals("chatgpt")
+        self.chatgpt.pending = self.chatgpt.retry = None
+        if config.get("active"):
+            config["cleanup"] = config.pop("active")
+        if config.get("cleanup"):
+            # Disable routing before revoking or clearing the saved session.
+            self.save()
+            try:
+                revoked = self.chatgpt.disconnect(config["cleanup"])
+            except providers.ERRORS as error:
+                return providers.failure_status(error)
+            config.pop("cleanup")
+            if not revoked:
+                return "revocation"
+        return None
+
+    def finish_chatgpt(self, query):
+        with self.locked():
+            config = self.db["chatgpt"]
+            old = config.get("active")
+            if config.get("cleanup"):
+                return "storage"
+            try:
+                slot = self.chatgpt.finish(query, config)
+            except providers.ERRORS as error:
+                return providers.failure_status(error)
+            if old != slot:
+                self.clear_approvals("chatgpt")
+                self.db.setdefault("selected", {}).pop("chatgpt", None)
+            if "chatgpt" not in self.db["enabled"]:
+                self.db["enabled"].append("chatgpt")
+            self.db["revision"] += 1
+            self.save()
+            return "connected"
+
     def save(self):
         store.atomic(self.path, store.encode(self.db), replace=self.path.exists())
 
-    def call(self, q):
+    def available_models(self):
+        selected = self.db["selected"]
+        choices = {}
+        for provider in ("ollama", "chatgpt", *providers.KEYS):
+            entry = self.registry.get(provider, {})
+            if provider not in self.db["enabled"] or entry.get("status") != "verified":
+                continue
+            for model in entry["models"]:
+                if provider not in selected or model["id"] in selected[provider]:
+                    choices.setdefault((provider, model["id"]), model)
+        return choices
+
+    def favorite_choices(self):
+        available = self.available_models()
+        groups = {}
+        for (provider, model), details in available.items():
+            options = groups.setdefault(model_key(provider, model), [])
+            options.append(dict(provider=provider, id=model, name=details.get("name", model), available=True))
+        minimum = min(5, len(groups))
+        saved = self.db.get("favorites", [])
+        for provider, model in saved:
+            if (provider, model) not in available:
+                options = groups.setdefault(model_key(provider, model), [])
+                options.append(dict(provider=provider, id=model, name=model, available=False))
+        suggested = [[options[0]["provider"], options[0]["id"]] for options in list(groups.values())[:minimum]]
+        return dict(saved=saved, suggested=[] if "favorites" in self.db else suggested,
+                    minimum=minimum, groups=list(groups.values()))
+
+    def save_favorites(self, choices):
+        available = self.available_models()
+        minimum = min(5, len({model_key(*pair) for pair in available}))
+        require(type(choices) is list and minimum <= len(choices) <= 10 and
+                all(type(pair) is list and len(pair) == 2 and all(isinstance(v, str) for v in pair) for pair in choices),
+                f"Elige entre {minimum} y 10 modelos favoritos.")
+        require(len({model_key(*pair) for pair in choices}) == len(choices), "Elige un proveedor por modelo favorito.")
+        require(all(tuple(pair) in available or pair in self.db.get("favorites", []) for pair in choices),
+                "Elige modelos habilitados y verificados.")
+        self.db["favorites"] = choices
+
+    @contextmanager
+    def locked(self):
         # One process-independent critical section from fresh policy through reservation and delivery.
         with (self.library.home / "intelligence.lock").open("a+b") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
@@ -247,13 +378,28 @@ class Router:
             self.day = datetime.now(timezone.utc).date().isoformat()
             if self.db["usage"].get("day") != self.day:
                 self.db["usage"] = dict(day=self.day, attempts={})
+            self.db.setdefault("chatgpt", {})
+            yield
+
+    def call(self, q, redirect=None):
+        with self.locked():
+            if q["action"] == "chatgptStart":
+                require(q["revision"] == self.db["revision"], "Actualiza los ajustes.")
+                config = self.db["chatgpt"]
+                require(not config.get("cleanup"), "Termina de desconectar la sesión anterior.")
+                try:
+                    address = self.chatgpt.start(config, redirect, q.get("account"), q.get("retry") is True)
+                except providers.ERRORS as error:
+                    return dict(operation=providers.failure_status(error))
+                self.save()
+                return dict(authorize=address)
             product, initiative = q["at"]
             root, here = [store.digest(store.encode([product, name])) for name in ("product", initiative)]
             self.ids = sorted({root, here})
             selected = self.db.setdefault("selected", {})
             sources = self.db.setdefault("credentials", {})
             scopes = self.db["scopes"]
-            default = defaults(bool(self.allowed))
+            default = defaults(any(p in self.db["enabled"] for p in ("ollama", "chatgpt")))
             parent = validate(scopes.get(root, default))
             current = validate(scopes.get(here, default))
             policy = effective(parent, current)
@@ -267,24 +413,32 @@ class Router:
                 require(q["revision"] == self.db["revision"], "Actualiza los ajustes.")
                 self.pending.clear()
                 self.db["revision"] += 1
-                if q["action"] == "preferences":
+                if q["action"] == "chatgptWelcome":
+                    require("chatgpt" in self.db["enabled"], "Inicia sesión con ChatGPT primero.")
+                    self.db["chatgpt"]["welcomed"] = True
+                elif q["action"] == "preferences":
                     scopes[here] = current = validate(q["prefs"])
                     if root == here:
                         parent = current
+                elif q["action"] == "favorites":
+                    self.save_favorites(q["models"])
                 else:
                     provider = q["provider"]
-                    require(provider in providers.HOSTS, "Proveedor desconocido.")
+                    require(provider in PROVIDERS, "Proveedor desconocido.")
                     if q["action"] == "models":
                         choices = q["models"]
                         entry = self.registry.get(provider, {})
                         allowed = [m["id"] for m in entry["models"]] if entry.get("status") == "verified" else []
                         require(type(choices) is list and choices and all(m in allowed for m in choices),
                                 "Elige al menos un modelo verificado.")
-                        selected[provider] = choices
+                        selected[provider] = list(dict.fromkeys(choices))
+                    elif provider == "chatgpt":
+                        operation = self.change_chatgpt(q["action"])
                     else:
-                        require("credential" not in q or (q["action"] == "connect" and provider in EXTERNAL
+                        require("credential" not in q or (q["action"] == "connect" and provider in providers.KEYS
                                 and isinstance(q["credential"], str)), "Revisa la operación del proveedor.")
                         operation = self.change_provider(q, provider)
+                parent, current = (validate(scopes.get(key, default)) for key in (root, here))
                 policy = effective(parent, current)
                 self.save()
                 self.seen_revision = self.db["revision"]
@@ -294,6 +448,8 @@ class Router:
                 if provider not in self.registry:
                     if provider == "ollama" and origin not in self.origins:
                         self.registry[provider] = dict(status="instance", models=[])
+                    elif provider == "chatgpt":
+                        self.plan_catalog()
                     else:
                         self.publish(provider, *self.probe(provider, origin=origin if provider == "ollama" else None))
             if (q.get("detect") is True and "ollama" not in enabled and "ollama" not in self.registry
@@ -303,10 +459,21 @@ class Router:
                     entry["status"] = "detected"
                 self.publish("ollama", entry, None)
             registry = {p: dict(self.registry.get(p, dict(status="none", models=[])), enabled=p in enabled,
-                                cleanup=sources.get(p) == "deleting") for p in providers.HOSTS}
+                                cleanup=sources.get(p) == "deleting") for p in PROVIDERS}
+            config = self.db["chatgpt"]
+            accounts = []
+            if q.get("detect") is True or q.get("provider") == "chatgpt":
+                try:
+                    accounts = self.chatgpt.accounts(config)
+                except providers.ERRORS as error:
+                    operation = providers.failure_status(error)
+            registry["chatgpt"]["cleanup"] = bool(config.get("cleanup"))
+            registry["chatgpt"]["welcome"] = "chatgpt" in enabled and not config.get("welcomed") and (
+                registry["chatgpt"]["status"] in ("verified", "catalog"))
             return dict(providers=registry, selected=selected, prefs=current, parent=parent, effective=policy,
                         remaining=self.remaining(), revision=self.db["revision"], operation=operation,
-                        ollama=dict(origin=origin, choices=self.origins))
+                        favorites=self.favorite_choices(), ollama=dict(origin=origin, choices=self.origins),
+                        chatgptAccounts=accounts)
 
     def remaining(self):
         attempts = self.db["usage"]["attempts"]
@@ -337,7 +504,7 @@ class Router:
             return dict(result, view=view)
 
         def builtin(answer, reason, view=None):
-            return respond(answer, dict(provider="native", id=NATIVE, reason=reason, task=task), view)
+            return respond(answer, dict(provider="native", id=NATIVE, consumption="local", reason=reason, task=task), view)
 
         preview = None
         if q["action"] == "release":
@@ -364,11 +531,14 @@ class Router:
                            "Contexto insuficiente")
         if turn_context.followup(text) and task == "unknown":
             task = "editorial_writing"
+        account = self.db["chatgpt"].get("active")
+        if recipient == "chatgpt" and (not account or context["previous"].get("route", {}).get("account") != account):
+            restricted = True
         external = (not restricted and mode != "local" and policy["privacy"] != "local" and not classification.private(text)
                     and self.remaining() > 0)
-        models = [m for p, entry in self.registry.items() if p in self.db["enabled"]
-                  and entry["status"] == "verified" and (p == "ollama" or external and recipient in (None, p) and p in policy["approved"])
-                  for m in entry["models"] if p not in self.db["selected"] or m["id"] in self.db["selected"][p]]
+        destinations = EXTERNAL if mode == "manual" else (policy["billing"],)
+        models = [m for (p, _), m in self.available_models().items() if p == "ollama" or
+                  external and p in destinations and recipient in (None, p) and p in policy["approved"]]
         local = next((m for m in models if m["provider"] == "ollama"), None)
         if restricted and mode == "manual" and q.get("manual", [None])[0] != "ollama":
             raise store.Refusal("La privacidad de este mensaje exige procesamiento local. Elige Solo local.")
@@ -389,11 +559,18 @@ class Router:
             answer, view = native(context, task)
             if answer:
                 return builtin(answer, "Consulta local", view)
-        model, reason = choose(models, task, mode, q.get("manual"))
+        favorites = {tuple(pair) for pair in self.db.get("favorites", [])}
+        model, reason = choose(models, task, mode, q.get("manual"), favorites)
         if not model and restricted:
             return builtin("Este contexto se queda en el equipo. Verifica Ollama o prepara otro contexto.",
                            "Privacidad local")
         if not model:
+            if mode == "local" or policy["privacy"] == "local" or policy["billing"] == "local":
+                return builtin("Tu mensaje sigue en el equipo. Verifica Ollama en Ajustes → Inteligencia para usar un modelo local.",
+                               "Sin modelo local disponible")
+            if policy["billing"] == "chatgpt" and mode != "local":
+                return builtin("Tu mensaje está guardado. Revisa el plan de ChatGPT y los permisos en Ajustes → Inteligencia.",
+                               "Plan de ChatGPT sin ruta disponible")
             return builtin("Tu mensaje está guardado. Revisa proveedores, privacidad y límites en Ajustes → Inteligencia.",
                            "Sin modelo compatible autorizado")
         provider = model["provider"]
@@ -402,8 +579,9 @@ class Router:
             require(q["effort"] in model["efforts"], "Intensidad incompatible.")
             effort = q["effort"]
         limit = min(policy["tokens"], model.get("output", 8192), 512 if mode == "economy" else 8192)
-        meta = dict(provider=provider, id=model["id"], effort=effort, reason=reason, task=task, limit=limit)
-        if provider != "ollama":
+        meta = dict(provider=provider, id=model["id"], name=model.get("name", model["id"]),
+                    consumption=CONSUMPTION[provider], effort=effort, reason=reason, task=task, limit=limit)
+        if provider in providers.KEYS:
             meta["rates"] = model["rates"]
         if preview:
             require(preview["meta"] == meta, "Cambió el destino. Revisa el mensaje.")
@@ -411,10 +589,13 @@ class Router:
             require(external and provider in policy["approved"] and not restricted
                     and recipient in (None, provider) and self.remaining() > 0, "Envío externo bloqueado.")
             require(q.get("revision") == self.db["revision"], "Cambió la política. Revisa Ajustes.")
+            if mode != "manual":
+                require(q.get("billing", policy["billing"]) == policy["billing"],
+                        "Cambió la vía de consumo. Revisa Ajustes.")
             if preview:
                 require(preview["prompt"] == prompt and preview["binding"] == store.digest(store.encode(context)),
                         "Cambió el contexto.")
-            if (policy["privacy"] == "ask" or prompt != text or "[" in text) and not preview:
+            if (provider == "chatgpt" or policy["privacy"] == "ask" or prompt != text or "[" in text) and not preview:
                 ticket = secrets.token_urlsafe(24)
                 self.pending = {ticket: dict(at=q["at"], version=q["version"], mode=mode, meta=meta,
                                              text=text, prompt=prompt, binding=store.digest(store.encode(context)),
@@ -427,16 +608,36 @@ class Router:
         # Check for another edit, hold or custody change since classification/preview.
         require(read() == context, "Cambió el contexto.")
         try:
-            answer, counts = providers.generate(model, prompt, limit, effort, self.keys.get(provider))
+            if provider == "chatgpt":
+                answer, counts = chatgpt.generate(self.chatgpt.access(account), model["id"], prompt, limit)
+            else:
+                answer, counts = providers.generate(model, prompt, limit, effort, self.keys.get(provider))
         except providers.ERRORS as e:
             status = providers.failure_status(e)
-            self.registry[provider].update(status=status, models=[])
-            self.keys.pop(provider, None)
-            self.record(dict(meta, status=status))
+            if status != "plan_output":
+                self.registry[provider].update(status=status, models=[])
+                self.keys.pop(provider, None)
+            if provider == "chatgpt" and status in ("plan_limit", "plan_ineligible", "plan_policy"):
+                self.db["chatgpt"].setdefault("blocks", {})[account] = status
+            diagnostic = e.diagnostic if isinstance(e, chatgpt.PlanFailure) else {}
+            self.record(dict(meta, status=status, **diagnostic))
+            if provider == "chatgpt":
+                messages = {
+                    "plan_limit": "Límite del plan de ChatGPT alcanzado. Revisa Administrar uso en Ajustes → Inteligencia.",
+                    "plan_output": "La respuesta superó el límite de recepción de ODGI. Revisa el consumo en ChatGPT.",
+                    "plan_ineligible": "La cuenta o el workspace de ChatGPT no son elegibles para esta solicitud.",
+                    "plan_policy": "El workspace de ChatGPT restringió la solicitud. Revisa el acceso con el administrador.",
+                    "plan_capability": "ChatGPT no pudo completar esta solicitud con el modelo elegido. Revisa el catálogo en Ajustes → Inteligencia.",
+                    "plan_response": "ODGI no pudo validar una respuesta completa de ChatGPT. El mensaje sigue disponible en la conversación.",
+                }
+                if status in messages:
+                    raise store.Refusal("Mensaje guardado. " + messages[status]) from None
             raise store.Refusal("Mensaje guardado. Revisa el estado del proveedor en Ajustes → Inteligencia.") from None
         generated = self.registry[provider]["generated"]
         if model["id"] not in generated:
             generated.append(model["id"])
         meta.update(counts, shareable=provider != "ollama" and not restricted, usd=estimate(model, counts))
+        if provider == "chatgpt":
+            meta["account"] = account
         self.record(dict(meta, status="completed"))
         return respond(answer, meta)

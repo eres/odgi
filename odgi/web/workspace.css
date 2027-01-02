@@ -267,6 +267,7 @@ article p,
   border-radius: 16px;
 }
 .composer {
+  position: relative;
   padding: 10px 12px;
   border: 1px solid #d9d9d8;
   box-shadow: 0 3px 10px #16151308;
@@ -292,6 +293,23 @@ article p,
 }
 .composer .line {
   gap: 4px;
+}
+#autoHelp button {
+  color: var(--sub);
+  padding: 4px 6px;
+}
+#autoTooltip {
+  position: absolute;
+  z-index: 1;
+  inset-inline-end: 8px;
+  bottom: 3.1rem;
+  width: min(18rem, calc(100% - 16px));
+  padding: 8px 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 3px 10px #1615131a;
+  font-size: 13px;
 }
 textarea {
   width: 100%;

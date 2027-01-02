@@ -42,6 +42,7 @@ jobs:
           python3 -B test_agents.py -v
           python3 -B test_initiatives.py -v
           python3 -B test_routing.py -v
+          python3 -B test_chatgpt.py -v
           python3 -B -m unittest maintainers.design.test_workspace_memory -v
   browser:
     if: github.event.repository.private == false && github.event_name == 'pull_request'

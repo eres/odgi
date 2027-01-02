@@ -4,7 +4,7 @@ Last reviewed 2026-12-30 against [main at 23e0548](https://github.com/eres/odgi/
 
 ## Resume here
 
-Compare two revisions, annotate one and return to an unfinished thought. Keep transfers opt-in. [Provider onboarding](routing-review.md#design-memory--provider-onboarding).
+Compare two revisions, annotate one and return to an unfinished thought. Keep transfers opt-in. Use the [selection and consumption pattern](intelligence-selection.md) for provider and model choices.
 
 ## What governs this work
 

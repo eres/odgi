@@ -542,3 +542,20 @@ dialog p, article details p {
 .experience-form summary {
   cursor: pointer;
 }
+
+.service-provider {
+  padding: 4px 0 12px;
+  border-bottom: 1px solid var(--line);
+}
+.service-provider p {
+  margin: 5px 0;
+}
+.service-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+.service-callback {
+  overflow-wrap: anywhere;
+}

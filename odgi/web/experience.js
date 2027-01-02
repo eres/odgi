@@ -60,6 +60,7 @@ function experienceBody() {
     return `<div class="experience-access" data-access="${key}">
       ${link ? `<div class="line">${experienceLink(link, label)}${recordButton(row.record)}</div>
         ${!secondary || link.restricted ? `<small>${info(link)}${version(link)}</small>` : ""}` : `<strong>${label}</strong>`}
+      ${link?.access ? experienceLink({ url: link.access }, "Iniciar sesión") : ""}
       ${observed ? `<div class="line">${experienceLink(observed, "Último despliegue disponible")}
          ${recordButton(row.observedRecord)}</div><small>${info(observed)}${version(observed)}</small>` : ""}
       ${link?.source === "vercel" && ["pending", "failed", "unverified", "undeployed"].includes(state) ?
@@ -112,7 +113,8 @@ function experienceEditor(result) {
     return `<fieldset><legend>${experienceLabels[key]}</legend>
       ${input(key, "URL", link.url, "url")}
       ${["preview", "production", "staging"].includes(key) ?
-        input(key + "-revision", "Revisión, si se conoce", link.revision) : ""}
+        input(key + "-revision", "Revisión, si se conoce", link.revision) +
+        input(key + "-access", "Página de acceso, si se requiere", link.access, "url") : ""}
       <label><input id="experience-${key}-restricted" type="checkbox" ${link.restricted ? "checked" : ""}>
         Requiere acceso</label></fieldset>`;
   };
@@ -139,7 +141,8 @@ async function experienceAction(op, key) {
       path: value("path"),
       inherit: checked("inherit"),
       links: Object.fromEntries(Object.keys(experienceLabels).map((k) => [k, {
-        url: value(k), revision: value(k + "-revision"), restricted: checked(k + "-restricted"),
+        url: value(k), revision: value(k + "-revision"), access: value(k + "-access"),
+        restricted: checked(k + "-restricted"),
       }])),
     } : { base: value("base") };
     await api("experienceSettings", { settings, versionExperience: key });

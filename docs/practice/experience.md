@@ -19,7 +19,8 @@ manual preview, production override, staging, PR or repository. A manual
 preview can point to a locally running server. Its address works in the
 network context of the browser. Mark **Requiere acceso** when the destination
 has a login or another access requirement. The browser uses the
-destination's existing sign-in. Enter just a URL and, when known, the
+destination's existing sign-in. Add the same-origin sign-in page if the
+exact route requires an existing browser session. Enter just a URL and, when known, the
 revision. URLs exclude user information, queries and fragments. Do not put
 tokens, signed paths, credentials or bypass secrets in URLs or revision
 labels.
@@ -32,8 +33,9 @@ the actual page, route and content when evaluating a revision.
 
 ## Optional read-only providers
 
-A local operator can authorize GitHub and Vercel lookup for an exact product
-and initiative by creating the private file
+Use [Ajustes → GitHub y Vercel](service-connections.md) to connect accounts
+and choose resources in the browser. Existing operator-managed installations
+can still authorize lookups for an exact product and initiative with the file
 `~/.odgi-workspace/experience-grants.json` with permissions `0600`. Get both
 IDs from the exported Brief. Use the repository owner and name, the PR number
 or preview branch, and the exact Vercel project ID and optional team ID.

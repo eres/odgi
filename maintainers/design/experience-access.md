@@ -38,6 +38,26 @@ designer and identifying the actual evidence.
 The operator's [configuration and storage contract](../../docs/practice/experience.md)
 describes the exact grant, supported environments and path resolution.
 
+## Connect services from Settings
+
+The provider onboarding pattern in [routing review](routing-review.md) puts the
+account, state and next action in the dialog. The same sequence applies to
+reviewing work. Connection presents provider consent before resource selection.
+Verification establishes the selected scope. Saving the binding makes the
+resource available for the current design work.
+
+| Interaction guideline | Component contract |
+| --- | --- |
+| Preserve the working context through sign-in | Authorization opens a separate tab. The return callback validates a short-lived state and strips query parameters before restoring Settings. |
+| Give the designer control of access | An account connection, a selected repository or project, and an initiative binding are distinct actions. A product binding is a suggested selection in an initiative. |
+| Make access failure legible | Pending consent, permission denial, reconnect, local revocation and the provider management action each have a visible state. Manual links stay available. |
+| Store credentials with the operator | The host uses the OS vault for secrets, requests only read access to design resources, and validates provider grants before using protected metadata. |
+| Resume from reviewed evidence | Recovery supplies the latest reviewed revision and identifies it alongside pending decisions. An earlier recovery message remains historical. |
+| Keep provenance stable | Sources remain references to the granted original at a stated revision. TypeScript is read as text. A protected manual link can expose a separate same-origin sign-in action. |
+
+The [service setup and permission contract](../../docs/practice/service-connections.md)
+describes the provider-specific registration and revocation steps.
+
 ## Synthetic evaluation
 
 Firefox 157 exercised two invented initiatives, a local Workspace and

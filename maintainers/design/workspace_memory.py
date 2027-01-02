@@ -22,7 +22,8 @@ SOURCES = {
     "docs/practice/base-dgf.md",
 }
 HUMAN = {"agreed-principles", "human-direction"}
-ON_DEMAND = {"experience-access-observation", "experience-access-lesson"}
+ON_DEMAND = {"experience-access-observation", "experience-access-lesson",
+             "service-connection-observation", "service-connection-lesson"}
 RESUME = (
     "pending-question", "workspace-scope", "workspace-principles", "dgf-scopes",
     "workspace-composition", "composition-rationale", "navigation-tree", "personalization-open",

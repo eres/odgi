@@ -70,6 +70,30 @@ returning to a draft and identifying the evaluated revision. Repeat on a
 narrow viewport with a manual local link. Record errors in revision
 identification and the steps required to resume.
 
+## Design Memory · provider connections for Experience
+
+The Workspace needed a direct path from design context to protected visual
+work and a browser-based path for connecting its source services. The
+[pattern and contract](experience-access.md#connect-services-from-settings)
+extend the existing onboarding sequence. Account consent, resource selection
+and initiative binding are visible decisions. Recovery now identifies the
+latest reviewed snapshot when resuming. A local or manually supplied preview
+remains usable during provider setup.
+
+## Design Learning · provider connections for Experience
+
+**Candidate for human review.** Linked memory is
+[provider connections for Experience](#design-memory--provider-connections-for-experience).
+Putting visual evidence beside the initiative may reduce the effort of
+returning to a design question. A Settings flow that handles authorization
+and explains resource scope may reduce setup effort while preserving control.
+
+**Limits and next test.** Synthetic accounts cannot establish which organization
+policies will allow external registration. Observe a designer returning to a
+protected visual case and an operator connecting each real service. Record
+where they need provider assistance, whether they can identify the exact scope,
+and which steps interrupt their design work.
+
 ## Hypotheses for the next trial
 
 More review space may ease comparison. Restoring the draft, revision and focus

@@ -13,6 +13,7 @@ from .store import Refusal, digest, encode, owned, require
 ROLES = ("preview", "production", "staging", "pull", "repository")
 SHA = r"[a-f0-9]{40}"
 REPO = r"[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+"
+BRANCH = r"[^\s\x00-\x1f\\?#]{1,240}"
 VERCEL_ID = r"(?:prj|team|dpl|env)_[A-Za-z0-9]+"
 KEYS = {"github": "ODGI_EXPERIENCE_GITHUB_TOKEN", "vercel": "ODGI_EXPERIENCE_VERCEL_TOKEN"}
 HOSTS = {"github": "api.github.com", "vercel": "api.vercel.com"}
@@ -63,6 +64,14 @@ def normalize(raw, product):
                 "Revisa la referencia de revisión.")
         if url:
             links[role] = dict(url=valid_url(url), revision=revision, restricted=item.get("restricted") is True)
+            access = item.get("access", "").strip()
+            if access and links[role]["restricted"]:
+                login = urlsplit(valid_url(access))
+                destination = urlsplit(links[role]["url"])
+                require((login.scheme, login.hostname, login.port) ==
+                        (destination.scheme, destination.hostname, destination.port),
+                        "La página de acceso debe pertenecer al mismo origen.")
+                links[role]["access"] = access
     require(not links.get("preview") or not links.get("production")
             or links["preview"]["url"].rstrip("/") != links["production"]["url"].rstrip("/"),
             "Vista previa y producción requieren enlaces distintos.")
@@ -82,9 +91,9 @@ def local(library, p, c, key, iid, q):
             base = config.get("base", "")
     if product:
         return dict(settings=config, version=version)
-    grant = {}
+    grant = connected_grant(c.get("serviceBindings", {}))
     file = library.home / "experience-grants.json"
-    if file.exists() or file.is_symlink():
+    if "serviceBindings" not in c and (file.exists() or file.is_symlink()):
         try:
             owned(file)
             require(file.stat().st_size <= 262144, "Revisa el tamaño de las autorizaciones.")
@@ -103,6 +112,26 @@ def local(library, p, c, key, iid, q):
     return dict(settings=config, version=version, base=base, grant=grant, binding=binding, history=history)
 
 
+def connected_grant(binding):
+    github = binding.get("github", {})
+    vercel = binding.get("vercel", {})
+    repo = github.get("name") or vercel.get("repo")
+    if not repo:
+        return {}
+    grant = dict(repo=repo, connected=binding)
+    if github:
+        grant.update({k: github[k] for k in ("pull", "previewBranch", "stagingBranch", "productionBranch") if k in github})
+        if github.get("private"):
+            grant["restricted"] = ["repository", "pull"]
+    if vercel and vercel.get("repo", "").lower() == repo.lower():
+        grant.update(project=vercel["project"], team=vercel["team"])
+        for key in ("previewBranch", "stagingBranch", "productionBranch"):
+            if vercel.get(key):
+                grant.setdefault(key, vercel[key])
+        grant.setdefault("productionBranch", "main")
+    return grant
+
+
 def validate_grant(grant):
     if not grant:
         return
@@ -111,7 +140,7 @@ def validate_grant(grant):
             or not isinstance(grant, dict)):
         raise ValueError
     for key in ("previewBranch", "stagingBranch", "productionBranch"):
-        if key in grant and not re.fullmatch(r"[^\s\x00-\x1f\\?#]{1,240}", grant[key]):
+        if key in grant and not re.fullmatch(BRANCH, grant[key]):
             raise ValueError
     if "pull" in grant and (type(grant["pull"]) is not int or not 0 < grant["pull"] < 10**10):
         raise ValueError
@@ -336,9 +365,10 @@ def joined(base, path):
 
 
 class Experience:
-    def __init__(self, library, read=None):
+    def __init__(self, library, read=None, services=None):
         self.library = library
         self.read = read if read is not None else ReadAPI()
+        self.services = services
         self.observations = {}
         self.lock = threading.Lock()
 
@@ -362,8 +392,12 @@ class Experience:
     def view(self, snapshot):
         config, base, grant = (snapshot[k] for k in ("settings", "base", "grant"))
         path, manual = config.get("path", ""), config.get("links", {})
+        failures = {}
+        read = self.read
+        if self.services and grant.get("connected"):
+            read, failures = self.services.reader(grant["connected"])
         try:
-            remote = resolve(self.read, grant, path, config.get("inherit", True))
+            remote = resolve(read, grant, path, config.get("inherit", True))
         except (KeyError, TypeError, AttributeError, ValueError):
             remote = {"preview": dict(state="unverified"), "production": dict(state="unverified")}
         if grant and not path:
@@ -375,6 +409,12 @@ class Experience:
                     remote["pull"] = {"link": dict(url=remote["repository"]["link"]["url"] + "/pull/"
                                                   + str(grant["pull"]), source="github",
                                                   restricted="pull" in grant.get("restricted", []))}
+        if failures.get("github") == "restricted" or failures.get("vercel") == "restricted" and not (
+                grant.get("connected") or {}).get("github"):
+            for key in ("repository", "pull"):
+                remote.pop(key, None)
+        if grant.get("connected") and not path and failures:
+            remote["preview"] = dict(state=next(iter(failures.values())))
         rows = {k: remote.get(k, {}).copy() for k in ROLES}
         if not config.get("inherit", True):
             rows["production"] = {}
@@ -398,7 +438,7 @@ class Experience:
             preview["state"] = "missing"
         grant_version = digest(encode(grant))
         history = [h for h in snapshot["history"] if h.get("source") != "vercel"
-                   or grant_version == h.get("grant")]
+                   or (grant_version == h.get("grant") and failures.get("vercel") != "restricted")]
         entries = {}
         for role, row in rows.items():
             if role not in ("preview", "production", "staging"):
@@ -423,6 +463,12 @@ class Experience:
         require(observation and q.get("record") in observation[1], "Actualiza el enlace antes de registrarlo.")
         binding, entries = observation
         entry = entries[q["record"]].copy()
+        if self.services and entry["source"] == "vercel":
+            snapshot = self.library.call(dict(action="experience", at=q["at"]))
+            connected = snapshot["grant"].get("connected")
+            if connected:
+                _, failures = self.services.reader(connected)
+                require("vercel" not in failures, "Verifica el acceso de Vercel antes de registrar la revisión.")
         if not entry["revision"]:
             value = q.get("revision", "").strip()
             require(len(value) <= 160 and bool(value) and not re.search(r"[\x00-\x1f\x7f]", value),

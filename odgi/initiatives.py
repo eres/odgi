@@ -281,7 +281,7 @@ class Library:
             available = turn_context.options(dict(c, messages=c["messages"][:-1]), pins) if selection else {}
             require(all(k in available for k in selection), "El contexto cambió. Vuelve a seleccionarlo.")
             return dict(localOnly=c.get("localOnly", False), text=c["messages"][-1]["text"], pins=pins,
-                        recovery=next((m["text"] for m in c["messages"] if m["author"] == "recovery"), ""),
+                        recovery=recovery.current(p, c, iid),
                         name=p["name"] + " / " + c["name"], previous=previous,
                         items=[dict(available[k], local=available[k]["local"] or v == "local")
                                for k, v in selection.items()],

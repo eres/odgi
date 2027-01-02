@@ -85,8 +85,14 @@ def status(context):
         lines.append("Sin decisiones confirmadas en los registros consultados.")
     if b.get("humanApproval"):
         lines.append("Nota de revisión humana · " + b["humanApproval"])
-    if context.get("recovery"):
-        lines.append("Punto de partida recuperado · " + context["recovery"][:1400])
+    recovered = context.get("recovery")
+    if recovered:
+        text = recovered["text"]
+        lines.append(f'Recuperación · v{recovered["version"]} · {recovered["revision"][:12]}')
+        blocks = text.split("\n\n")
+        keep = [block for block in blocks if block.startswith(("Objetivo ·", "Pendientes\n",
+                "Decisiones citadas por verificar\n", "Incertidumbres\n"))]
+        lines.append("\n".join(keep)[:1800] if keep else text[:1400])
     if (context["previous"] and context["previous"]["author"] != "recovery"
             and re.search("quedamos|leave off", query)):
         prev = context["previous"]

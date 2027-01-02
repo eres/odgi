@@ -15,7 +15,8 @@ TODO = re.compile(r"\b(todo|pending|next|pendientes?|faltan?|pr[oó]ximo|por hac
 DOUBT = re.compile(r"\b(conflict\w*|unknown|uncertain|duda\w*|inciert\w*|disputed|sin confirmar)\b|\?", re.I)
 GOAL = re.compile(r"^(?:goal|objective|intent|objetivo|propósito)\s*[:·—-]\s*(.+)", re.I)
 CONTENT = {"content", "cases", "projects", "initiatives", "iniciativas", "case-studies"}
-DOCUMENTS = {".md", ".markdown", ".txt", ".json"}
+DOCUMENTS = {".md", ".markdown", ".txt", ".json", ".ts", ".tsx"}
+SOURCE_CODE = {".ts", ".tsx"}
 LIMIT = 100
 
 
@@ -42,6 +43,12 @@ def sections(pin, text):
         name = name.replace("-", " ").replace("_", " ")
         if name.casefold() in ("index", "readme", "private", "shared", "assets"):
             name = None
+    if path.suffix.lower() in SOURCE_CODE:
+        # Source code is evidence only. Require a named case directory or an
+        # explicit grant before interpreting lines as case context.
+        if pin.get("initiative") or name and len(parts) > 2 and parts[1] in CONTENT:
+            yield name, [line.strip() for line in text.splitlines() if line.strip()]
+        return
     if path.suffix.lower() == ".json" or text.lstrip().startswith(("{", "[{")):
         data = json.loads(text)
         collection = isinstance(data, dict) and "initiatives" in data
@@ -227,6 +234,17 @@ def discover(product, pins, read_pin):
         if key not in groups and record.get("target"):
             gaps.append(product["contexts"][record["target"]]["name"] + " · sin señal actual. Se conserva el contexto.")
     return dict(candidates=candidates, gaps=gaps)
+
+
+def current(product, context, target):
+    linked = {row["artifact"] for row in product.get("discovery", {}).values()
+              if row.get("target") == target and row.get("artifact") in context["artifacts"]}
+    key = next((item["id"] for item in reversed(context["updates"]) if item["id"] in linked), None)
+    if key:
+        versions = context["artifacts"][key]["versions"]
+        return dict(versions[-1], version=len(versions))
+    message = next((m for m in reversed(context["messages"]) if m["author"] == "recovery"), None)
+    return dict(message, version=1) if message else None
 
 
 def summary(row):

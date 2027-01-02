@@ -44,6 +44,12 @@ counterevidence and next test locally. For promotion, review and redact first,
 then use the destination's native memory and learning records with an explicit
 memory link and a separate human decision.
 
+Resuming a recovered initiative uses the latest reviewed Recovery artifact.
+Earlier recovery messages and artifacts remain in the conversation history.
+TypeScript and TSX may be inspected as text. Discovery associates them with
+a case only when the original path identifies a case directory or an
+operator explicitly grants the source to a named initiative.
+
 ## Reading and writing
 
 Activity lists artifacts and version counts. Select an artifact, compare to

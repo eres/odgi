@@ -149,6 +149,12 @@ class Discovery(unittest.TestCase):
         self.assertIn("content/cases/garden-path/overview.md", self.call("discover", folder=0)["files"])
         self.assertEqual(list(recovery.sections(dict(source="content/cases/garden-path/overview.md"),
                                                 page.read_text())), [("garden path", ["Goal: Find the entrance"])])
+        typed = content / "narrative.ts"
+        typed.write_text('export const scene = "Shelter";')
+        self.assertIn("content/cases/garden-path/narrative.ts", self.call("discover", folder=0)["files"])
+        self.assertEqual(list(recovery.sections(dict(source="content/cases/garden-path/narrative.ts"),
+                                               typed.read_text())), [("garden path", [typed.read_text()])])
+        self.assertFalse(list(recovery.sections(dict(source="content/app.ts"), typed.read_text())))
         self.call("attach", version=0, name="issues.json", text="{bad")
         self.assertTrue(self.call("suggest")["gaps"])
         self.assertEqual(len(self.rows()), 2)
@@ -162,7 +168,15 @@ class Discovery(unittest.TestCase):
         self.assertTrue(ask["localOnly"])
         self.assertIn("Test overflow", turn_context.status(ask))
         self.assertTrue(turn_context.build(ask)[1])
-        self.assertEqual(len(self.rows()), 2)
+        self.path.write_text(self.text.replace("Test overflow", "Measure the updated drain"))
+        changed = self.rows(recheck=True)[0]
+        self.choose(changed, "refresh", target=at[1], recheck=True)
+        current = self.call("ask", at=at, version=4)
+        output = turn_context.status(current)
+        self.assertIn("Recuperación · v2", output)
+        self.assertIn("Measure the updated drain", output)
+        self.assertNotIn("Test overflow", output)
+        self.assertEqual(len(self.rows(recheck=True)), 2)
         self.assertFalse(self.call("open", at=self.at)["work"].get("localOnly"))
 
     def test_git_pin_and_revocation(self):

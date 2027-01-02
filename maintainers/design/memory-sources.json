@@ -45,6 +45,28 @@
     ]
   },
   {
+    "id": "experience-access-observation",
+    "source": "maintainers/design/continuity.md",
+    "status": "observed-implementation",
+    "layer": "memory",
+    "authority": "maintainer source",
+    "excerpt": [
+      "## Design Memory · initiative experience access",
+      "## Design Learning · initiative experience access"
+    ]
+  },
+  {
+    "id": "experience-access-lesson",
+    "source": "maintainers/design/continuity.md",
+    "status": "candidate",
+    "layer": "learning",
+    "authority": "maintainer source",
+    "excerpt": [
+      "## Design Learning · initiative experience access",
+      "## Hypotheses for the next trial"
+    ]
+  },
+  {
     "id": "workspace-composition",
     "source": "maintainers/design/continuity.md",
     "status": "human-direction",

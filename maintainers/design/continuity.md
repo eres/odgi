@@ -44,6 +44,32 @@ When a decision changes, retain the earlier rationale, identify what superseded 
 
 Keep maintainer material outside `docs/practice/` and `SHA256SUMS`. Check [packaging](../../package.py) and [installation](../../install.py) when distribution changes. Anyone with repository access can still read this history.
 
+## Design Memory · initiative experience access
+
+Two fictional initiatives exercised the [Experience pattern and contract](experience-access.md).
+In Firefox, opening a protected preview preserved the unfinished question,
+its selection and reading position. A newer failed deployment and an older
+ready preview remained distinguishable. A merged change still required
+live deployment evidence. The tests kept the evaluated URL and revision
+through a refresh and restart.
+
+## Design Learning · initiative experience access
+
+**Candidate for human review.** Linked memory is
+[initiative experience access](#design-memory--initiative-experience-access).
+A separate tab with the initiative's exact route can preserve the working
+context while keeping deployment evidence visible beside the conversation.
+
+**Limits and counterevidence.** The test used synthetic provider responses and
+a single desktop browser. Changing tabs may still interrupt attention.
+Preserving a URL and revision does not guarantee the destination will remain
+accessible or reproducible.
+
+**Next test.** Observe a designer opening a protected preview with a keyboard,
+returning to a draft and identifying the evaluated revision. Repeat on a
+narrow viewport with a manual local link. Record errors in revision
+identification and the steps required to resume.
+
 ## Hypotheses for the next trial
 
 Giving the artifact more room during an explicit review may improve reading

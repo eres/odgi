@@ -12,7 +12,7 @@ from urllib.parse import parse_qs
 
 from importlib import resources
 import subprocess
-from . import chatgpt, interaction, store, ui, starter, providers
+from . import chatgpt, experience, interaction, store, ui, starter, providers
 from .routing import Router
 from .initiatives import Library
 
@@ -21,6 +21,7 @@ FILES = {
     "/": ("workspace.html", "text/html"),
     "/workspace.css": ("workspace.css", "text/css"),
     "/routing.js": ("routing.js", "text/javascript"),
+    "/experience.js": ("experience.js", "text/javascript"),
     "/workspace.js": ("workspace.js", "text/javascript"),
     "/interaction.js": ("interaction.js", "text/javascript"),
     "/pcm.js": ("pcm.js", "text/javascript"),
@@ -55,6 +56,7 @@ class Workspace(ui.LocalServer):
         self.host = f"127.0.0.1:{self.server_port}"
         self.args = args
         self.library = Library(args.allow)
+        self.experience = experience.Experience(self.library)
         self.router = Router(self.library, args.model, origins)
         self.workers = {}
         self.guard = threading.Lock()
@@ -135,9 +137,11 @@ class Handler(ui.Handler):
         if action == "open":
             result = library.call(q)
             return dict(result, speech=self.server.speech)
+        if action in ("experience", "experienceSettings", "experienceRecord"):
+            return self.server.experience.call(q)
         if action == "guide":
             name = q["name"]
-            store.require(name in ("base-dgf", "memory", "authority-and-scope", "initiatives"), "Guía desconocida.")
+            store.require(name in ("base-dgf", "memory", "authority-and-scope", "initiatives", "experience"), "Guía desconocida.")
             guide = resources.files("odgi").joinpath("docs").joinpath("practice").joinpath(name + ".md")
             if not guide.is_file():
                 guide = Path(__file__).resolve().parent.parent / "docs" / "practice" / (name + ".md")

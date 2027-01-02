@@ -13,6 +13,7 @@ from types import SimpleNamespace
 
 from . import dgf, memory, project, store, turn_context
 from .store import digest, encode, require
+from .experience import local as experience_local
 
 TYPES = ["Feature", "Case Study", "Redesign", "Research", "Experiment", "Improvement", "Other"]
 FIELDS = ("intent audience scope requirements decisions exceptions acceptance evaluation learning humanApproval").split()
@@ -105,6 +106,10 @@ def read_pin(pin):
 
 def public(pin):
     return {k: v for k, v in pin.items() if k != "root"}
+
+
+def working_view(context):
+    return {key: value for key, value in context.items() if key not in ("experience", "experienceHistory")}
 
 
 def refs(pins):
@@ -208,6 +213,10 @@ class Library:
             return {}
         if op == "draft":
             return self.edit(c, q)
+        if op in ("experience", "experienceSettings", "experienceRecord"):
+            info = self.pool.submit(native, p["root"]).result()
+            require(info["identity"] == p["identity"], "Verifica la identidad del producto.")
+            return experience_local(self, p, c, key, iid, q)
         external = p["pins"] + self.links(key, iid)
         require(len({r["id"] for r in external}) == len(external) and
                 not any(r["id"].startswith("native:") for r in external), "Revisa los identificadores.")
@@ -245,7 +254,7 @@ class Library:
         if op == "open":
             db["active"] = [key, iid]
             return dict(index, at=db["active"], contexts={i: x["name"] for i, x in contexts.items()},
-                        work=c, pins=pins, held=info["held"])
+                        work=working_view(c), pins=pins, held=info["held"])
         if op == "answer":
             require(not info["held"], "Hay objeciones pendientes.")
         if op == "ask":
@@ -354,4 +363,4 @@ class Library:
         else:
             raise ValueError
         c["version"] += 1
-        return dict(version=c["version"]) if op == "draft" else dict(work=c)
+        return dict(version=c["version"]) if op == "draft" else dict(work=working_view(c))

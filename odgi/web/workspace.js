@@ -235,7 +235,9 @@ async function enter(at) {
       feedback("Dictado no disponible.");
     }
   }
+  experience = null;
   render();
+  loadExperience();
 }
 function render() {
   const [key, id] = data.at;
@@ -334,6 +336,7 @@ function activity() {
     tool("memory", "Design Memory", "memory") +
     "</div>" +
     (brief() ? row("brief", "Initiative Brief", "book") : "") +
+    experienceSection() +
     '<div class="line">' +
     heading("Artefactos") +
     tool("create", "Nuevo artefacto", "plus") +
@@ -804,6 +807,7 @@ document.addEventListener("selectionchange", () => {
 });
 async function act(action) {
   const [op, k, n] = action.split(":");
+  if (op.startsWith("experience")) return experienceAction(op, k);
   if (op === "close") return dialog.close();
   if (op === "new") return newProduct();
   if (op === "add") {
@@ -909,6 +913,7 @@ async function act(action) {
       "Documentación DGF",
       row("guide:base-dgf", "Base DGF · ocho colecciones") +
         row("guide:initiatives", "Productos e iniciativas") +
+        row("guide:experience", "Accesos a la experiencia") +
         row("guide:memory", "Design Memory") +
         row("guide:authority-and-scope", "Autoridad y alcance"),
     );

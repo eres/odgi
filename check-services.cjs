@@ -126,8 +126,11 @@ async function run() {
   await preview.waitFor();
   assert.equal(await preview.getAttribute("href"), "https://garden-case.vercel.app/work/reading");
   if (process.env.CAPTURE_DIR) {
-    await page.waitForFunction(() => !document.querySelector("#notice").textContent);
+    await page.waitForFunction(() => !document.querySelector("#notice").textContent, null, { timeout: 9000 });
+    await settings();
+    await see("Vinculado · garden");
     await page.screenshot({ path: path.join(process.env.CAPTURE_DIR, "services-firefox.png") });
+    await act("close");
   }
   await create("Segunda iniciativa");
   await see("Todavía no hay una vista previa vinculada.");

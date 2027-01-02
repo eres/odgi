@@ -11,6 +11,7 @@ def options(work, pins):
 
     def add(label, text, local=False):
         if text:
+            local = local or work.get("localOnly", False)
             key = digest(encode([label, text, local]))
             result[key] = dict(label=label, text=text, local=local)
 
@@ -42,7 +43,7 @@ def followup(text):
 def build(context):
     text, items = context["text"], context["items"]
     parts, recipient = [], None
-    local = c.private(text)
+    local = context.get("localOnly", False) or c.private(text)
     for item in items:
         parts.append(item["label"] + "\n" + item["text"])
         local |= item["local"] or c.private(item["text"]) or c.private(item["label"])
@@ -80,15 +81,24 @@ def status(context):
     decisions = [p for p in context["pins"] if p.get("kind") == "decision" and p["id"].startswith("native:")]
     for pin in decisions[:5]:
         lines.append(f'{pin["status"]} · {pin["fields"]["choice"]}')
-    if not any(p["status"] == "decided" for p in decisions):
+    if not b.get("decisions") and not any(p["status"] == "decided" for p in decisions):
         lines.append("Sin decisiones confirmadas en los registros consultados.")
     if b.get("humanApproval"):
         lines.append("Nota de revisión humana · " + b["humanApproval"])
-    if context["previous"] and re.search("quedamos|leave off", query):
+    recovered = context.get("recovery")
+    if recovered:
+        text = recovered["text"]
+        lines.append(f'Recuperación · v{recovered["version"]} · {recovered["revision"][:12]}')
+        blocks = text.split("\n\n")
+        keep = [block for block in blocks if block.startswith(("Objetivo ·", "Pendientes\n",
+                "Decisiones citadas por verificar\n", "Incertidumbres\n"))]
+        lines.append("\n".join(keep)[:1800] if keep else text[:1400])
+    if (context["previous"] and context["previous"]["author"] != "recovery"
+            and re.search("quedamos|leave off", query)):
         prev = context["previous"]
         role = {"human": "Nota", "model": "Sugerencia", "native": "Consulta", "proposal": "Propuesta"}
         lines.append(role.get(prev["author"], "Mensaje") + " · " + prev["text"][:300])
     lines.extend(context["activity"])
-    if not context["activity"] or re.search("siguiente paso|next step", query):
+    if not context.get("recovery") and (not context["activity"] or re.search("siguiente paso|next step", query)):
         lines.append("Sin próximos pasos registrados.")
     return "\n".join(lines)[:6000]

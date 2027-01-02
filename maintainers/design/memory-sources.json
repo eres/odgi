@@ -242,6 +242,30 @@
     "date": "2026-12-31",
     "excerpt": [
       "## Design Learning · continuity challenge",
+      "## Design Memory · initiative recovery"
+    ]
+  },
+  {
+    "id": "recovery-case",
+    "source": "maintainers/design/continuity.md",
+    "status": "reported-observation",
+    "layer": "memory",
+    "authority": "maintainer report",
+    "date": "2027-01-02",
+    "excerpt": [
+      "## Design Memory · initiative recovery",
+      "## Design Learning · initiative recovery"
+    ]
+  },
+  {
+    "id": "recovery-lesson",
+    "source": "maintainers/design/continuity.md",
+    "status": "candidate",
+    "layer": "learning",
+    "authority": "pending human review",
+    "date": "2027-01-02",
+    "excerpt": [
+      "## Design Learning · initiative recovery",
       null
     ]
   },

@@ -41,6 +41,7 @@ jobs:
           python3 -B test_intelligence.py -v
           python3 -B test_agents.py -v
           python3 -B test_initiatives.py -v
+          python3 -B test_recovery.py -v
           python3 -B test_routing.py -v
           python3 -B test_chatgpt.py -v
           python3 -B test_experience.py -v

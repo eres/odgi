@@ -63,6 +63,7 @@ const options = (map, selected) =>
 const heading = (t) => "<h3>" + esc(t) + "</h3>";
 const roles = {
   native: "ODGI",
+  recovery: "Recuperación local",
   human: "Tú",
   proposal: "Propuesta editorial",
   model: "Sugerencia del modelo",
@@ -264,6 +265,7 @@ function render() {
       .map(([i, name]) => row("switch:" + i, name, "layers", i === id ? "active" : ""))
       .join("") +
     row("start", "Nueva iniciativa", "plus") +
+    row("suggest", "Descubrir iniciativas", "tree") +
     heading("Conversaciones") +
     row("switch:product", "General", "chat", id === "product" ? "active" : "") +
     (id === "product" ? "" : row("resume", "Retomar iniciativa", "chat")) +
@@ -279,6 +281,7 @@ function render() {
     esc(brief()?.type || "Producto") +
     " · " +
     esc(brief()?.status || "Conversación") +
+    (work.localOnly ? " · Solo local" : "") +
     "</small><h1>" +
     esc(id === "product" ? data.products[key] : work.name) +
     '</h1><div id="messages"></div></div></div>' +
@@ -545,6 +548,58 @@ async function fileValue() {
   if (f.size > 200000) throw Error("Elige un archivo de texto de hasta 200 KB.");
   return { name: f.name, text: await f.text() };
 }
+let suggestions, recheck = false;
+async function suggest(fresh = false) {
+  recheck = fresh;
+  const result = await api("suggest", { recheck });
+  suggestions = result.candidates;
+  const labels = {
+    new: "Por revisar", later: "Más tarde", linked: "Vinculada", changed: "Hay cambios", ignore: "Ignorada",
+  };
+  const list = (states) => suggestions.map((s, i) =>
+    states.includes(s.state) ? row("candidate:" + i, s.name + " · " + labels[s.state], "layers") : "",
+  ).join("");
+  const hidden = list(["ignore", "linked"]);
+  modal(
+    "Descubrir iniciativas",
+    paragraph("Solo fuentes del producto y de General. La revisión es local. Tú decides qué incorporar.") +
+      (list(["new", "changed", "later"]) || paragraph("Sin sugerencias pendientes.")) +
+      (hidden ? "<details><summary>Vinculadas e ignoradas</summary>" + hidden + "</details>" : "") +
+      (result.gaps.length ? heading("Cobertura incompleta") + paragraph(result.gaps.join("\n")) : "") +
+      (fresh ? paragraph("Revisión de los archivos actuales. Los criterios originales siguen fijados.")
+        : btn("rescan", "Releer versiones actuales de archivos adoptados", "update")) +
+      paragraph("Para ampliar la búsqueda, adjunta un roadmap o una lista de iniciativas en General.") +
+      row("guide:initiatives", "Formatos y alcance", "book"),
+  );
+}
+function candidate(i) {
+  const s = suggestions[i];
+  const targets = Object.entries(data.contexts).filter(([key]) => key !== "product");
+  const choose = (key, title) => btn("resolve:" + i + ":" + key, title);
+  modal(
+    s.name,
+    btn("suggestBack", "Sugerencias", "back") +
+      "<pre>" + esc(s.summary) + "</pre>" +
+      (s.target
+        ? row("switch:" + s.target, "Continuar · " + data.contexts[s.target], "chat") +
+          (s.state === "changed" ? choose("refresh", "Actualizar contexto") : "")
+        : s.state === "ignore" ? choose("restore", "Volver a revisar")
+        : paragraph("La recuperación queda en Actividad y restringe la iniciativa al procesamiento local.") +
+          (s.matches.length
+            ? heading("Posible duplicado") +
+              s.matches.map((id) => row("switch:" + id, "Continuar · " + data.contexts[id], "chat")).join("")
+            : '<label>Estado inicial<input id="initialStatus" maxlength="120" value="' + esc(s.status) +
+              '"></label><label>Tipo<select id="initialType">' +
+              data.types.map((t) => option(t, t, t === "Other")).join("") + "</select></label>" +
+              choose("create", "Incorporar iniciativa")) +
+          (targets.length
+            ? '<label>Iniciativa existente<select id="linkTarget">' +
+              option("", "Elegir…", true) + options(Object.fromEntries(targets)) +
+              "</select></label>" + choose("link", "Vincular sin cambiar el Brief")
+            : "") +
+          '<div class="line wrap">' + choose("later", "Revisar más tarde") + choose("ignore", "Ignorar") + "</div>"),
+  );
+}
 function newInitiative() {
   modal(
     "Nueva iniciativa",
@@ -719,7 +774,7 @@ async function inspect(i) {
           .join("\n"),
       ) +
       (pin.review?.length ? paragraph("Revisar · " + pin.review.join(", ")) : "") +
-      (pin.media === "image/jpeg"
+      (["image/jpeg", "image/png", "image/webp"].includes(pin.media)
         ? '<img alt="' + esc(pin.source) + '" src="' + esc(body) + '">'
         : "<pre>" + esc(body) + "</pre>"),
   );
@@ -758,7 +813,7 @@ function openReview(id, index) {
     "</select>" +
     (versions.length > 1 ? btn("compare", compare ? "Una revisión" : "Comparar", "compare") : "") +
     btn("annotate", "Anotar", "note") +
-    btn("edit", "Editar", "file") +
+    (item.snapshot ? "" : btn("edit", "Editar", "file")) +
     tool("citeArt", "Citar en conversación", "clip") +
     "</div>" +
     '<div class="versions">' +
@@ -818,6 +873,17 @@ async function act(action) {
       files: all("#found input:checked").map((e) => e.value),
     });
     return load(r.at);
+  }
+  if (op === "suggest") return suggest();
+  if (op === "rescan" || op === "suggestBack") return suggest(op === "rescan" || recheck);
+  if (op === "candidate") return candidate(k);
+  if (op === "resolve") {
+    const { key, revision, state, target } = suggestions[k];
+    const result = await api("recover", {
+      key, revision, state, recheck, choice: n, target: target || $("#linkTarget")?.value,
+      type: $("#initialType")?.value, status: $("#initialStatus")?.value,
+    });
+    return result.at ? load(result.at) : suggest(recheck);
   }
   if (op === "start") return newInitiative();
   if (op === "begin") {

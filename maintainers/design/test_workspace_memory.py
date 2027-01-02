@@ -204,7 +204,7 @@ class SourceCheckout(unittest.TestCase):
             rows = {row["id"]: row for row in res["result"]["records"]}
             self.assertIn("annotate one and return to an unfinished", rows["pending-question"]["fields"]["text"])
             refs = {row["id"] for row in res["result"]["related"]}
-            self.assertTrue({"continuity-challenge", "continuity-lesson"} <= refs)
+            self.assertTrue({"continuity-challenge", "continuity-lesson", "recovery-case", "recovery-lesson"} <= refs)
             service = ws.WorkspaceService(profile)
             for key, layer in (("continuity-challenge", "memory"), ("continuity-lesson", "learning")):
                 row, = service.call("search", dict(id=key, layer=layer))["result"]

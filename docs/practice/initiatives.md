@@ -17,7 +17,8 @@ change to that folder and run `odgi ui`. Global DGFs keep their own roots.
 To discover an existing folder, authorize it at launch with
 `odgi workspace --allow /path/to/catalog`. Repeat for other trusted folders.
 Review filenames before selecting any. Discovery includes up to 500 small
-Markdown files in the root and docs, governance, design, dgf or ux directories
+Markdown, text and JSON files in the root and docs, governance, design, dgf,
+ux, content, cases, case-studies, projects, initiatives or iniciativas directories
 through four levels. Hidden directories and links are skipped. Check other
 locations manually. A native marker requires matching local custody. A folder
 without a marker stays untouched and gets a private companion root. An adopted
@@ -42,6 +43,12 @@ A proposed lesson records the initiating Brief revision, scope limits,
 counterevidence and next test locally. For promotion, review and redact first,
 then use the destination's native memory and learning records with an explicit
 memory link and a separate human decision.
+
+Resuming a recovered initiative uses the latest reviewed Recovery artifact.
+Earlier recovery messages and artifacts remain in the conversation history.
+TypeScript and TSX may be inspected as text. Discovery associates them with
+a case only when the original path identifies a case directory or an
+operator explicitly grants the source to a named initiative.
 
 ## Reading and writing
 
@@ -116,3 +123,62 @@ automatic refresh to a branch tip. A digest mismatch refuses the read. Remove
 the entry to revoke further reads and close prior views. Revocation cannot
 erase earlier citations, downloads or copies. Reopen the context to see updated
 metadata. Review changed product pins in Governance before revising the Brief.
+
+## Discover and recover existing work
+
+Choose **Descubrir iniciativas** under Iniciativas after adoption or whenever
+you review the product. This explicit, local read uses no provider, remote
+repository, background job or usage budget. Inspect coverage, evidence and
+revisions before acting. In **General**, attach a text document, save an
+artifact or use a selected product file. A fictional ROADMAP.md might contain
+
+```md
+## Rain garden
+Goal: Keep water on site
+Updated: 2026-07-04
+Decision: Keep the trees
+Pending: Check drainage
+Status: Draft
+```
+
+Other documents and current product Memory or decision records can mark
+a section with `Initiative: Rain garden` or `Iniciativa: Jardín`. Use
+`Objetivo`, `Estado`, `Decisión`, `Pendiente` and `Fecha` for Spanish fields.
+The parser also looks for named content folders, roadmap headings and
+emphasized or checkbox entries. For a local issue or pull request export,
+use an array of objects with number, title, body, updatedAt and url. An
+explicit initiative field groups several records. A JSON document can also
+hold an initiatives array of name, objective, status, decision and pending
+strings. Review the export locally before attaching it.
+
+A product grant in links.json can include an initiative name in the
+`initiative` field, including for reviewed JPEG, PNG and WebP references.
+For a local Git pin set `history` to true to examine up to five commit
+subjects and dates at the authorized path and commit. The operator controls
+that permission. A subject, date or checklist can be misleading. Consult
+the named revision to check who decided what. Only visible product inputs
+participate. Global records, sibling conversations and related grants stay
+out of discovery.
+
+- **Incorporar iniciativa** creates one local context with your chosen type
+  and status. The Brief pins initial sources. No DGF collection changes.
+- **Vincular** adds evidence to an existing initiative. Check the destination.
+  Names are compared within a product, ignoring accents, case and punctuation.
+  A matching name or prefix before a spaced dash offers continuation and
+  linking. Review renames manually. Similar names can refer to distinct work.
+- **Revisar más tarde** keeps an item visible. **Ignorar** moves it under
+  **Vinculadas e ignoradas**, where you can restore it.
+- **Releer versiones actuales** explicitly reads the same adopted paths
+  again. Original pins stay fixed. Replace changed operator grants separately.
+  Review **Hay cambios** and choose **Actualizar contexto** to append a
+  read-only comparison in Activity. **Continuar** opens the existing thread.
+  Changes to a shared file can affect multiple suggestions. An inaccessible
+  source leaves earlier work in place.
+
+Recovery keeps historical excerpts in private plaintext even after revocation.
+A recovered context stays local for model routing, including manual requests.
+You retain control over exports and copies. Discovery scans up to 100 inputs,
+100 suggestions, 100 entries per JSON list and 200,000 characters per text.
+Excerpts are selective. Missing dates remain unknown. Check original files
+for ambiguous headings, decisions, omissions and conflicts. No suggestion
+establishes approval, rights or release authority.

@@ -19,17 +19,46 @@ const policies = {
 };
 const states = {
   none: "Sin configurar",
-  connected: "Conectado · falta verificar",
+  detected: "Detectado",
   verified: "Verificado",
   unavailable: "No disponible",
-  auth: "Autenticación necesaria",
+  missing: "Falta una clave de API",
+  invalid: "Formato de clave inválido",
+  auth: "Clave rechazada",
+  permissions: "Permisos insuficientes",
+  storage: "Almacén de credenciales no disponible",
+  catalog: "Sin modelos compatibles",
+  catalog_error: "Catálogo no disponible",
+  instance: "Instancia sin autorización",
   budget: "Saldo o cuota agotados",
   rate: "Límite temporal de solicitudes",
 };
+function recovery(status, local) {
+  return {
+    missing: "Introduce una clave de API de este proveedor y elige Conectar.",
+    invalid: "Copia la clave completa sin espacios internos ni saltos de línea.",
+    auth: local ? "La instancia solicita autenticación. Elige otra instancia autorizada."
+      : "El proveedor rechazó esta clave. Introduce una clave de API vigente del mismo proveedor.",
+    permissions: local ? "La instancia no permite consultar sus modelos. Revisa el acceso o elige otra instancia."
+      : "Revisa que la clave tenga permiso para consultar el catálogo y, en Gateway, el saldo del equipo. Luego verifica.",
+    storage: "Desbloquea la sesión del servidor y vuelve a intentar la operación. Si persiste, pide revisar el almacén seguro del sistema.",
+    unavailable: local ? "Abre Ollama en el equipo que aloja ODGI y vuelve a verificar."
+      : "Comprueba la conexión del servidor y vuelve a verificar en unos minutos.",
+    catalog: local ? "Instala un modelo de texto en Ollama y vuelve a verificar."
+      : "Revisa qué modelos tiene disponibles la cuenta. ODGI habilita los que cumplen su contrato de compatibilidad.",
+    catalog_error: "El catálogo no se pudo leer. Vuelve a verificar y, si continúa, revisa el estado del servicio.",
+    instance: "Selecciona una de las instancias autorizadas por el servidor.",
+    budget: "Revisa el saldo, la cuota o el presupuesto en el panel del proveedor. Luego verifica.",
+    rate: "Espera unos minutos y vuelve a verificar.",
+  }[status] || "";
+}
 let intelligence,
   manual,
   release,
   selectedContext = {};
+dialog.addEventListener("close", () => {
+  if (!dialog.open && $("#providerKey")) $("#providerKey").value = "";
+});
 function disclosure(m) {
   if (!m) return "";
   const details = [m.reason, m.task];
@@ -69,7 +98,8 @@ function selector() {
 function pickModel() {
   const { providers, effective: p, remaining } = intelligence;
   const models = Object.entries(providers).flatMap(([id, e]) =>
-    id === "ollama" || (p.privacy !== "local" && remaining && p.approved.includes(id))
+    e.enabled && e.status === "verified" &&
+    (id === "ollama" || (p.privacy !== "local" && remaining && p.approved.includes(id)))
       ? e.models.filter((m) => !intelligence.selected[id] || intelligence.selected[id].includes(m.id))
       : [],
   );
@@ -136,7 +166,7 @@ function showIntelligence(note = "") {
         )
         .join("") +
       paragraph(
-        "Se verifican credenciales y catálogo compatible. La generación puede tener límites adicionales. Tras reiniciar, vuelve a verificar los servicios externos.",
+        "Verificar consulta credenciales y modelos. Los permisos de envío y los límites de uso se ajustan por separado.",
       ) +
       heading("Preferencias y límites") +
       paragraph(
@@ -154,17 +184,15 @@ function showIntelligence(note = "") {
       btn("close", "Listo", "", "primary"),
   );
 }
-function providerSetup(id) {
-  const e = intelligence.providers[id],
-    local = id === "ollama";
-  const info = local
-    ? "Se buscan modelos de texto instalados en 127.0.0.1. Confirma que confías en el servicio y que las inferencias permanecen en este equipo."
-    : "Guarda una contraseña genérica en Acceso a Llaveros del servidor. Usa ODGI como nombre del ítem y " +
-      (id === "openai" ? "OPENAI_API_KEY" : "AI_GATEWAY_API_KEY") +
-      " como cuenta. También puedes definir esa variable en el proceso servidor. No pegues claves en la conversación.";
+function providerSetup(id, notice = "") {
+  const e = intelligence.providers[id], local = id === "ollama", verified = e.status === "verified";
+  const { choices, origin } = intelligence.ollama;
   modal(
     engines[id],
-    heading(states[e.status]) +
+    '<p id="providerStatus" tabindex="-1" role="status">' + esc(notice || states[e.status]) + '</p>' +
+      (notice ? paragraph(states[e.status]) : "") +
+      (recovery(e.status, local) ? paragraph(recovery(e.status, local)) : "") +
+      (e.checks?.authentication === "verified" ? paragraph("Credencial verificada.") : "") +
       (Object.keys(e.excluded || {}).length
         ? "<details><summary>Modelos no habilitados · " +
           Object.keys(e.excluded).length +
@@ -176,19 +204,19 @@ function providerSetup(id) {
           ) +
           "</details>"
         : "") +
-      (e.status === "verified"
+      (e.models.length
         ? paragraph(
-            (local ? "Servicio local" : "Autenticación") +
-              " y catálogo verificados. Generación verificada en esta sesión solo para los modelos indicados.",
+            verified ? "Modelos compatibles. Se indica el estado de generación de esta sesión."
+              : "Modelos encontrados. El proveedor debe estar verificado para utilizarlos.",
           ) +
           e.models
             .map(
               (m) =>
-                '<label><input type="checkbox" name="modelChoice" value="' +
+                (verified ? '<label><input type="checkbox" name="modelChoice" value="' +
                 esc(m.id) +
                 '" ' +
                 (!intelligence.selected[id] || intelligence.selected[id].includes(m.id) ? "checked" : "") +
-                ">" +
+                ">" : "<p>") +
                 esc(m.id) +
                 (m.context
                   ? esc(
@@ -200,27 +228,28 @@ function providerSetup(id) {
                         m.rates.join(" / "),
                     )
                   : "") +
-                (e.generated.includes(m.id) ? " · generación verificada" : " · generación pendiente") +
-                "</label>",
+                (verified ? (e.generated.includes(m.id) ? " · generación verificada" : " · generación pendiente") +
+                  "</label>" : "</p>"),
             )
             .join("") +
-          btn("models:" + id, "Guardar modelos del Workspace")
+          (verified ? btn("models:" + id, "Guardar modelos del Workspace") : "")
         : "") +
-      paragraph(info) +
       (local
-        ? ""
-        : paragraph(
-            id === "openai"
-              ? "Necesitas una clave de API de OpenAI. La facturación es independiente de ChatGPT. Verificar consulta el catálogo de la cuenta."
-              : "Necesitas una clave de Vercel AI Gateway. Verificar consulta saldo y catálogo. El destino admitido es OpenAI a través de Vercel.",
-          )) +
-      (e.status === "none" && !local
-        ? btn("connect:" + id, "Conectar", "", "primary")
-        : btn("verify:" + id, local ? "Detectar y verificar modelos" : "Verificar", "", "primary")) +
-      (e.status !== "none" ? btn("disconnect:" + id, "Desconectar del Workspace") : "") +
-      (e.status === "verified" ? btn("intelligence", "Configurar preferencias") : "") +
+        ? '<label>Instancia de Ollama<select id="ollamaOrigin">' +
+          choices.map((url) => option(url, url === choices[0] ? "Local predeterminada" : url, url === origin)).join("") +
+          "</select></label>" + paragraph("Ollama se ejecuta en el equipo que aloja ODGI. Conéctalo para usar sus modelos de texto.") +
+          btn("verify:" + id, e.enabled ? "Verificar o actualizar instancia" : "Conectar Ollama", "", "primary")
+        : paragraph(id === "openai"
+            ? "Usa una clave de API de OpenAI. Su facturación es independiente de ChatGPT."
+            : "Usa una clave de Vercel AI Gateway. Se comprueban el saldo del equipo y los modelos de OpenAI disponibles a través de Vercel.") +
+          '<label>Clave de API<input type="password" id="providerKey" autocomplete="new-password" spellcheck="false" autocapitalize="none" maxlength="4096"></label>' +
+          paragraph("La clave se guarda en el servidor. Conectar consulta el servicio sin generar contenido ni autorizar envíos.") +
+          btn("connect:" + id, e.enabled ? "Actualizar clave" : "Conectar", "", "primary") +
+          btn("verify:" + id, e.enabled ? "Verificar" : "Verificar clave existente")) +
+      (e.enabled || e.cleanup ? btn("disconnect:" + id, e.cleanup ? "Reintentar eliminar la clave" : "Desconectar") : "") +
       btn("intelligence", "Volver"),
   );
+  $("#providerStatus").focus();
 }
 function preferences(scopeKind) {
   const parent = scopeKind === "product",
@@ -273,7 +302,7 @@ function preferences(scopeKind) {
 }
 async function intelligenceAction(op, k) {
   if (op === "intelligence") {
-    intelligence = await api("info");
+    intelligence = await api("info", { detect: true });
     return showIntelligence();
   }
   if (op === "provider") return providerSetup(k);
@@ -287,11 +316,29 @@ async function intelligenceAction(op, k) {
     return showIntelligence("Modelos guardados.");
   }
   if (["connect", "verify", "disconnect"].includes(op)) {
+    const field = $("#providerKey"), instance = $("#ollamaOrigin");
+    const args = { provider: k, revision: intelligence.revision };
+    if (op === "connect" && field) {
+      const secret = field.value.trim();
+      field.value = "";
+      if (!secret) {
+        field.focus();
+        return feedback("Introduce la clave de API o elige Verificar clave existente.");
+      }
+      args.credential = secret;
+    } else if (field) {
+      field.value = "";
+    }
+    if (instance && op === "verify") args.origin = instance.value;
     feedback("Comprobando configuración…");
-    intelligence = await api(op, { provider: k, revision: intelligence.revision });
+    intelligence = await api(op, args);
     selector();
-    if (op === "disconnect")
-      return showIntelligence("Proveedor desconectado. La clave permanece en el servidor.");
+    if (!dialog.open) return feedback("");
+    if (intelligence.operation && intelligence.operation !== intelligence.providers[k].status) {
+      const status = intelligence.operation;
+      return providerSetup(k, states[status] + ". " + recovery(status, k === "ollama"));
+    }
+    if (op === "disconnect") return showIntelligence("Proveedor desconectado.");
     feedback("");
     return providerSetup(k);
   }

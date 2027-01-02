@@ -46,7 +46,7 @@ class Continuity(unittest.TestCase):
         with self.assertRaises(OSError):
             self.service.call("resume", {})
         first = self.sync()
-        self.assertEqual(len(first["changed"]), 20)
+        self.assertEqual(len(first["changed"]), 23)
         previous, = self.search(id="personalization-open")
         source = self.root / previous["source"]
         source.write_bytes(source.read_bytes().replace(b"full layout editor", b"comprehensive layout editor"))
@@ -61,7 +61,7 @@ class Continuity(unittest.TestCase):
         self.assertNotEqual(previous["revision"], new["revision"])
         self.assertFalse(self.search(id=previous["id"], revision=previous["revision"]))
         before = self.cache.stat().st_mtime_ns
-        self.assertEqual(self.sync(), dict(changed=[], removed=[], unchanged=20, missing_sources=[]))
+        self.assertEqual(self.sync(), dict(changed=[], removed=[], unchanged=23, missing_sources=[]))
         self.assertEqual(self.cache.stat().st_mtime_ns, before)
 
     def test_authority_and_exact_provenance(self):
@@ -69,6 +69,8 @@ class Continuity(unittest.TestCase):
         rows = {row["id"]: row for row in self.search()}
         for key, state in {
             "continuity-challenge": "reported-observation", "continuity-lesson": "candidate",
+            "onboarding-incident": "observed-implementation", "onboarding-decision": "human-direction",
+            "onboarding-learning": "candidate",
             "workspace-composition": "human-direction", "workspace-principles": "agreed-principles",
             "adaptive-proposal": "proposal", "trial-hypotheses": "hypothesis",
             "composition-set-aside": "set-aside", "composition-outcome": "outcome-unknown",

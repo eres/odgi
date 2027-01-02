@@ -4,7 +4,7 @@ Last reviewed 2026-12-30 against [main at 23e0548](https://github.com/eres/odgi/
 
 ## Resume here
 
-Resume the [Workspace](../../docs/practice/initiatives.md). Visual exploration is closed. Compare two revisions, annotate one and return to an unfinished thought. Verify product, initiative and source authority. Can a designer resume naturally with bounded context? A missed privacy veto and missing follow-up motivated local inheritance and explicit previews. Keep transfers opt-in. Review [routing evidence](routing-review.md) and [pattern candidates](workspace-patterns.md) before adoption. Retain the [previous study](adaptive/README.md).
+Compare two revisions, annotate one and return to an unfinished thought. Keep transfers opt-in. [Provider onboarding](routing-review.md#design-memory--provider-onboarding).
 
 ## What governs this work
 

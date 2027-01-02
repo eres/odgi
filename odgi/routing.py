@@ -6,7 +6,7 @@ import re
 import secrets
 import time
 
-from . import classification, providers, store, turn_context
+from . import classification, credentials, providers, store, turn_context
 from .store import require
 
 MODES = ("native", "auto", "local", "economy", "advanced", "manual")
@@ -112,29 +112,117 @@ def estimate(model, counts):
 
 
 class Router:
-    def __init__(self, library, allowed):
+    def __init__(self, library, allowed, ollama_origins=()):
         self.library, self.allowed = library, allowed
         self.path = library.home / "intelligence.json"
+        self.vault = credentials.Vault(store.digest(str(library.home).encode()))
+        self.origins = list(dict.fromkeys((providers.HOSTS["ollama"], *ollama_origins)))
+        self.seen_revision = None
         self.registry = {}
         self.pending = {}
         self.keys = {}
 
-    def connect(self, provider, verify):
-        require(provider in providers.HOSTS, "Proveedor desconocido.")
-        self.keys.pop(provider, None)
-        entry = self.registry[provider] = dict(status="connected", models=[])
+    def probe(self, provider, secret=None, origin=None):
+        entry = dict(status="unavailable", models=[], excluded={}, generated=[], checks={})
+        key = None
         try:
-            key = None if provider == "ollama" else providers.credential(provider)
-            if verify:
-                entry["excluded"] = {}
-                models = providers.discover(provider, key, self.allowed, entry["excluded"])
-                if not models:
-                    raise providers.Failure()
-                entry.update(status="verified", models=models, generated=[])
-                if key:
-                    self.keys[provider] = key
+            if provider != "ollama":
+                source = self.db["credentials"].get(provider)
+                if secret is not None:
+                    key = secret.strip() if isinstance(secret, str) else None
+                elif source == "managed":
+                    key = self.vault.access(providers.KEYS[provider])
+                elif source is None:
+                    key = providers.credential(provider)
+                if secret is None and not key:
+                    raise providers.Failure("missing")
+                if not providers.valid_key(key):
+                    raise providers.Failure("invalid")
+            options = dict(checks=entry["checks"]) if key else {}
+            if origin and origin != providers.HOSTS["ollama"]:
+                options["origin"] = origin
+            models = providers.discover(provider, key, self.allowed, entry["excluded"], **options)
+            entry["models"] = models
+            if entry["checks"].get("consumption") == "budget":
+                entry["status"] = "budget"
+            else:
+                entry["status"] = "verified" if models else "catalog"
         except providers.ERRORS as e:
-            entry["status"] = getattr(e, "status", "unavailable")
+            entry["status"] = providers.failure_status(e)
+        return entry, key
+
+    def publish(self, provider, entry, key):
+        self.keys.pop(provider, None)
+        self.registry[provider] = entry
+        if key and entry["status"] == "verified":
+            self.keys[provider] = key
+
+    def clear_approvals(self, provider):
+        for prefs in self.db["scopes"].values():
+            prefs["approved"] = [p for p in prefs["approved"] if p != provider]
+
+    def change_provider(self, q, provider):
+        action = q["action"]
+        enabled, sources = self.db["enabled"], self.db["credentials"]
+        local = provider == "ollama"
+        if action == "disconnect":
+            self.db["selected"].pop(provider, None)
+            self.keys.pop(provider, None)
+            self.registry.pop(provider, None)
+            if provider in enabled:
+                enabled.remove(provider)
+            self.clear_approvals(provider)
+            if local:
+                self.db["ollama_detection"] = False
+                self.db.pop("ollama_origin", None)
+            elif sources.get(provider) in ("managed", "deleting"):
+                # Revoke routing durably before touching the vault. Retain a retry state on failure.
+                sources[provider] = "deleting"
+                self.save()
+                try:
+                    self.vault.access(providers.KEYS[provider], "remove")
+                except credentials.Unavailable:
+                    return "storage"
+            if not local:
+                sources[provider] = "disabled"
+            return None
+
+        secret = q.get("credential")
+        origin = q.get("origin", self.db.get("ollama_origin", self.origins[0])) if local else None
+        require(not local or origin in self.origins, "Elige una instancia de Ollama autorizada.")
+        entry, key = self.probe(provider, secret, origin)
+        status = entry["status"]
+        working = self.registry.get(provider, {}).get("status") == "verified" and provider in enabled
+        replace_blocked = secret is not None and working and status != "verified"
+        if (replace_blocked or status not in ("verified", "budget", "catalog")
+                or (status == "budget" and entry["checks"].get("consumption") != "budget")):
+            # A failed update leaves the working connection available.
+            if provider not in enabled or (secret is None and (not local or origin == self.db.get("ollama_origin", self.origins[0]))):
+                self.publish(provider, entry, None)
+            return status
+        if secret is not None:
+            # An API key can point to a different team. Require a new disclosure approval.
+            old_source = sources.get(provider)
+            self.clear_approvals(provider)
+            sources[provider] = "managed"
+            self.save()
+            try:
+                self.vault.access(providers.KEYS[provider], "set", key)
+            except credentials.Unavailable:
+                if old_source is None:
+                    sources.pop(provider)
+                else:
+                    sources[provider] = old_source
+                return "storage"
+        if local:
+            if self.db.get("ollama_origin", self.origins[0]) != origin:
+                self.db["selected"].pop(provider, None)
+            self.db["ollama_origin"] = origin
+            self.db["ollama_detection"] = True
+        self.publish(provider, entry, key)
+        if provider not in enabled:
+            enabled.append(provider)
+        return None
 
     def save(self):
         store.atomic(self.path, store.encode(self.db), replace=self.path.exists())
@@ -151,6 +239,11 @@ class Router:
             else:
                 if self.allowed:
                     self.db["enabled"].append("ollama")
+            if self.seen_revision != self.db["revision"]:
+                self.registry.clear()
+                self.keys.clear()
+                self.pending.clear()
+                self.seen_revision = self.db["revision"]
             self.day = datetime.now(timezone.utc).date().isoformat()
             if self.db["usage"].get("day") != self.day:
                 self.db["usage"] = dict(day=self.day, attempts={})
@@ -158,6 +251,7 @@ class Router:
             root, here = [store.digest(store.encode([product, name])) for name in ("product", initiative)]
             self.ids = sorted({root, here})
             selected = self.db.setdefault("selected", {})
+            sources = self.db.setdefault("credentials", {})
             scopes = self.db["scopes"]
             default = defaults(bool(self.allowed))
             parent = validate(scopes.get(root, default))
@@ -168,44 +262,51 @@ class Router:
                 return {}
             if q["action"] in ("route", "release"):
                 return self.route(q, policy)
+            operation = None
             if q["action"] != "info":
                 require(q["revision"] == self.db["revision"], "Actualiza los ajustes.")
                 self.pending.clear()
+                self.db["revision"] += 1
                 if q["action"] == "preferences":
                     scopes[here] = current = validate(q["prefs"])
                     if root == here:
                         parent = current
-                    policy = effective(parent, current)
                 else:
                     provider = q["provider"]
                     require(provider in providers.HOSTS, "Proveedor desconocido.")
                     if q["action"] == "models":
                         choices = q["models"]
-                        allowed = [m["id"] for m in self.registry[provider]["models"]]
+                        entry = self.registry.get(provider, {})
+                        allowed = [m["id"] for m in entry["models"]] if entry.get("status") == "verified" else []
                         require(type(choices) is list and choices and all(m in allowed for m in choices),
                                 "Elige al menos un modelo verificado.")
                         selected[provider] = choices
-                    elif q["action"] == "disconnect":
-                        selected.pop(provider, None)
-                        self.keys.pop(provider, None)
-                        self.registry.pop(provider, None)
-                        self.db["enabled"] = [p for p in self.db["enabled"] if p != provider]
-                        for prefs in scopes.values():
-                            prefs["approved"] = [p for p in prefs["approved"] if p != provider]
-                        policy = effective(parent, current)
                     else:
-                        self.connect(provider, q["action"] == "verify")
-                        if provider not in self.db["enabled"]:
-                            self.db["enabled"].append(provider)
-                self.db["revision"] += 1
+                        require("credential" not in q or (q["action"] == "connect" and provider in EXTERNAL
+                                and isinstance(q["credential"], str)), "Revisa la operación del proveedor.")
+                        operation = self.change_provider(q, provider)
+                policy = effective(parent, current)
                 self.save()
+                self.seen_revision = self.db["revision"]
             enabled = self.db["enabled"]
-            if "ollama" in enabled and "ollama" not in self.registry:
-                self.connect("ollama", True)
-            registry = {p: self.registry.get(p, dict(status="connected", models=[]))
-                        if p in enabled else dict(status="none", models=[]) for p in providers.HOSTS}
+            origin = self.db.get("ollama_origin", self.origins[0])
+            for provider in enabled:
+                if provider not in self.registry:
+                    if provider == "ollama" and origin not in self.origins:
+                        self.registry[provider] = dict(status="instance", models=[])
+                    else:
+                        self.publish(provider, *self.probe(provider, origin=origin if provider == "ollama" else None))
+            if (q.get("detect") is True and "ollama" not in enabled and "ollama" not in self.registry
+                    and self.db.get("ollama_detection", True)):
+                entry, _ = self.probe("ollama", origin=self.origins[0])
+                if entry["status"] == "verified":
+                    entry["status"] = "detected"
+                self.publish("ollama", entry, None)
+            registry = {p: dict(self.registry.get(p, dict(status="none", models=[])), enabled=p in enabled,
+                                cleanup=sources.get(p) == "deleting") for p in providers.HOSTS}
             return dict(providers=registry, selected=selected, prefs=current, parent=parent, effective=policy,
-                        remaining=self.remaining(), revision=self.db["revision"])
+                        remaining=self.remaining(), revision=self.db["revision"], operation=operation,
+                        ollama=dict(origin=origin, choices=self.origins))
 
     def remaining(self):
         attempts = self.db["usage"]["attempts"]
@@ -328,7 +429,7 @@ class Router:
         try:
             answer, counts = providers.generate(model, prompt, limit, effort, self.keys.get(provider))
         except providers.ERRORS as e:
-            status = getattr(e, "status", "unavailable")
+            status = providers.failure_status(e)
             self.registry[provider].update(status=status, models=[])
             self.keys.pop(provider, None)
             self.record(dict(meta, status=status))

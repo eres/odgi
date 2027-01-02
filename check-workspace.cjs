@@ -72,6 +72,11 @@ async function run() {
   await see("Inteligencia nativa");
   await click("provider:openai");
   await see("Conectar");
+  assert.equal(await p.locator("#providerKey").getAttribute("type"), "password");
+  await p.fill("#providerKey", "bad");
+  await click("connect:openai");
+  await p.locator("#providerStatus").filter({ hasText: "Formato de clave inválido" }).waitFor();
+  assert.equal(await p.inputValue("#providerKey"), "");
   await click("intelligence");
   await click("prefs:product");
   await p.selectOption("#defaultMode", "local");

@@ -222,5 +222,42 @@
       "## Design Learning · continuity challenge",
       null
     ]
+  },
+  {
+    "id": "onboarding-incident",
+    "source": "maintainers/design/routing-review.md",
+    "status": "observed-implementation",
+    "layer": "memory",
+    "authority": "maintainer observation",
+    "date": "2027-01-01",
+    "excerpt": [
+      "## Design Memory · provider onboarding",
+      "## Design decision · infrastructure and creative work"
+    ]
+  },
+  {
+    "id": "onboarding-decision",
+    "source": "maintainers/design/routing-review.md",
+    "status": "human-direction",
+    "layer": "guidelines",
+    "authority": "recorded human direction",
+    "date": "2027-01-01",
+    "excerpt": [
+      "## Design decision · infrastructure and creative work",
+      "## Design Learning · provider onboarding"
+    ],
+    "reviewed": "1a3473c3f5d1d3d4a776a82ad6c7d04135ce8bf5560ffd906f028ee8dbeaef5b"
+  },
+  {
+    "id": "onboarding-learning",
+    "source": "maintainers/design/routing-review.md",
+    "status": "candidate",
+    "layer": "learning",
+    "authority": "pending human review",
+    "date": "2027-01-01",
+    "excerpt": [
+      "## Design Learning · provider onboarding",
+      null
+    ]
   }
 ]

@@ -9,7 +9,7 @@ Use [P01–P05 and the acceptance criteria](../../docs/practice/workspace-design
 
 | Situation | Intent, alternatives and candidate contract | Evidence and remaining question |
 | --- | --- | --- |
-| Provider onboarding | P01, P05. Keep native work immediately available. Use optional Settings rows and keyboard dialogs. Separate connected from verified. | Installed checks start offline. Can a designer distinguish a catalog check from generation access? |
+| Provider onboarding | P01, P02, P05. Keep native work immediately available. Use optional Settings rows and keyboard dialogs. Check the catalog during connection. Keep disclosure approval separate. | [Credential incident and follow-up](#design-memory--provider-onboarding). Can a designer recover from a rejected key and distinguish verification from sending work? |
 | Automatic selection | P01, P03. Prefer scoped native evidence and deterministic rules over classifying every message. Explain suggestions in collapsed details. | See the bilingual trial below. Tier suitability for long critiques remains a hypothesis. |
 | Manual override | P02, P05. Keep one composer selector. A dialog offers approved models and supported effort. Reset on context change. | Simulated denial and local generation passed. Observe recovery from choosing the wrong model. |
 | External transmission | P02, P03. Apply the change-context and inspect-evidence patterns. Preview the exact message with a scoped, expiring, single-use ticket or use explicitly approved automatic release. | Test stale policy, cancellation and cross-scope denial. Human understanding of embedded excerpts is unmeasured. |
@@ -65,3 +65,59 @@ use the score to grant permissions. A short prompt may lack a referent.
 Review future misroutes with synthetic reproductions before proposing changes.
 No automatic learning or policy edits. Verify live external access separately
 under explicit authorization. The external transport tests use simulated data.
+
+## Design Memory · provider onboarding
+
+A designer had already registered an OpenAI API key manually on the macOS
+Workspace host. Settings still said “Autenticación necesaria” and directed them
+back to infrastructure setup. The deployed lookup read the generic password
+successfully. An authenticated OpenAI `GET /v1/models` request using that item
+returned HTTP `401` with `invalid_api_key`. The request sent no work content
+and used no inference. This establishes upstream rejection of the registered
+credential. The provider response does not establish whether the key was
+revoked or otherwise invalidated. ODGI conflated missing credentials, a rejected
+key and insufficient permissions under one state. [Original provider
+implementation](https://github.com/eres/odgi/blob/4199a82/odgi/providers.py).
+
+The alternatives were to correct the manual setup instructions, supply only a
+key field, or let Settings verify and manage the whole connection. The last
+option gives the designer a specific next action after failure and lets the
+server retain the credential safely. The [routing contract](../../docs/practice/routing.md#settings--intelligence)
+defines what verification checks and where to authorize transmission. The
+existing rejected key still requires a valid replacement. It was retained
+under operator custody and omitted from the evidence.
+
+After the host restart, Firefox showed “Clave rechazada” with a protected
+replacement field. The local Ollama catalog verified. The Workspace data and
+settings files matched their pre-restart bytes. A disposable macOS Keychain
+entry passed create, read, update and deletion. The [routing tests](../../test_routing.py)
+exercise successful cloud onboarding with synthetic credentials and confirm
+that the operation never generates or grants external disclosure.
+
+## Design decision · infrastructure and creative work
+
+> La complejidad de la infraestructura no debe trasladarse al diseñador. La experiencia debe facilitar el trabajo creativo sin exigir conocimientos técnicos innecesarios.
+
+The Workspace owner gave this direction for the provider onboarding correction.
+It applies [P01, P02 and P05](../../docs/practice/workspace-design.md#five-principles)
+through [work with governance](../../docs/practice/workspace-design.md#work-with-governance),
+the provider onboarding pattern above, the [keyboard dialog guidance](workspace-patterns.md#component-library-in-use)
+and the [provider and routing contract](../../docs/practice/routing.md#settings--intelligence).
+
+## Design Learning · provider onboarding
+
+[Linked case](#design-memory--provider-onboarding) · [human direction](#design-decision--infrastructure-and-creative-work)
+
+**Candidate lesson.** Credential recovery is more actionable when the product
+uses one familiar Settings surface and tells the designer whether to check the
+key, permissions, service, catalog or consumption limits. Show discovery and
+approval for sending work as separate actions. This applies to optional tools
+with service-side secrets and a usable native path during setup.
+
+**Limits and next observation.** A locked host vault and an unavailable
+provider account can still require help outside ODGI. A verbose diagnosis can
+also slow recovery. Observe a designer recover a failed connection with their
+own authorized account, then ask which action allows private work to leave the
+host. Record help needed, misunderstood states and whether they resumed their
+draft. Compare that observation with the [guidelines and minimum acceptance](../../docs/practice/workspace-design.md#minimum-acceptance)
+before promoting the candidate to a general rule.

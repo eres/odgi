@@ -147,15 +147,19 @@ documents local and SSH-forwarded operation, administrative controls and limits.
 
 In the private pilot, the owner completed OpenAI consent in Firefox on the
 client laptop through the host's existing SSH forward. The active catalog
-listed nine models and verified after restarting the host. Two separately
-authorized requests contained only synthetic text. ODGI saved both human
+listed nine models and verified after restarting the host. Later, the host
+replaced both tokens after the access token expired and verified the catalog
+again without another sign-in. The first two separately authorized requests
+contained only synthetic text. ODGI saved both human
 messages and no model answer. The second request received HTTP 200. The
 adapter rejected it at its strict media-type check before decoding any events.
 We aligned the reader with the [OpenAI client](https://github.com/openai/openai-python/blob/main/src/openai/_streaming.py)
 by requiring a valid event stream and terminal completion through the body.
 Tests cover completion under a different media type and reject non-streamed
-bodies. Live generation after the correction remains unobserved. Business
-seat type was not established for this account.
+bodies. A separately authorized request after the correction reached terminal
+completion with the expected synthetic answer using the plan route. This
+establishes that connection, renewal and generation worked for this account.
+The Business seat type remains unknown.
 
 ## Design Learning · ChatGPT plan
 
